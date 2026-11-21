@@ -102,6 +102,8 @@ _SLOTS: tuple[tuple[str, str, str | None, str], ...] = (
     ("ww_zirk_pump", "sensor", "boil", "actual_circulation_pump_state"),
     ("ww_climate", "climate", "boil", "hot_water"),
     ("ww_pv_offset", "number", "boil", "pv_temperature_increase_number"),
+    ("ww_zirk_start", "button", "boil", "circulation_interval_start_button"),
+    ("ww_manual", "button", "boil", "hot_water_immediate_start_button"),
     # Buffer
     ("buf_top", "sensor", "buff", "actual_high_temperature"),
     ("buf_low", "sensor", "buff", "actual_low_temperature"),
@@ -219,7 +221,7 @@ def _unique_id(entry: LambdaConfigEntry, module: str | None, index: int, key: st
 
 # Slots added after 3.7.0. A dashboard written before does not list them; the
 # card looks them up itself (`LCC_LATE_KEYS` in the card).
-_LATE_SLOTS = ("starts_vd",)
+_LATE_SLOTS = ("starts_vd", "ww_zirk_start", "ww_manual")
 
 
 def resolve_entities(

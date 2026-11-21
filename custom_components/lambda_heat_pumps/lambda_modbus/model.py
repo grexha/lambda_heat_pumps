@@ -86,3 +86,11 @@ class LambdaComponent(Component):
     # Every value the controller exposes lives in holding registers (FC03); it
     # has no input registers, coils or discrete inputs.
     register_space = "holding"
+
+    def serves(self, field: str) -> bool:
+        """Whether this controller answers for the field, so it can be written.
+
+        A field the controller does not serve is dropped from the read plan at
+        setup and cannot be written either; a control for it is not offered.
+        """
+        return field in self._register_fields

@@ -8,6 +8,13 @@ from .enums import BoilerOperatingState, RelaisState
 from .model import LambdaComponent, enum, gauge
 
 
+def _start_only(value: int) -> int:
+    """A start request: the controller acts on a 1 and nothing else is sent."""
+    if value != 1:
+        raise ValueError(f"a start request is 1, not {value!r}")
+    return 1
+
+
 class Boiler(LambdaComponent):
     """One boiler. Addresses are relative; the block sits at 2000 + 100n."""
 
@@ -17,6 +24,12 @@ class Boiler(LambdaComponent):
     actual_low_temperature = gauge(3, 0.1, unit="°C")
     actual_circulation_temperature = gauge(4, 0.1, unit="°C")
     actual_circulation_pump_state = enum(5, RelaisState, signed=True)
+
+    # Ad-hoc requests, not settings: writing 1 starts the action. Only 1 is
+    # accepted, so nothing else can be sent by mistake.
+    # force_fc16: see heating_circuit.py — Lambda's protocol has no FC06.
+    circulation_interval_start = integer(6, signed=False, writable=_start_only, force_fc16=True)
+    hot_water_immediate_start = integer(7, signed=False, writable=_start_only, force_fc16=True)
 
     # force_fc16: see heating_circuit.py — Lambda's protocol has no FC06.
     target_high_temperature = gauge(50, 0.1, writable=True, force_fc16=True, unit="°C")

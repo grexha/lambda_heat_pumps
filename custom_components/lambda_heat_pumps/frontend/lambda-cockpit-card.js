@@ -16,7 +16,7 @@ const LCC_VERSION = "3.7.1";
 const LCC_SLOTS = [
   "op", "hpstate", "err", "errnum", "heizstab", "vl", "rl", "flow", "rating", "heat", "power", "cop",
   "at", "at1h", "atcalc", "pv_surplus", "ww_top", "ww_low", "ww_set", "ww_state", "ww_zirk",
-  "ww_zirk_pump", "ww_climate", "ww_pv_offset", "buf_top", "buf_low", "buf_max", "buf_state",
+  "ww_zirk_pump", "ww_climate", "ww_pv_offset", "ww_zirk_start", "ww_manual", "buf_top", "buf_low", "buf_max", "buf_state",
   "buf_pv_offset", "hc_vl", "hc_rl", "hc_soll", "hc_state", "offset", "pv_offset", "room", "room_set",
   "raum_soll", "curve_m22", "curve_0", "curve_p22", "curve_calc", "wfp_at", "strom_hz", "strom_ww",
   "strom_abt", "strom_kuehl", "strom_sb", "waerme_hz", "waerme_ww", "waerme_abt", "waerme_kuehl",
@@ -41,7 +41,8 @@ const LCC_TEXT = {
     pv_surplus: "PV-Überschuss", none: "kein", defrosts: "Abtauungen", runtime_today: "Laufzeit heute", compressor_starts: "Kompressorstarts heute",
     heating_rod: "Heizstab", hot_water: "Brauchwasser", buffer: "Puffer", floor: "Heizkreis",
     setpoint: "Solltemperatur", pv_increase: "PV-Erhöhung", room_setpoint: "Raum-Soll",
-    circ: "Zirku", circ_runs: "läuft", ago: "vor {0} min",
+    circ: "Zirku", circ_runs: "läuft", circ_off: "aus", ago: "vor {0} min",
+    circ_start: "Zirkulation starten", ww_now: "WW jetzt aufheizen",
     src_now: "STROMQUELLE AKTUELL", hp_idle: "WP ruht", storage: "Speicher", grid: "Netz",
     tariff_title: "NETZENTGELT-FENSTER", tariff_left: "Noch {0} in dieser Tarifzone",
     actions: "AKTIONEN",
@@ -93,7 +94,8 @@ const LCC_TEXT = {
     pv_surplus: "PV surplus", none: "none", defrosts: "Defrosts", runtime_today: "Runtime today", compressor_starts: "Compressor starts today",
     heating_rod: "Heating rod", hot_water: "Hot water", buffer: "Buffer", floor: "Heating circuit",
     setpoint: "Setpoint", pv_increase: "PV increase", room_setpoint: "Room setpoint",
-    circ: "Circ.", circ_runs: "running", ago: "{0} min ago",
+    circ: "Circ.", circ_runs: "running", circ_off: "off", ago: "{0} min ago",
+    circ_start: "Start circulation", ww_now: "Heat water now",
     src_now: "POWER SOURCE NOW", hp_idle: "HP idle", storage: "Battery", grid: "Grid",
     tariff_title: "GRID TARIFF WINDOWS", tariff_left: "{0} left in this tariff zone",
     actions: "ACTIONS",
@@ -161,7 +163,7 @@ const LCC_KWH_PER = { wh: 1e-3, kwh: 1, mwh: 1e3, gwh: 1e6 };
 
 // Slots added after 3.7.0. A dashboard written before does not list them, so
 // the card looks them up itself.
-const LCC_LATE_KEYS = ["starts_vd"];
+const LCC_LATE_KEYS = ["starts_vd", "ww_zirk_start", "ww_manual"];
 
 // The slots that belong to one heating circuit; a further circuit brings its own.
 const LCC_HC_KEYS = [
@@ -393,6 +395,8 @@ class LambdaCockpitCard extends HTMLElement {
       ww_low: s("_boil1_actual_low_temperature"), ww_set: s("_boil1_target_high_temperature"),
       ww_state: s("_boil1_operating_state"), ww_zirk_pump: s("_boil1_actual_circulation_pump_state"),
       ww_climate: find("climate", "_boil1_hot_water"), buf_top: s("_buff1_actual_high_temperature"),
+      ww_zirk_start: find("button", "_boil1_circulation_interval_start_button"),
+      ww_manual: find("button", "_boil1_hot_water_immediate_start_button"),
       buf_low: s("_buff1_actual_low_temperature"), buf_state: s("_buff1_operating_state"),
       buf_max: n("_buff1_maximum_buffer_temp_number"), hc_vl: s(hc + "flow_line_temperature"),
       hc_rl: s(hc + "return_line_temperature"), hc_soll: s(hc + "target_temp_flow_line"),
@@ -587,6 +591,11 @@ class LambdaCockpitCard extends HTMLElement {
       this._render();
     } else if (act === "noop") {
       return;
+    } else if (act === "press") {
+      // A start request: the integration's button writes it to the controller.
+      if (!ent || !this._hass.states[ent]) return;
+      this._hass.callService("button", "press", { entity_id: ent });
+      this._flash(el);
     } else if (act === "popup") {
       this._popup = "functions";
       this._render();
@@ -669,6 +678,23 @@ class LambdaCockpitCard extends HTMLElement {
     if (/^(on|1)$/i.test(String(s.state).trim())) return { mode: "run" };
     const ago = Date.now() - new Date(s.last_changed).getTime();
     return ago < LCC_CIRC_RECENT_MS ? { mode: "pause", ago } : { mode: "idle" };
+  }
+
+  // The circulation pump's state, and the two start requests of the hot water.
+  // A start request is shown only where the integration offers its button.
+  _wwActions() {
+    const zk = this._zirkInfo();
+    const txt = zk.mode === "run" ? L("circ_runs")
+      : zk.mode === "pause" ? L("ago", Math.round(zk.ago / 60000)) : L("circ_off");
+    const state = this._has("ww_zirk_pump")
+      ? `<div class="zirkst" data-ent="${lccEsc(this._id("ww_zirk_pump"))}"><span>🔁 ${L("circ")}</span><b class="${zk.mode}">${txt}</b></div>`
+      : "";
+    const btn = (label, key) => this._has(key)
+      ? `<button class="wwbtn" data-act="press" data-ent="${lccEsc(this._id(key))}">${label}</button>`
+      : "";
+    const buttons = btn(`▶ ${L("circ_start")}`, "ww_zirk_start") + btn(`🔥 ${L("ww_now")}`, "ww_manual");
+    if (!state && !buttons) return "";
+    return `<div class="wwact">${state}${buttons ? `<div class="wwbtns">${buttons}</div>` : ""}</div>`;
   }
 
   _flash(el) {
@@ -825,6 +851,7 @@ class LambdaCockpitCard extends HTMLElement {
           ? this._ctl(`🌡️ ${L("setpoint")}`, `${lccFmt(this._pendVal(this._id("ww_climate")), 0)}°`, 'data-act="clim"', this._id("ww_climate"))
           : ""}
         ${this._numCtl(`☀️ ${L("pv_increase")}`, "ww_pv_offset", "K", 0.5)}
+        ${this._wwActions()}
         <div class="cfoot">${L("hot_water")}${this._help("brauchwasser")}</div>
       </div>`;
     const buf = !showBuf ? "" : `
@@ -1630,6 +1657,12 @@ td.dim{color:var(--mut)}td.red{color:#fca5a5}
 .cstep{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#232b36;border-top:1px solid #2a3a50}
 .cstep span{font-size:12px;color:var(--mut);margin-right:auto}
 .cstep button{width:30px;height:30px;border-radius:50%;border:1px solid #27406b;background:#183057;color:var(--txt);font-size:18px;cursor:pointer}
+.wwact{display:grid;gap:6px;padding:6px 10px;background:#232b36;border-top:1px solid #2a3a50}
+.zirkst{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut)}
+.zirkst b{font-size:13px;color:var(--txt)}
+.zirkst b.run{color:#f97316}
+.wwbtns{display:flex;flex-wrap:wrap;gap:6px}
+.wwbtn{flex:1 1 auto;padding:7px 10px;border-radius:10px;border:1px solid #27406b;background:#183057;color:var(--txt);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .cstep b{font-size:17px;min-width:50px;text-align:center}
 .ctrl:hover{transform:translateY(-2px)}
 .cbar{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:linear-gradient(180deg,#2f7196,#1d4f6e)}

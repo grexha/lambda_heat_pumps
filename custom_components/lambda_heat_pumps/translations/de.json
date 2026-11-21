@@ -604,6 +604,14 @@
         "name": "Warmwasser"
       }
     },
+    "button": {
+      "circulation_interval_start_button": {
+        "name": "Zirkulationsintervall starten"
+      },
+      "hot_water_immediate_start_button": {
+        "name": "Warmwasser sofort aufheizen"
+      }
+    },
     "number": {
       "heating_curve_cold_outside_temp": {
         "name": "Heizkurve-22°C"

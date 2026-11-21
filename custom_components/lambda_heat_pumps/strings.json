@@ -604,6 +604,14 @@
         "name": "Hot Water"
       }
     },
+    "button": {
+      "circulation_interval_start_button": {
+        "name": "Start circulation interval"
+      },
+      "hot_water_immediate_start_button": {
+        "name": "Heat hot water now"
+      }
+    },
     "number": {
       "heating_curve_cold_outside_temp": {
         "name": "Cold Point -22°C"
