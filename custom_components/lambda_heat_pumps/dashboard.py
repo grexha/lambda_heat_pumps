@@ -237,11 +237,24 @@ def resolve_entities(
         )
         if entity_id is not None:
             resolved[slot] = entity_id
-    # The older firmware's flow setpoint stands in for the newer one.
-    if "hc_soll" not in resolved and "hc_soll_old" in resolved:
+    # The older firmware's flow setpoint stands in for the newer one. Both read
+    # register 5007, and only the one for the configured firmware is created:
+    # the other can still be in the registry from an earlier firmware choice,
+    # with no value, and must not win just because it is listed first.
+    if "hc_soll_old" in resolved and (
+        "hc_soll" not in resolved
+        or not _has_value(hass, resolved["hc_soll"])
+        and _has_value(hass, resolved["hc_soll_old"])
+    ):
         resolved["hc_soll"] = resolved["hc_soll_old"]
     resolved.pop("hc_soll_old", None)
     return resolved
+
+
+def _has_value(hass: HomeAssistant, entity_id: str) -> bool:
+    """Whether an entity is there and reports something, not a leftover."""
+    state = hass.states.get(entity_id)
+    return state is not None and state.state not in ("unavailable", "unknown")
 
 
 def _external_entities(entry: LambdaConfigEntry, circuit: int = 1) -> dict[str, str]:

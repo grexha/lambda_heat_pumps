@@ -55,11 +55,16 @@ from .const import (
     COCKPIT_COUNTER_KEYS,
     CONF_INSTALL_DASHBOARD,
     CONF_PERIOD_SENSORS_ENABLED,
+    CONF_PV_POWER_SENSOR_ENTITY,
+    CONF_PV_SURPLUS,
+    CONF_PV_SURPLUS_MODE,
+    CONF_ROOM_TEMPERATURE_ENTITY,
     CONF_ROOM_THERMOSTAT_CONTROL,
     CURVE_FLOW_MIN,
     CURVE_POINTS,
     CYCLE_MODES,
     DEFAULT_ECO_TEMP_REDUCTION,
+    DEFAULT_PV_SURPLUS_MODE,
     DEFAULT_ROOM_THERMOSTAT_FACTOR,
     DEFAULT_ROOM_THERMOSTAT_OFFSET,
     DOMAIN,
@@ -113,6 +118,15 @@ class LambdaSensorDescription(SensorEntityDescription):
     # A Wh counter the controller keeps itself. A reading it cannot have is
     # not published, so a wrong register order does not reach the statistics.
     lifetime_counter: bool = False
+    # Register 102, which holds the PV surplus in the encoding the user chose
+    # (option ``pv_surplus_mode``). It is read back in that encoding, and the
+    # encoding is published with it so a card can tell surplus from grid draw.
+    pv_surplus_register: bool = False
+    # A heating circuit's operating state, which every circuit has. It carries
+    # whether the circuit has a room thermostat and which sensor its room is
+    # read from, so a card follows the options without its dashboard being
+    # written again.
+    room_register: bool = False
 
     @cached_property
     def is_total(self) -> bool:
@@ -145,9 +159,12 @@ def _state(key: str, **kwargs) -> LambdaSensorDescription:
     return LambdaSensorDescription(key=key, device_class=SensorDeviceClass.ENUM, **kwargs)
 
 
-def _power(key: str, unit=UnitOfPower.WATT, precision=0) -> LambdaSensorDescription:
+def _power(
+    key: str, unit=UnitOfPower.WATT, precision=0, **kwargs
+) -> LambdaSensorDescription:
     return LambdaSensorDescription(
         key=key,
+        **kwargs,
         device_class=SensorDeviceClass.POWER,
         native_unit_of_measurement=unit,
         state_class=SensorStateClass.MEASUREMENT,
@@ -219,7 +236,7 @@ CONTROLLER_SENSORS: tuple[LambdaSensorDescription, ...] = (
     _temperature("ambient_temperature_calculated"),
     _count("emgr_error_number"),
     _state("emgr_operating_state"),
-    _power("emgr_actual_power"),
+    _power("emgr_actual_power", pv_surplus_register=True),
     _power("emgr_actual_power_consumption"),
     _power("emgr_power_consumption_setpoint"),
 )
@@ -337,7 +354,7 @@ SOL_SENSORS: tuple[LambdaSensorDescription, ...] = (
 
 HC_SENSORS: tuple[LambdaSensorDescription, ...] = (
     _count("error_number"),
-    _state("operating_state"),
+    _state("operating_state", room_register=True),
     _temperature("flow_line_temperature"),
     _temperature("return_line_temperature"),
     _off_by_default(_temperature("room_device_temperature")),
@@ -827,14 +844,77 @@ class LambdaRegisterEntity(LambdaEntity):
     @property
     def extra_state_attributes(self) -> dict[str, str]:
         """The controller register the value is read from, to find it in the Modbus map."""
-        return {"modbus_register": self._component_of(self.coordinator).register_of(self._attribute)}
+        attributes = {
+            "modbus_register": self._component_of(self.coordinator).register_of(
+                self._attribute
+            )
+        }
+        options = self.coordinator.config_entry.options
+        # The options a card needs to show these values, read live: changing
+        # them reloads the integration, and the attributes follow.
+        if self.entity_description.pv_surplus_register:
+            pv_surplus = bool(options.get(CONF_PV_SURPLUS, False))
+            attributes["pv_surplus"] = pv_surplus
+            attributes["pv_surplus_mode"] = pv_surplus_mode(self.coordinator)
+            attributes["pv_source"] = (
+                options.get(CONF_PV_POWER_SENSOR_ENTITY) if pv_surplus else None
+            )
+        if self.entity_description.room_register:
+            # Per circuit: the option can be on with a room sensor chosen for
+            # only some circuits, or for none. A circuit without one has no
+            # room thermostat, whatever the option says.
+            room_sensor = (
+                options.get(CONF_ROOM_TEMPERATURE_ENTITY.format(self._index)) or None
+                if options.get(CONF_ROOM_THERMOSTAT_CONTROL, False)
+                else None
+            )
+            attributes["room_thermostat"] = room_sensor is not None
+            attributes["room_sensor"] = room_sensor
+        return attributes
 
     def _read(self) -> float | str | None:
         """The decoded field, or its label if it is one of the state codes."""
         value = getattr(self._component_of(self.coordinator), self._attribute)
         if isinstance(value, LambdaState):
             return value.label
+        if self.entity_description.pv_surplus_register and isinstance(value, int):
+            return _pv_surplus_register_value(value, pv_surplus_mode(self.coordinator))
         return value
+
+
+def pv_surplus_mode(coordinator: LambdaCoordinator) -> str:
+    """The configured encoding of the PV surplus register, "pos" or "neg"."""
+    mode = coordinator.config_entry.options.get(
+        CONF_PV_SURPLUS_MODE, DEFAULT_PV_SURPLUS_MODE
+    )
+    return "neg" if mode == "neg" else "pos"
+
+
+def _pv_surplus_register_value(value: int, mode: str) -> int:
+    """Register 102 as the controller holds it, given how it was written.
+
+    The model reads it signed. "pos" writes it unsigned, so it is read back
+    unsigned, or a surplus above 32767 W would read negative (#158). "neg" is
+    signed and stays as it is: the sign the controller shows on its display,
+    grid draw positive and export negative (#169).
+    """
+    if mode == "pos" and value < 0:
+        return value + 0x10000
+    return value
+
+
+def pv_surplus_watts(coordinator: LambdaCoordinator) -> float | None:
+    """The PV surplus in register 102, in W, positive while there is one.
+
+    With "neg" the register holds the grid power, export negative, so the
+    surplus is its negation; grid draw comes out negative.
+    """
+    value = coordinator.device.e_manager.actual_power
+    if not isinstance(value, int):
+        return None
+    mode = pv_surplus_mode(coordinator)
+    value = _pv_surplus_register_value(value, mode)
+    return float(-value if mode == "neg" else value)
 
 
 class LambdaSensor(LambdaRegisterEntity, SensorEntity):
@@ -1354,7 +1434,7 @@ class LambdaScheduleOutsideTemperatureSensor(LambdaEntity, SensorEntity):
         if setpoint is None or setpoint < CURVE_FLOW_MIN:
             return None
         flow = setpoint - (circuit.set_flow_line_offset_temperature or 0.0)
-        surplus = self.coordinator.device.e_manager.actual_power
+        surplus = pv_surplus_watts(self.coordinator)
         if surplus and surplus > 0:
             flow -= circuit.pv_temperature_increase or 0.0
 

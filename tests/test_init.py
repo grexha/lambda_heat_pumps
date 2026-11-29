@@ -259,6 +259,32 @@ async def test_a_power_of_minus_32768_w_reads_unknown(
     assert state_of(hass, "eu08l_hp1_inverter_power_consumption") == "unknown"
 
 
+@pytest.mark.parametrize(
+    ("mode", "raw", "expected"),
+    [
+        ("pos", 40000, "40000"),  # written unsigned, read back unsigned (#158)
+        ("pos", 1500, "1500"),
+        ("neg", 1500, "1500"),  # grid draw, as the controller shows it (#169)
+        ("neg", 0xFC18, "-1000"),  # export of 1000 W
+        ("pos", 0x8000, "unknown"),  # still the controller's "no value" (#91)
+    ],
+)
+async def test_the_pv_surplus_register_reads_in_its_encoding(
+    hass: HomeAssistant, controller: Controller, mode: str, raw: int, expected: str
+) -> None:
+    """Register 102 reads the way it was written, and says which way that was."""
+    controller.registers[102] = raw
+    await setup_entry(hass, controller, legacy=True, options={"pv_surplus_mode": mode})
+
+    assert state_of(hass, "eu08l_emgr_actual_power") == expected
+    entity_id = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, "eu08l_emgr_actual_power"
+    )
+    attributes = hass.states.get(entity_id).attributes
+    assert attributes["pv_surplus_mode"] == mode
+    assert attributes["modbus_register"] == "102"
+
+
 async def test_request_registers_are_off_on_a_new_installation(
     hass: HomeAssistant, controller: Controller
 ) -> None:

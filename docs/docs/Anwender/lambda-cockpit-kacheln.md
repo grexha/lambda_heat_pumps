@@ -4,7 +4,7 @@ title: "Lambda Cockpit: die Kacheln"
 
 # Lambda Cockpit: die Kacheln
 
-*Zuletzt geändert am 15.11.2026*
+*Zuletzt geändert am 29.11.2026*
 
 Diese Seite erklärt jeden Teil des [Lambda Cockpits](lambda-cockpit.md). Das Symbol **?** oben an einer Kachel führt direkt zum passenden Abschnitt. Die kleinen **i** in den Kacheln klappen dagegen eine Kurzinfo direkt im Cockpit auf.
 
@@ -49,17 +49,37 @@ Läuft die Zirkulationspumpe oder lief sie vor kurzem, steht daneben „Zirku l�
 
 ## Puffer
 
-Der Pufferspeicher mit den Temperaturen oben und unten. Oben links steht das Puffer-Soll: Soll-Vorlauf des Heizkreises plus **Solltemperaturoffset Heizbetrieb**. Der Offset ist eine Kopie vom Display (siehe Hinweis oben).
+Der Pufferspeicher mit den Temperaturen oben und unten. Oben links steht das Puffer-Soll. Es kommt in dieser Reihenfolge: der Sensor, den Sie unter [Einstellungen](lambda-cockpit-einstellungen.md#puffer-sollwert) gewählt haben, sonst der Puffer-Sollwert, den die Lambda meldet (Register 3004). Nur wenn beides fehlt und die [Ausweichrechnung](lambda-cockpit-einstellungen.md#ausweichrechnung) eingeschaltet ist, rechnet das Cockpit aus dem höchsten Heizkreis-Sollwert plus dem **Solltemperaturoffset Heizbetrieb** (eine Kopie vom Display, siehe Hinweis oben). Ohne Wert zeigt die Kachel „–“.
 
 ## Heizkreis
 
-Die Kachel **Heizbetrieb** für einen Heizkreis. Oben links steht der Soll-Vorlauf, den die Lambda für den Heizkreis berechnet, oben rechts der Zustand des Heizkreises.
+Die Kachel für einen Heizkreis: seine Temperaturen, sein Zustand und der Raum-Soll.
 
-Im Bild: Rücklauf, Vorlauf und Raum-Soll; bei eingeschalteter Raumthermostat-Steuerung zusätzlich die Raumtemperatur vom gewählten Fühler. Hat der Heizkreis keinen eigenen Rücklauffühler, entfällt das Rücklauf-Feld.
+<img src="../assets/cockpit_heizkreis_de.png" alt="Heizkreis-Kachel mit Soll-Vorlauf, Rücklauf, Vorlauf, Raumtemperatur und Raum-Soll" style="width: 100%; max-width: 520px; height: auto; border-radius: 8px;">
 
-**Raum-Soll:** die Raum-Solltemperatur des Heizkreises (wird in die Lambda geschrieben).
+**Die Werte in der Kachel** (Beispiel im Bild):
 
-Das Bild zeigt eine Fußbodenheizung. Für Heizkörper in der Karten-YAML `heating_type: radiator` eintragen.
+| Wo | Wert im Bild | Bedeutung | Quelle |
+|---|---|---|---|
+| Oben links, **◀ 35,0°** | 35,0 | **Soll-Vorlauf**, den die Lambda für diesen Heizkreis gerade berechnet. Er enthält Heizkurve, Vorlauf-Offset und gegebenenfalls die PV-Anhebung. Ohne Anforderung des Heizkreises (z. B. Sommer, Standby) meldet die Lambda 0, dann steht hier „–“. | Lambda, Register 5007 |
+| Oben rechts | Heizbetrieb | **Zustand des Heizkreises**, z. B. Heizbetrieb, Eco, Standby | Lambda, Register 5001 |
+| Links, **RL** | 30,0 | **Rücklauf** des Heizkreises | Lambda, Register 5003 |
+| Mitte, **VL** | 35,0 | **Vorlauf** des Heizkreises, gemessen | Lambda, Register 5002 |
+| Rechts oben | 20,0 | **Raumtemperatur**, gemessen vom Raumfühler, den Sie für diesen Heizkreis gewählt haben | Fühler aus Home Assistant |
+| Rechts darunter, **◀ 21,0** | 21,0 | **Raum-Soll** des Heizkreises | Lambda, Register 5051 |
+| Unten, **Raum-Soll** mit − und + | 21,0° | Stellt den Raum-Soll (wird in die Lambda geschrieben) | Lambda, Register 5051 |
+
+Die Register gelten für Heizkreis 1. Jeder weitere Heizkreis liegt 100 höher, z. B. der Rücklauf von Heizkreis 2 in Register 5103.
+
+Die Pumpe im Bild dreht, solange der Heizkreis heizt (Heizbetrieb oder Eco).
+
+**Was nur unter Bedingungen erscheint:**
+
+- **Rücklauf (RL):** nur, wenn an der Lambda für diesen Heizkreis ein **Rücklauffühler aktiviert** ist. Ohne Fühler liefert die Lambda keinen Rücklaufwert, und das Feld entfällt. Dann entfällt auch der Block Heizkreis unter [Schaltpunkte](#schaltpunkte), weil die Lambda dort mit dem Rücklauf rechnet.
+- **Raumtemperatur, Raum-Soll und Regler „Raum-Soll“:** nur, wenn in den Optionen der Integration die **Raumthermostat-Steuerung** eingeschaltet ist **und für diesen Heizkreis ein Raumfühler** gewählt ist. Bei mehreren Heizkreisen kann jeder Kreis einen eigenen Fühler haben oder keinen. Ein Heizkreis ohne Fühler zeigt die drei Werte nicht. Ändern Sie die Optionen, folgt die Kachel nach dem Neuladen der Integration ohne weiteren Schritt.
+- **Vorlauf (VL)** steht immer da. Ohne Wert zeigt das Feld „–“.
+
+**Heizkörper oder Fußbodenheizung:** Das Bild zeigt Heizkörper. Die Darstellung stellen Sie je Heizkreis im Tab [Einstellungen](lambda-cockpit-einstellungen.md#heizkorper-oder-fubodenheizung) um.
 
 Bei mehreren Heizkreisen steht diese Kachel für jeden Heizkreis auf der Hauptseite, nummeriert („Heizkreis 1“, „Heizkreis 2“ …). Heizkurve, Schaltpunkt und Grenzwerte stehen dann auf dem Reiter des jeweiligen Heizkreises (siehe [Karte Lambda Heizkreis](#karte-lambda-heizkreis)).
 

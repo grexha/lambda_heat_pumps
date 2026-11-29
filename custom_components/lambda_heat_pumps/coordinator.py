@@ -226,6 +226,9 @@ class LambdaCoordinator(DataUpdateCoordinator[LambdaHeatPump]):
         # When each heat pump last left heating, for a switch to hot water that
         # passes through a short standby.
         self._left_heating_at: dict[int, datetime] = {}
+        # The mode each heat pump was in when its current defrost began, so
+        # going back to it afterwards is not taken for a new cycle.
+        self._mode_before_defrost: dict[int, str] = {}
         # Defrosts since midnight across all heat pumps, and the circuits whose
         # room setpoint has been raised for them today.
         self.defrosts_today = 0
@@ -564,7 +567,23 @@ class LambdaCoordinator(DataUpdateCoordinator[LambdaHeatPump]):
         )
         self._track_runtime(index, previous_mode, now)
 
-        if previous is not None and previous != operating_state and mode in CYCLE_MODES:
+        # A defrost interrupts a cycle, it does not end it: the controller's own
+        # start counters do not count going back to the mode it interrupted
+        # (#183, checked against the display). Going on to another mode does
+        # count, as it would without the defrost.
+        resumed = False
+        if mode == MODE_DEFROST:
+            if previous_mode not in (None, MODE_DEFROST):
+                self._mode_before_defrost[index] = previous_mode
+        elif previous_mode == MODE_DEFROST:
+            resumed = self._mode_before_defrost.pop(index, None) == mode
+
+        if (
+            previous is not None
+            and previous != operating_state
+            and mode in CYCLE_MODES
+            and not resumed
+        ):
             totals.cycles[mode] = totals.cycles.get(mode, 0) + 1
             if mode == MODE_DEFROST:
                 self._count_defrost()

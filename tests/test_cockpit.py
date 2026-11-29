@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 from freezegun.api import FrozenDateTimeFactory
@@ -22,7 +23,10 @@ from custom_components.lambda_heat_pumps.const import (
     ISSUE_DASHBOARD_RESTART,
 )
 from custom_components.lambda_heat_pumps.repairs import async_create_fix_flow
-from custom_components.lambda_heat_pumps.sensor import _read_curve_backwards
+from custom_components.lambda_heat_pumps.sensor import (
+    _read_curve_backwards,
+    pv_surplus_watts,
+)
 
 from .conftest import Controller
 from .test_init import setup_entry, state_of
@@ -81,6 +85,53 @@ async def test_a_switch_from_heating_to_hot_water_is_counted(
     controller.registers[_OPERATING_STATE] = _HOT_WATER
     await _poll(hass, freezer, 3)
     assert state_of(hass, key) == "2"
+
+
+async def test_going_back_after_a_defrost_is_no_new_cycle(
+    hass: HomeAssistant, controller: Controller, freezer: FrozenDateTimeFactory
+) -> None:
+    """The defrost counts; resuming what it interrupted does not (#183).
+
+    Checked against the Lambda's display: heating, defrost, heating is one
+    heating start; hot water, then heating is two starts, one of each.
+    """
+    controller.registers[_OPERATING_STATE] = _HEATING
+    await setup_entry(hass, controller, legacy=True)
+    heating = "eu08l_hp1_heating_cycling_total"
+    hot_water = "eu08l_hp1_hot_water_cycling_total"
+    defrost = "eu08l_hp1_defrost_cycling_total"
+
+    # Heating, defrost, heating: only the defrost.
+    controller.registers[_OPERATING_STATE] = _DEFROST
+    await _poll(hass, freezer, 3)
+    controller.registers[_OPERATING_STATE] = _HEATING
+    await _poll(hass, freezer, 3)
+    assert (state_of(hass, heating), state_of(hass, defrost)) == ("0", "1")
+
+    # Hot water, defrost, hot water: still one hot water cycle.
+    controller.registers[_OPERATING_STATE] = _HOT_WATER
+    await _poll(hass, freezer, 3)
+    controller.registers[_OPERATING_STATE] = _DEFROST
+    await _poll(hass, freezer, 3)
+    controller.registers[_OPERATING_STATE] = _HOT_WATER
+    await _poll(hass, freezer, 3)
+    assert (state_of(hass, hot_water), state_of(hass, defrost)) == ("1", "2")
+
+    # Hot water, then heating: a heating start, as on the display.
+    controller.registers[_OPERATING_STATE] = _HEATING
+    await _poll(hass, freezer, 3)
+    assert state_of(hass, heating) == "1"
+
+    # Hot water, defrost, heating: the defrost ended the hot water, so the
+    # heating after it is a new start.
+    controller.registers[_OPERATING_STATE] = _HOT_WATER
+    await _poll(hass, freezer, 3)
+    controller.registers[_OPERATING_STATE] = _DEFROST
+    await _poll(hass, freezer, 3)
+    controller.registers[_OPERATING_STATE] = _HEATING
+    await _poll(hass, freezer, 3)
+    assert (state_of(hass, heating), state_of(hass, hot_water)) == ("2", "2")
+    assert state_of(hass, defrost) == "3"
 
 
 async def test_runtime_is_booked_against_the_mode(
@@ -147,6 +198,27 @@ async def test_the_schedule_outside_temperature_comes_from_the_setpoint(
     await setup_entry(hass, controller, legacy=True)
 
     assert state_of(hass, "eu08l_hc1_schedule_outside_temperature_calc") == "11.0"
+
+
+@pytest.mark.parametrize(
+    ("mode", "register", "surplus"),
+    [
+        ("pos", 1500, 1500.0),
+        ("pos", -25536, 40000.0),  # written unsigned, read signed by the model
+        ("neg", 1500, -1500.0),  # grid draw is no surplus (#169)
+        ("neg", -1500, 1500.0),  # export is
+        ("neg", None, None),
+    ],
+)
+def test_the_pv_surplus_follows_the_encoding(
+    mode: str, register: int | None, surplus: float | None
+) -> None:
+    """With "neg" register 102 is grid power: positive is draw, not surplus."""
+    coordinator = SimpleNamespace(
+        config_entry=SimpleNamespace(options={"pv_surplus_mode": mode}),
+        device=SimpleNamespace(e_manager=SimpleNamespace(actual_power=register)),
+    )
+    assert pv_surplus_watts(coordinator) == surplus
 
 
 async def test_no_schedule_outside_temperature_without_a_request(
@@ -343,6 +415,96 @@ async def test_the_dashboard_finds_renamed_entities(
 
     card = hass_storage["lovelace.lambda_cockpit"]["data"]["config"]["views"][0]["cards"][0]
     assert card["entities"]["vl"] == "sensor.my_flow"
+
+
+async def test_a_leftover_flow_setpoint_sensor_is_not_shown(
+    hass: HomeAssistant, controller: Controller, hass_storage: dict
+) -> None:
+    """Register 5007 has a sensor per firmware generation; the one with a value wins."""
+    await setup_entry(hass, controller, legacy=True)
+    registry = er.async_get(hass)
+    keys = ("target_temp_flow_line", "flow_line_temperature_setpoint")
+    live = next(
+        entity_id
+        for key in keys
+        if (entity_id := registry.async_get_entity_id("sensor", DOMAIN, f"eu08l_hc1_{key}"))
+    )
+    # The other one, as an earlier firmware choice left it: listed, no value.
+    other = next(
+        key for key in keys
+        if registry.async_get_entity_id("sensor", DOMAIN, f"eu08l_hc1_{key}") is None
+    )
+    leftover = registry.async_get_or_create(
+        "sensor", DOMAIN, f"eu08l_hc1_{other}", suggested_object_id=f"eu08l_hc1_{other}"
+    ).entity_id
+    hass.states.async_set(leftover, "unavailable")
+
+    await hass.services.async_call(DOMAIN, "generate_dashboard", blocking=True)
+
+    card = hass_storage["lovelace.lambda_cockpit"]["data"]["config"]["views"][0]["cards"][0]
+    assert card["entities"]["hc_soll"] == live
+
+
+async def test_the_options_are_published_for_the_cards(
+    hass: HomeAssistant, controller: Controller
+) -> None:
+    """The room thermostat and the PV surplus follow the options, not the dashboard (#162)."""
+    await setup_entry(
+        hass,
+        controller,
+        legacy=True,
+        options={
+            "room_thermostat_control": True,
+            "room_temperature_entity_1": "sensor.living_room",
+            "pv_surplus": True,
+            "pv_power_sensor_entity": "sensor.grid_power",
+            "pv_surplus_mode": "neg",
+        },
+    )
+    registry = er.async_get(hass)
+
+    def attributes(unique_id: str) -> dict:
+        entity_id = registry.async_get_entity_id("sensor", DOMAIN, unique_id)
+        return dict(hass.states.get(entity_id).attributes)
+
+    room = attributes("eu08l_hc1_operating_state")
+    assert room["room_thermostat"] is True
+    assert room["room_sensor"] == "sensor.living_room"
+    assert room["modbus_register"] == "5001"
+    pv = attributes("eu08l_emgr_actual_power")
+    assert pv["pv_surplus"] is True
+    assert pv["pv_source"] == "sensor.grid_power"
+    assert pv["pv_surplus_mode"] == "neg"
+
+
+async def test_a_circuit_without_a_room_sensor_has_no_room_thermostat(
+    hass: HomeAssistant, controller: Controller
+) -> None:
+    """The option on is not enough: the circuit needs a room sensor of its own."""
+    await setup_entry(
+        hass, controller, legacy=True, options={"room_thermostat_control": True}
+    )
+    registry = er.async_get(hass)
+    room = hass.states.get(
+        registry.async_get_entity_id("sensor", DOMAIN, "eu08l_hc1_operating_state")
+    ).attributes
+    assert (room["room_thermostat"], room["room_sensor"]) == (False, None)
+
+
+async def test_switched_off_options_publish_no_entities(
+    hass: HomeAssistant, controller: Controller
+) -> None:
+    """Off is off: no room sensor and no PV source for the cards to show."""
+    await setup_entry(hass, controller, legacy=True)
+    registry = er.async_get(hass)
+    room = hass.states.get(
+        registry.async_get_entity_id("sensor", DOMAIN, "eu08l_hc1_operating_state")
+    ).attributes
+    pv = hass.states.get(
+        registry.async_get_entity_id("sensor", DOMAIN, "eu08l_emgr_actual_power")
+    ).attributes
+    assert (room["room_thermostat"], room["room_sensor"]) == (False, None)
+    assert (pv["pv_surplus"], pv["pv_source"]) == (False, None)
 
 
 async def test_no_dashboard_without_the_option(

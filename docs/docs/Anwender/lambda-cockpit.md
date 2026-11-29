@@ -4,7 +4,7 @@ title: "Lambda Cockpit"
 
 # Lambda Cockpit
 
-*Zuletzt geändert am 14.11.2026*
+*Zuletzt geändert am 29.11.2026*
 
 Ab Version 3.7.0 bringt die Integration ein fertiges Dashboard mit: das **Lambda Cockpit**. Es zeigt die Wärmepumpe auf einer Seite, mit animierter Außeneinheit, Warmwasser, Puffer und Heizkreis im Stil der Lambda-Regelung, Heizkurve mit Wärmefahrplan, Schaltpunkten, Laufzeiten, Energie und Jahresarbeitszahl. Dazu kommt eine Übersicht aller Entitäten der Integration, sortiert nach Modulen und mit einer Erklärung zu jedem Wert.
 
@@ -29,6 +29,14 @@ Die Texte erscheinen auf Deutsch oder Englisch, je nach Sprache Ihres Benutzerpr
     Home Assistant liest die Liste der Dashboards nur beim Start. Ein neu angelegtes Dashboard erscheint deshalb erst danach. Spätere Aktualisierungen des Dashboards durch die Integration brauchen keinen Neustart mehr.
 
 Das Dashboard können Sie wie jedes andere bearbeiten. Ändert eine neue Version der Integration den Aufbau, wird es einmal neu geschrieben; eigene Änderungen gehen dann verloren. Wer viel anpasst, kopiert sich die Karten besser in ein eigenes Dashboard.
+
+### Nach einer Änderung in den Optionen
+
+**Raumthermostat und PV-Überschuss** übernimmt das Cockpit sofort: Schalten Sie die Raumthermostat-Steuerung oder den PV-Überschuss ein oder aus, wählen Sie einen anderen Raumfühler, PV-Leistungssensor oder eine andere Kodierung, zeigt das Cockpit das nach dem Neuladen der Integration ohne weiteren Schritt.
+
+Ändern Sie etwas anderes in den Optionen der Integration (z. B. ein Modul, einen Puffer oder einen Heizkreis), erkennt das Cockpit die neuen Module nicht von allein. **Schalten Sie in den Optionen „Lambda Cockpit“ einmal aus und wieder ein.** Danach sind die neuen Kacheln da, z. B. der Puffer. Eigene Änderungen am Dashboard gehen dabei verloren, wie beim Neuschreiben.
+
+Der Browser lädt die Seite nach dem Umschalten neu. Fehlt danach etwas, die Seite mit Strg+F5 neu laden.
 
 ### Nach einem Update der Integration
 
@@ -84,6 +92,23 @@ Jeder Teil des Cockpits ist auf einer eigenen Seite erklärt: [Lambda Cockpit: d
 ### Optionale Angaben in der Karten-YAML
 
 PV-Leistung, Hausbatterie, Stromquelle der Wärmepumpe und Netzentgelt-Fenster gehören nicht zur Integration. Wer sie sehen möchte, trägt sie im Karten-Editor ein (Dashboard bearbeiten → Karte → Code-Editor):
+
+!!! warning "Eigene Änderungen an der YAML gehen beim Neuschreiben verloren"
+    Das Dashboard „Lambda Cockpit“ schreibt die Integration in diesen Fällen komplett neu:
+
+    - nach einem Update, das den Aufbau des Dashboards ändert (einmalig beim Start),
+    - wenn Sie in den Optionen „Lambda Cockpit“ aus- und wieder einschalten,
+    - mit der Aktion `lambda_heat_pumps.generate_dashboard`,
+    - wenn Sie eine Reparaturmeldung zum Cockpit absenden (z. B. für weitere Heizkreise).
+
+    Dabei setzt sie alle Einträge auf den Standard zurück. Eigene Angaben in `entities:`, etwa ein anderer Sensor oder die PV- und Batterie-Sensoren aus diesem Abschnitt, sind danach weg.
+
+    Erhalten bleiben:
+
+    - was Sie im Tab [Einstellungen](lambda-cockpit-einstellungen.md) gewählt haben (Puffer-Sensor, Ausweichrechnung, Heizkörper je Heizkreis); diese Werte liegen in Home Assistant, nicht im Dashboard,
+    - Cockpit-Karten in einem [eigenen Dashboard](#die-karten-in-einem-eigenen-dashboard); dieses fasst die Integration nie an.
+
+    Wer Sensoren dauerhaft anders zuordnen will, nutzt den Tab Einstellungen, soweit er die Auswahl anbietet, oder kopiert die Karte in ein eigenes Dashboard.
 
 ```yaml
 type: custom:lambda-cockpit-card

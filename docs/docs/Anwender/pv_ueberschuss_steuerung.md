@@ -25,16 +25,18 @@ Die Lambda kann ihre Leistung erhöhen, wenn PV-Überschuss vorliegt. Dazu melde
 1. **Einstellungen** → **Geräte & Dienste** → Lambda → **Konfigurieren**.
 2. **PV-Überschuss nutzen** einschalten und bei **Kodierung des PV-Überschusses** die Variante wählen, die zur Lambda passt:
     - `pos`: nur Überschuss, 0 bis 65535 W. Negative Werte werden als 0 gesendet.
-    - `neg`: Überschuss und Bezug, −32768 bis 32767 W.
+    - `neg`: Wert eines Netzzählers, −32768 bis 32767 W: **Netzbezug positiv, Einspeisung negativ**. Der Wert des Sensors wird unverändert gesendet.
 3. **Absenden**. Im Schritt **„PV-Überschuss“** den **PV-Leistungssensor** wählen und erneut **Absenden**.
 
 <img src="../assets/pv_surplus_de_1.png" alt="Optionen PV-Überschuss nutzen und Kodierung des PV-Überschusses" style="width: 100%; height: auto; border-radius: 8px;">
 
 ### Welcher Sensor?
 
-Der Sensor soll den **Überschuss** zeigen, also die Leistung, die sonst ins Netz ginge, nicht die gesamte PV-Erzeugung.
+Das hängt von der Kodierung ab:
 
-- Liefert Ihr Zähler die Einspeisung als **negativen** Wert, bauen Sie einen Template-Sensor, der das Vorzeichen umdreht, oder nutzen Sie die Kodierung `neg`.
+- **`pos`:** Der Sensor zeigt den **Überschuss**, also die Leistung, die sonst ins Netz ginge, ohne den Verbrauch der Wärmepumpe. Nicht die gesamte PV-Erzeugung.
+- **`neg`:** Der Sensor ist ein **Zweirichtungs-Netzzähler**: positiv bei Netzbezug, negativ bei Einspeisung. Der Verbrauch der Wärmepumpe ist darin enthalten, die Lambda rechnet ihn selbst heraus.
+- Liefert Ihr Zähler die Einspeisung als negativen Wert und Sie wollen `pos` nutzen, bauen Sie einen Template-Sensor, der das Vorzeichen umdreht.
 
 ## Einstellungen an der Lambda
 
@@ -43,7 +45,7 @@ An der Lambda muss der E-Manager auf Werte per Modbus eingestellt sein. Eine erf
 | Einstellung | Wert |
 |---|---|
 | E-Meter-Typ | **Modbus Client** (nicht „Modbus EM300“) |
-| Messpunkt | **E-Überschuss** (passend zur Kodierung `pos`) |
+| Messpunkt | **E-Überschuss** (passend zur Kodierung `pos`; für `neg` **Neg. E-Überschuss**) |
 | Betriebsart | **Automatik**, wenn die Lambda den Überschuss nutzen soll (siehe unten) |
 
 !!! note "Betriebsart Manuell oder Automatik"
@@ -60,7 +62,7 @@ Danach ist der Überschuss auf der Seite Energie-Management der Lambda sichtbar:
 
 ## Prüfen
 
-- **In Home Assistant:** Der Sensor `sensor.<name>_emgr_actual_power` („E-Manager Leistung“) zeigt den Wert, den die Lambda gerade gespeichert hat. `sensor.<name>_emgr_operating_state` und `sensor.<name>_emgr_error_number` zeigen Zustand und Fehler des E-Managers.
+- **In Home Assistant:** Der Sensor `sensor.<name>_emgr_actual_power` („E-Manager Leistung“) zeigt den Wert, den die Lambda gerade gespeichert hat, mit demselben Vorzeichen wie an der Lambda: bei `neg` also Netzbezug positiv und Einspeisung negativ. Sein Attribut `pv_surplus_mode` nennt die eingestellte Kodierung. Danach richtet sich das Lambda Cockpit: Bei `neg` zeigt es eine Einspeisung als PV-Überschuss, einen Netzbezug nicht. `sensor.<name>_emgr_operating_state` und `sensor.<name>_emgr_error_number` zeigen Zustand und Fehler des E-Managers.
 - **An der Lambda:** Seite Energie-Management.
 
 Weitere Informationen: [Optionen des Config Flow](optionen-config-flow.md)

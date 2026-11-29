@@ -7,7 +7,31 @@
 
 > **📚 Documentation**: A German documentation is currently being built at [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps)
 
-### [3.7.2] - unreleased
+### [3.7.4] - unreleased
+
+**Lambda Cockpit follows the options:**
+- Room thermostat and PV surplus: the cockpit takes the switch, the room sensor of each heating circuit and the PV source from the options as they are now. The integration publishes them as attributes on `hcN_operating_state` (`room_thermostat`, `room_sensor`) and `emgr_actual_power` (`pv_surplus`, `pv_source`). A heating circuit shows room value, room setpoint and its control only if it has a room sensor of its own; switching them on later no longer needs the cockpit to be switched off and on ([#162](https://github.com/grexha/lambda_heat_pumps/issues/162)).
+- Flow setpoint ("Soll-VL") in heating mode: register 5007 has one sensor per firmware generation. A sensor left over from an earlier firmware choice, without a value, no longer hides the one that has the value.
+
+**PV surplus:**
+- Lambda Cockpit with the encoding `neg`: grid draw no longer shows as PV surplus, export does. The sensor `emgr_actual_power` names the encoding from the options in its new attribute `pv_surplus_mode`, and the cockpit reads it from there; the cockpit does not have to be switched off and on after a change ([#169](https://github.com/grexha/lambda_heat_pumps/issues/169)).
+- Encoding `pos`: register 102 is read back unsigned, so a surplus above 32767 W no longer reads as negative ([#158](https://github.com/grexha/lambda_heat_pumps/pull/158), thanks to kben).
+
+**Counters:**
+- Cycle counters: going back to the mode a defrost interrupted is no longer counted as a new heating or hot water cycle. Checked against the controller's display, which counts hot water → heating as a heating start but not the return after a defrost. The defrost counter itself is unchanged. From the update on, the heating cycle counters rise more slowly. If you have automations with thresholds on cycles per day, you may need to adjust them ([#183](https://github.com/grexha/lambda_heat_pumps/issues/183)).
+
+**Lambda Cockpit:**
+- Settings tab (button *Settings*): the buffer setpoint can take its value from any temperature sensor Home Assistant knows, or from the controller (default). The fallback calculation from the heating circuit setpoint and the buffer offset is switched on there and is off by default. Each heating circuit can be shown as radiators or underfloor heating ([#179](https://github.com/grexha/lambda_heat_pumps/issues/179), [#181](https://github.com/grexha/lambda_heat_pumps/issues/181)). The settings are stored in Home Assistant, so they survive a rewrite of the dashboard and restarts. Help: [Lambda Cockpit: Settings](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-einstellungen/) (German).
+- Fallback calculation with several heating circuits: it takes the highest flow setpoint of all circuits, and only shows a value between 0 and 90 °C.
+
+### [3.7.3] - 2026-11-25
+
+- Version number: the manifest and both cards now match the release number ([#173](https://github.com/grexha/lambda_heat_pumps/issues/173)).
+- Buffer setpoint: the cockpit shows the setpoint the controller reports, not the heating-circuit one; without that value no setpoint ([#179](https://github.com/grexha/lambda_heat_pumps/issues/179)).
+- Daily cycle counters go back to 0 at midnight again, even when the yesterday sensor is disabled ([#176](https://github.com/grexha/lambda_heat_pumps/issues/176)).
+- Register sensors name their Modbus register in the attribute `modbus_register`; with 32-bit values as a range, e.g. `1020-1021` ([#179](https://github.com/grexha/lambda_heat_pumps/issues/179) for the buffer setpoint register 3004).
+
+### [3.7.2] - 2026-11-15
 
 **Lambda Cockpit:**
 - Values in kW, Wh, MWh or minutes: if you switch the display unit of a power, energy or runtime sensor (e.g. the power consumption to kW), the cockpit converts it instead of showing 0.00 kW; the fan animation follows as well ([#168](https://github.com/grexha/lambda_heat_pumps/issues/168)).
@@ -533,7 +557,31 @@ This release contains significant changes to the Entity Registry and sensor nami
 
 > **📚 Dokumentation**: Eine deutsche Dokumentation wird derzeit unter [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps) aufgebaut
 
-### [3.7.2] - unveröffentlicht
+### [3.7.4] - unveröffentlicht
+
+**Lambda Cockpit folgt den Optionen:**
+- Raumthermostat und PV-Überschuss: Das Cockpit nimmt den Schalter, den Raumfühler je Heizkreis und die PV-Quelle aus den aktuellen Optionen. Die Integration stellt sie als Attribute an `hcN_operating_state` (`room_thermostat`, `room_sensor`) und `emgr_actual_power` (`pv_surplus`, `pv_source`) bereit. Raumwert, Raum-Soll und dessen Regler zeigt ein Heizkreis nur, wenn er einen eigenen Raumfühler hat; wer sie später einschaltet, muss das Cockpit nicht mehr aus- und einschalten ([#162](https://github.com/grexha/lambda_heat_pumps/issues/162)).
+- Soll-Vorlauf ("Soll-VL") im Heizbetrieb: Register 5007 hat je Firmware-Generation einen eigenen Sensor. Ein Sensor ohne Wert, der von einer früheren Firmware-Auswahl übrig ist, verdeckt nicht mehr den, der den Wert hat.
+
+**PV-Überschuss:**
+- Lambda Cockpit mit der Kodierung `neg`: Netzbezug erscheint nicht mehr als PV-Überschuss, Einspeisung schon. Der Sensor `emgr_actual_power` nennt die Kodierung aus den Optionen im neuen Attribut `pv_surplus_mode`, und das Cockpit liest sie dort; nach einer Änderung muss das Cockpit nicht aus- und eingeschaltet werden ([#169](https://github.com/grexha/lambda_heat_pumps/issues/169)).
+- Kodierung `pos`: Register 102 wird vorzeichenlos gelesen, ein Überschuss über 32767 W erscheint nicht mehr negativ ([#158](https://github.com/grexha/lambda_heat_pumps/pull/158), danke an kben).
+
+**Zähler:**
+- Zyklenzähler: Die Rückkehr in die Betriebsart, die ein Abtauen unterbrochen hat, zählt nicht mehr als neuer Heiz- oder WW-Zyklus. Geprüft gegen das Display der Lambda: Es zählt WW → Heizen als Heizstart, die Rückkehr nach dem Abtauen nicht. Der Abtauzähler bleibt unverändert. Ab dem Update steigen die Heizzyklen langsamer. Wer Automationen mit Schwellen auf Zyklen pro Tag hat, muss sie eventuell anpassen ([#183](https://github.com/grexha/lambda_heat_pumps/issues/183)).
+
+**Lambda Cockpit:**
+- Tab **Einstellungen** (Schaltfläche *Einstellungen*): Der Puffer-Sollwert lässt sich von einem beliebigen Temperatursensor aus Home Assistant nehmen, sonst gilt der Wert der Lambda. Die Ausweichrechnung aus Heizkreis-Sollwert und Puffer-Offset lässt sich dort einschalten und ist standardmäßig aus. Je Heizkreis lässt sich Heizkörper oder Fußbodenheizung wählen ([#179](https://github.com/grexha/lambda_heat_pumps/issues/179), [#181](https://github.com/grexha/lambda_heat_pumps/issues/181)). Die Einstellungen liegen in Home Assistant und überstehen das Neuschreiben des Dashboards und Neustarts. Hilfe: [Lambda Cockpit: Einstellungen](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-einstellungen/).
+- Ausweichrechnung bei mehreren Heizkreisen: Sie nimmt den höchsten Vorlauf-Sollwert aller Kreise und zeigt nur einen Wert zwischen 0 und 90 °C.
+
+### [3.7.3] - 2026-11-25
+
+- Versionsnummer: Manifest und beide Karten stimmen mit der Release-Nummer überein ([#173](https://github.com/grexha/lambda_heat_pumps/issues/173)).
+- Puffer-Sollwert: Das Cockpit zeigt den Sollwert, den die Lambda meldet, nicht den des Heizkreises; ohne Wert kein Sollwert ([#179](https://github.com/grexha/lambda_heat_pumps/issues/179)).
+- Tageszähler für Zyklen gehen um 0 Uhr wieder auf 0, auch wenn der Vortagessensor deaktiviert ist ([#176](https://github.com/grexha/lambda_heat_pumps/issues/176)).
+- Registersensoren nennen ihr Modbus-Register im Attribut `modbus_register`, bei 32-Bit-Werten als Bereich, z. B. `1020-1021` (Puffer-Sollwert: Register 3004, siehe [#179](https://github.com/grexha/lambda_heat_pumps/issues/179)).
+
+### [3.7.2] - 2026-11-15
 
 **Lambda Cockpit:**
 - Werte in kW, Wh, MWh oder Minuten: Wer die Anzeigeeinheit eines Leistungs-, Energie- oder Laufzeitsensors umstellt (z. B. die Leistungsaufnahme auf kW), bekommt im Cockpit den richtigen Wert statt 0,00 kW; auch die Lüfter-Animation stimmt dann ([#168](https://github.com/grexha/lambda_heat_pumps/issues/168)).
