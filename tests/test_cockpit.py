@@ -417,6 +417,96 @@ async def test_the_dashboard_finds_renamed_entities(
     assert card["entities"]["vl"] == "sensor.my_flow"
 
 
+async def test_a_leftover_flow_setpoint_sensor_is_not_shown(
+    hass: HomeAssistant, controller: Controller, hass_storage: dict
+) -> None:
+    """Register 5007 has a sensor per firmware generation; the one with a value wins."""
+    await setup_entry(hass, controller, legacy=True)
+    registry = er.async_get(hass)
+    keys = ("target_temp_flow_line", "flow_line_temperature_setpoint")
+    live = next(
+        entity_id
+        for key in keys
+        if (entity_id := registry.async_get_entity_id("sensor", DOMAIN, f"eu08l_hc1_{key}"))
+    )
+    # The other one, as an earlier firmware choice left it: listed, no value.
+    other = next(
+        key for key in keys
+        if registry.async_get_entity_id("sensor", DOMAIN, f"eu08l_hc1_{key}") is None
+    )
+    leftover = registry.async_get_or_create(
+        "sensor", DOMAIN, f"eu08l_hc1_{other}", suggested_object_id=f"eu08l_hc1_{other}"
+    ).entity_id
+    hass.states.async_set(leftover, "unavailable")
+
+    await hass.services.async_call(DOMAIN, "generate_dashboard", blocking=True)
+
+    card = hass_storage["lovelace.lambda_cockpit"]["data"]["config"]["views"][0]["cards"][0]
+    assert card["entities"]["hc_soll"] == live
+
+
+async def test_the_options_are_published_for_the_cards(
+    hass: HomeAssistant, controller: Controller
+) -> None:
+    """The room thermostat and the PV surplus follow the options, not the dashboard (#162)."""
+    await setup_entry(
+        hass,
+        controller,
+        legacy=True,
+        options={
+            "room_thermostat_control": True,
+            "room_temperature_entity_1": "sensor.living_room",
+            "pv_surplus": True,
+            "pv_power_sensor_entity": "sensor.grid_power",
+            "pv_surplus_mode": "neg",
+        },
+    )
+    registry = er.async_get(hass)
+
+    def attributes(unique_id: str) -> dict:
+        entity_id = registry.async_get_entity_id("sensor", DOMAIN, unique_id)
+        return dict(hass.states.get(entity_id).attributes)
+
+    room = attributes("eu08l_hc1_operating_state")
+    assert room["room_thermostat"] is True
+    assert room["room_sensor"] == "sensor.living_room"
+    assert room["modbus_register"] == "5001"
+    pv = attributes("eu08l_emgr_actual_power")
+    assert pv["pv_surplus"] is True
+    assert pv["pv_source"] == "sensor.grid_power"
+    assert pv["pv_surplus_mode"] == "neg"
+
+
+async def test_a_circuit_without_a_room_sensor_has_no_room_thermostat(
+    hass: HomeAssistant, controller: Controller
+) -> None:
+    """The option on is not enough: the circuit needs a room sensor of its own."""
+    await setup_entry(
+        hass, controller, legacy=True, options={"room_thermostat_control": True}
+    )
+    registry = er.async_get(hass)
+    room = hass.states.get(
+        registry.async_get_entity_id("sensor", DOMAIN, "eu08l_hc1_operating_state")
+    ).attributes
+    assert (room["room_thermostat"], room["room_sensor"]) == (False, None)
+
+
+async def test_switched_off_options_publish_no_entities(
+    hass: HomeAssistant, controller: Controller
+) -> None:
+    """Off is off: no room sensor and no PV source for the cards to show."""
+    await setup_entry(hass, controller, legacy=True)
+    registry = er.async_get(hass)
+    room = hass.states.get(
+        registry.async_get_entity_id("sensor", DOMAIN, "eu08l_hc1_operating_state")
+    ).attributes
+    pv = hass.states.get(
+        registry.async_get_entity_id("sensor", DOMAIN, "eu08l_emgr_actual_power")
+    ).attributes
+    assert (room["room_thermostat"], room["room_sensor"]) == (False, None)
+    assert (pv["pv_surplus"], pv["pv_source"]) == (False, None)
+
+
 async def test_no_dashboard_without_the_option(
     hass: HomeAssistant, controller: Controller, hass_storage: dict
 ) -> None:

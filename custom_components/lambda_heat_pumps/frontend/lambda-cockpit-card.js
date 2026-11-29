@@ -289,6 +289,17 @@ function lccTempColor(t, lo = 20, hi = 55) {
   return "rgb(239,68,68)";
 }
 
+// Options the integration publishes as attributes, by the slot whose sensor
+// carries them: [slot, attribute].
+const LCC_LIVE_FEATURES = {
+  room_thermostat: ["hc_state", "room_thermostat"],
+  pv_surplus: ["pv_surplus", "pv_surplus"],
+};
+const LCC_LIVE_ENTITIES = {
+  room: ["hc_state", "room_sensor"],
+  pv_source: ["pv_surplus", "pv_source"],
+};
+
 class LambdaCockpitCard extends HTMLElement {
   setConfig(config) {
     config = config || {};
@@ -499,7 +510,34 @@ class LambdaCockpitCard extends HTMLElement {
 
   // ---------- Helpers ----------
   _id(key) {
-    return this._config.entities[key] || "";
+    // The room sensor and the PV source come from the integration's options,
+    // which the sensors carry as attributes: a change there shows at once,
+    // without the dashboard being written again (#162). The dashboard's own
+    // entry is the fallback for an integration without them.
+    const live = LCC_LIVE_ENTITIES[key];
+    if (live) {
+      const attrs = this._attrs(live[0]);
+      if (attrs && live[1] in attrs) return attrs[live[1]] || "";
+    }
+    const id = this._config.entities[key] || "";
+    // Register 5007 has a sensor per firmware generation; one left over from
+    // an earlier firmware choice has no value, the other one has.
+    if (key === "hc_soll" && id && this._hass) {
+      const s = this._hass.states[id];
+      if (!s || s.state === "unavailable") {
+        const alt = /_target_temp_flow_line$/.test(id)
+          ? id.replace(/_target_temp_flow_line$/, "_flow_line_temperature_setpoint")
+          : id.replace(/_flow_line_temperature_setpoint$/, "_target_temp_flow_line");
+        const a = this._hass.states[alt];
+        if (alt !== id && a && a.state !== "unavailable") return alt;
+      }
+    }
+    return id;
+  }
+  _attrs(key) {
+    const id = this._config.entities[key];
+    const s = id && this._hass ? this._hass.states[id] : undefined;
+    return s ? s.attributes : undefined;
   }
   _st(key) {
     const id = this._id(key);
@@ -545,7 +583,19 @@ class LambdaCockpitCard extends HTMLElement {
     return s ? s.state : "unavailable";
   }
   _f(name) {
-    return !!this._config.features[name];
+    // Live from the integration's options where a sensor carries them, so a
+    // function switched on later shows without rewriting the dashboard (#162).
+    const live = LCC_LIVE_FEATURES[name];
+    if (live) {
+      const attrs = this._attrs(live[0]);
+      if (attrs && typeof attrs[live[1]] === "boolean") {
+        // The room thermostat belongs to a circuit that has a room sensor,
+        // and only while that sensor is there.
+        if (name === "room_thermostat" && attrs[live[1]]) return this._has("room");
+        return attrs[live[1]];
+      }
+    }
+    return !!(this._config.features && this._config.features[name]);
   }
 
   _op() {
@@ -925,7 +975,10 @@ class LambdaCockpitCard extends HTMLElement {
     const hcVl = this._n("hc_vl");
     const hcRl = this._n("hc_rl");
     const hcSoll = this._n("hc_soll");
-    const room = this._f("room_thermostat") ? this._n("room") : NaN;
+    // Room value, room setpoint and its control belong to a circuit with a
+    // room thermostat; without one the setpoint has nothing to act on.
+    const roomOn = this._f("room_thermostat");
+    const room = roomOn ? this._n("room") : NaN;
     const roomSet = this._n("room_set");
     const hcState = this._t("hc_state");
     const hcRun = /^(heating|eco)$/i.test(String(hcState).trim());
@@ -956,11 +1009,10 @@ class LambdaCockpitCard extends HTMLElement {
           <text x="57" y="64" class="plbl">${L("ret")}</text><text x="135" y="64" text-anchor="end" class="plbl">${L("flow")}</text>
           ${Number.isNaN(hcRl) ? "" : this._box(4, 70, 44, 22, hcRl)}
           ${this._box(92, 70, 44, 22, hcVl)}
-          ${this._f("room_thermostat") ? this._box(150, 70, 46, 22, room) : ""}
-          <path d="M147 108 l6 -6 v12 z" fill="#cbd5e1"/>
-          ${this._box(152, 97, 44, 22, roomSet)}
+          ${roomOn ? this._box(150, 70, 46, 22, room) : ""}
+          ${roomOn ? `<path d="M147 108 l6 -6 v12 z" fill="#cbd5e1"/>${this._box(152, 97, 44, 22, roomSet)}` : ""}
         </svg></div>
-        ${this._numCtl(`🎯 ${L("room_setpoint")}`, "raum_soll", "°", 0.5)}
+        ${roomOn ? this._numCtl(`🎯 ${L("room_setpoint")}`, "raum_soll", "°", 0.5) : ""}
         ${this._numCtl(`☀️ ${L("pv_increase")}`, "pv_offset", "K", 0.5)}
         <div class="cfoot">${L("floor")}${numbered || circuit > 1 ? ` ${circuit}` : ""}${this._help("heizkreis")}</div>
       </div>`;

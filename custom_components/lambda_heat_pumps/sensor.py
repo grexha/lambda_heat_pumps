@@ -55,7 +55,10 @@ from .const import (
     COCKPIT_COUNTER_KEYS,
     CONF_INSTALL_DASHBOARD,
     CONF_PERIOD_SENSORS_ENABLED,
+    CONF_PV_POWER_SENSOR_ENTITY,
+    CONF_PV_SURPLUS,
     CONF_PV_SURPLUS_MODE,
+    CONF_ROOM_TEMPERATURE_ENTITY,
     CONF_ROOM_THERMOSTAT_CONTROL,
     CURVE_FLOW_MIN,
     CURVE_POINTS,
@@ -119,6 +122,11 @@ class LambdaSensorDescription(SensorEntityDescription):
     # (option ``pv_surplus_mode``). It is read back in that encoding, and the
     # encoding is published with it so a card can tell surplus from grid draw.
     pv_surplus_register: bool = False
+    # A heating circuit's operating state, which every circuit has. It carries
+    # whether the circuit has a room thermostat and which sensor its room is
+    # read from, so a card follows the options without its dashboard being
+    # written again.
+    room_register: bool = False
 
     @cached_property
     def is_total(self) -> bool:
@@ -346,7 +354,7 @@ SOL_SENSORS: tuple[LambdaSensorDescription, ...] = (
 
 HC_SENSORS: tuple[LambdaSensorDescription, ...] = (
     _count("error_number"),
-    _state("operating_state"),
+    _state("operating_state", room_register=True),
     _temperature("flow_line_temperature"),
     _temperature("return_line_temperature"),
     _off_by_default(_temperature("room_device_temperature")),
@@ -841,8 +849,27 @@ class LambdaRegisterEntity(LambdaEntity):
                 self._attribute
             )
         }
+        options = self.coordinator.config_entry.options
+        # The options a card needs to show these values, read live: changing
+        # them reloads the integration, and the attributes follow.
         if self.entity_description.pv_surplus_register:
+            pv_surplus = bool(options.get(CONF_PV_SURPLUS, False))
+            attributes["pv_surplus"] = pv_surplus
             attributes["pv_surplus_mode"] = pv_surplus_mode(self.coordinator)
+            attributes["pv_source"] = (
+                options.get(CONF_PV_POWER_SENSOR_ENTITY) if pv_surplus else None
+            )
+        if self.entity_description.room_register:
+            # Per circuit: the option can be on with a room sensor chosen for
+            # only some circuits, or for none. A circuit without one has no
+            # room thermostat, whatever the option says.
+            room_sensor = (
+                options.get(CONF_ROOM_TEMPERATURE_ENTITY.format(self._index)) or None
+                if options.get(CONF_ROOM_THERMOSTAT_CONTROL, False)
+                else None
+            )
+            attributes["room_thermostat"] = room_sensor is not None
+            attributes["room_sensor"] = room_sensor
         return attributes
 
     def _read(self) -> float | str | None:

@@ -11,6 +11,10 @@
 
 ### [3.7.4] - unreleased
 
+**Lambda Cockpit follows the options:**
+- Room thermostat and PV surplus: the cockpit takes the switch, the room sensor of each heating circuit and the PV source from the options as they are now. The integration publishes them as attributes on `hcN_operating_state` (`room_thermostat`, `room_sensor`) and `emgr_actual_power` (`pv_surplus`, `pv_source`). A heating circuit shows room value, room setpoint and its control only if it has a room sensor of its own; switching them on later no longer needs the cockpit to be switched off and on ([#162](https://github.com/grexha/lambda_heat_pumps/issues/162)).
+- Flow setpoint ("Soll-VL") in heating mode: register 5007 has one sensor per firmware generation. A sensor left over from an earlier firmware choice, without a value, no longer hides the one that has the value.
+
 **PV surplus:**
 - Lambda Cockpit with the encoding `neg`: grid draw no longer shows as PV surplus, export does. The sensor `emgr_actual_power` names the encoding from the options in its new attribute `pv_surplus_mode`, and the cockpit reads it from there; the cockpit does not have to be switched off and on after a change ([#169](https://github.com/grexha/lambda_heat_pumps/issues/169)).
 - Encoding `pos`: register 102 is read back unsigned, so a surplus above 32767 W no longer reads as negative ([#158](https://github.com/grexha/lambda_heat_pumps/pull/158), thanks to kben).
@@ -73,6 +77,10 @@
 > **📚 Dokumentation**: Eine deutsche Dokumentation wird derzeit unter [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps) aufgebaut
 
 ### [3.7.4] - unveröffentlicht
+
+**Lambda Cockpit folgt den Optionen:**
+- Raumthermostat und PV-Überschuss: Das Cockpit nimmt den Schalter, den Raumfühler je Heizkreis und die PV-Quelle aus den aktuellen Optionen. Die Integration stellt sie als Attribute an `hcN_operating_state` (`room_thermostat`, `room_sensor`) und `emgr_actual_power` (`pv_surplus`, `pv_source`) bereit. Raumwert, Raum-Soll und dessen Regler zeigt ein Heizkreis nur, wenn er einen eigenen Raumfühler hat; wer sie später einschaltet, muss das Cockpit nicht mehr aus- und einschalten ([#162](https://github.com/grexha/lambda_heat_pumps/issues/162)).
+- Soll-Vorlauf ("Soll-VL") im Heizbetrieb: Register 5007 hat je Firmware-Generation einen eigenen Sensor. Ein Sensor ohne Wert, der von einer früheren Firmware-Auswahl übrig ist, verdeckt nicht mehr den, der den Wert hat.
 
 **PV-Überschuss:**
 - Lambda Cockpit mit der Kodierung `neg`: Netzbezug erscheint nicht mehr als PV-Überschuss, Einspeisung schon. Der Sensor `emgr_actual_power` nennt die Kodierung aus den Optionen im neuen Attribut `pv_surplus_mode`, und das Cockpit liest sie dort; nach einer Änderung muss das Cockpit nicht aus- und eingeschaltet werden ([#169](https://github.com/grexha/lambda_heat_pumps/issues/169)).

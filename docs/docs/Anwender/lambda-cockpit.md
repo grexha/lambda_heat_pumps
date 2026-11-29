@@ -4,7 +4,7 @@ title: "Lambda Cockpit"
 
 # Lambda Cockpit
 
-*Zuletzt geändert am 27.11.2026*
+*Zuletzt geändert am 29.11.2026*
 
 Ab Version 3.7.0 bringt die Integration ein fertiges Dashboard mit: das **Lambda Cockpit**. Es zeigt die Wärmepumpe auf einer Seite, mit animierter Außeneinheit, Warmwasser, Puffer und Heizkreis im Stil der Lambda-Regelung, Heizkurve mit Wärmefahrplan, Schaltpunkten, Laufzeiten, Energie und Jahresarbeitszahl. Dazu kommt eine Übersicht aller Entitäten der Integration, sortiert nach Modulen und mit einer Erklärung zu jedem Wert.
 
@@ -32,7 +32,9 @@ Das Dashboard können Sie wie jedes andere bearbeiten. Ändert eine neue Version
 
 ### Nach einer Änderung in den Optionen
 
-Ändern Sie etwas in den Optionen der Integration (z. B. ein Modul, einen Puffer oder einen Heizkreis), erkennt das Cockpit die neuen Module nicht von allein. **Schalten Sie in den Optionen „Lambda Cockpit“ einmal aus und wieder ein.** Danach sind die neuen Kacheln da, z. B. der Puffer. Eigene Änderungen am Dashboard gehen dabei verloren, wie beim Neuschreiben.
+**Raumthermostat und PV-Überschuss** übernimmt das Cockpit sofort: Schalten Sie die Raumthermostat-Steuerung oder den PV-Überschuss ein oder aus, wählen Sie einen anderen Raumfühler, PV-Leistungssensor oder eine andere Kodierung, zeigt das Cockpit das nach dem Neuladen der Integration ohne weiteren Schritt.
+
+Ändern Sie etwas anderes in den Optionen der Integration (z. B. ein Modul, einen Puffer oder einen Heizkreis), erkennt das Cockpit die neuen Module nicht von allein. **Schalten Sie in den Optionen „Lambda Cockpit“ einmal aus und wieder ein.** Danach sind die neuen Kacheln da, z. B. der Puffer. Eigene Änderungen am Dashboard gehen dabei verloren, wie beim Neuschreiben.
 
 Der Browser lädt die Seite nach dem Umschalten neu. Fehlt danach etwas, die Seite mit Strg+F5 neu laden.
 
