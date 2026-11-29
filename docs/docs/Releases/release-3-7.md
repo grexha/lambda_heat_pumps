@@ -4,11 +4,43 @@ title: "Release 3.7"
 
 # Release 3.7
 
-*Zuletzt geändert am 14.11.2026*
+*Zuletzt geändert am 29.11.2026*
 
-**3.7.1 ist das aktuelle Release** (14.11.2026). Es erweitert das Lambda Cockpit um mehrere Heizkreise, Kompressorstarts und eine Hilfe zu jeder Kachel. 3.7.0 (09.11.2026) brachte das **Lambda Cockpit** mit: ein fertiges Dashboard für die Wärmepumpe, das die Integration auf Wunsch selbst anlegt. Dazu kommen neue Sensoren für Laufzeiten und Umschaltungen sowie einige Korrekturen. Voraussetzung bleibt **Home Assistant 2026.9.0 oder neuer**.
+**3.7.4 ist das aktuelle Release** (29.11.2026). Es korrigiert die Heizzyklen nach dem Abtauen, die Anzeige des PV-Überschusses bei der Kodierung `neg` und bringt im Cockpit einen Tab **Einstellungen**. Das Cockpit folgt jetzt den Optionen der Integration, ohne neu geschrieben zu werden. 3.7.1 (14.11.2026) erweiterte das Lambda Cockpit um mehrere Heizkreise, Kompressorstarts und eine Hilfe zu jeder Kachel. 3.7.0 (09.11.2026) brachte das **Lambda Cockpit** mit: ein fertiges Dashboard für die Wärmepumpe, das die Integration auf Wunsch selbst anlegt. Dazu kommen neue Sensoren für Laufzeiten und Umschaltungen sowie einige Korrekturen. Voraussetzung bleibt **Home Assistant 2026.9.0 oder neuer**.
 
 Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_heat_pumps/blob/main/CHANGELOG.md){:target="_blank" rel="noopener noreferrer"}. Wer von 2.x kommt, liest zuerst [Release 3.6](release-3-6.md).
+
+## Neu in 3.7.4
+
+- **Tab „Einstellungen“ im Cockpit** ([#179](https://github.com/grexha/lambda_heat_pumps/issues/179), [#181](https://github.com/grexha/lambda_heat_pumps/issues/181)): Schaltfläche *Einstellungen* im Bereich *Aktionen*. Dort lassen sich einstellen:
+    - der **Puffer-Sollwert** aus einem beliebigen Temperatursensor, sonst gilt der Wert der Lambda (Register 3004),
+    - die **Ausweichrechnung** für den Puffer-Sollwert (höchster Heizkreis-Soll + Puffer-Offset), standardmäßig aus. Sie hilft bei Steuerungen, die Register 3004 nicht liefern,
+    - **Heizkörper oder Fußbodenheizung** je Heizkreis.
+
+    Die Einstellungen liegen in Home Assistant und überstehen das Neuschreiben des Dashboards. Details: [Lambda Cockpit: Einstellungen](../Anwender/lambda-cockpit-einstellungen.md).
+- **Das Cockpit folgt den Optionen** ([#162](https://github.com/grexha/lambda_heat_pumps/issues/162)): Raumthermostat-Steuerung, Raumfühler je Heizkreis, PV-Überschuss, PV-Quelle und Kodierung übernimmt das Cockpit sofort. Nach einer Änderung der Optionen muss es nicht mehr aus- und eingeschaltet werden. Raumwert, Raum-Soll und Regler zeigt ein Heizkreis nur, wenn für ihn ein Raumfühler gewählt ist.
+- **Neue Attribute** für eigene Dashboards und Automationen:
+    - `hcN_operating_state`: `room_thermostat`, `room_sensor`
+    - `emgr_actual_power`: `pv_surplus`, `pv_surplus_mode`, `pv_source`
+- **Doku:** Die [Heizkreis-Kachel](../Anwender/lambda-cockpit-kacheln.md#heizkreis) mit Bild und Erklärung aller Werte, der [PV-Überschuss](../Anwender/pv_ueberschuss_steuerung.md) bei `pos` und `neg` und eine Anleitung, [Energiezähler nach falscher Registerreihenfolge zu korrigieren](../Anwender/zaehler-korrigieren-registerreihenfolge.md).
+
+### Korrekturen in 3.7.4
+
+- **Heizzyklen zu hoch** ([#183](https://github.com/grexha/lambda_heat_pumps/issues/183)): Die Rückkehr in die Betriebsart, die ein Abtauen unterbrochen hat, zählt nicht mehr als neuer Heiz- oder Warmwasser-Zyklus. Geprüft gegen das Lambda-Display: Es zählt Warmwasser → Heizen als Heizstart, die Rückkehr nach dem Abtauen nicht. Der Abtauzähler bleibt unverändert.
+- **PV-Überschuss mit Kodierung `neg`** ([#169](https://github.com/grexha/lambda_heat_pumps/issues/169)): Das Cockpit zeigt einen Netzbezug nicht mehr als PV-Überschuss. Bei `neg` gehört der Wert des Zweirichtungs-Netzzählers dorthin (Bezug positiv, Einspeisung negativ).
+- **Kodierung `pos`:** Ein Überschuss über 32.767 W erscheint nicht mehr negativ (Idee aus PR #158).
+- **Soll-Vorlauf fehlt im Heizbetrieb:** Ein übrig gebliebener Sensor aus einer früheren Firmware-Auswahl verdeckt nicht mehr den gültigen Soll-Vorlauf.
+
+!!! warning "Heizzyklen steigen langsamer"
+    Ab 3.7.4 zählen die Heizzyklen deutlich weniger, bei vielen Abtauungen etwa die Hälfte. Bisherige Werte bleiben stehen. Wer Automationen mit Schwellen auf Zyklen pro Tag hat, muss sie eventuell anpassen.
+
+## Korrekturen in 3.7.3 und 3.7.2
+
+- **Tageszähler** ([#176](https://github.com/grexha/lambda_heat_pumps/issues/176), 3.7.3): Die Tageszähler für Zyklen gehen um Mitternacht wieder auf 0, auch wenn der Vortagessensor deaktiviert ist.
+- **Version** ([#173](https://github.com/grexha/lambda_heat_pumps/issues/173), 3.7.3): Manifest und Karten zeigen die richtige Versionsnummer.
+- **Register-Attribut** (3.7.3): Jeder Registersensor nennt sein Modbus-Register im Attribut `modbus_register`, bei 32-Bit-Werten als Bereich (z. B. `1020-1021`).
+- **Werte in kW, Wh, MWh oder Minuten** ([#168](https://github.com/grexha/lambda_heat_pumps/issues/168), 3.7.2): Stellen Sie die Einheit eines Sensors um, rechnet das Cockpit um, statt 0,00 kW zu zeigen.
+- **Warmwasser unten** ([#170](https://github.com/grexha/lambda_heat_pumps/issues/170), 3.7.2): Die Warmwasser-Kachel zeigt auch den unteren Fühler.
 
 ## Neu in 3.7.1
 
@@ -48,7 +80,7 @@ Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_he
 ## Update
 
 1. Integration in HACS aktualisieren und Home Assistant neu starten.
-1. **Nach dem Update auf 3.7.1** die Cockpit-Seite im Browser einmal neu laden (Strg+F5; in der Companion App den Frontend-Cache zurücksetzen). Bei mehreren Heizkreisen die Reparaturmeldung **„Weitere Heizkreise zum Lambda Cockpit hinzufügen“** absenden, wenn Sie die neuen Reiter möchten.
+1. **Nach jedem Update** die Cockpit-Seite im Browser einmal neu laden (Strg+F5; in der Companion App den Frontend-Cache zurücksetzen). Bei mehreren Heizkreisen die Reparaturmeldung **„Weitere Heizkreise zum Lambda Cockpit hinzufügen“** absenden, wenn Sie die neuen Reiter möchten.
 2. Wer das Cockpit möchte: Option einschalten und der Anleitung [Lambda Cockpit](../Anwender/lambda-cockpit.md) folgen. Danach die Seite im Browser einmal neu laden.
 3. **Perioden-Sensoren prüfen**, falls Sie unter 3.6.1 die Optionen gespeichert und danach einzelne Tages- oder Monatszähler vermisst haben: Diese wurden damals deaktiviert. Unter **Einstellungen** → **Entitäten** wieder aktivieren; das Update holt sie nicht von selbst zurück.
 
@@ -56,6 +88,9 @@ Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_he
 
 | Version | Wichtigste Änderung |
 |---|---|
+| 3.7.4 | Tab „Einstellungen“ (Puffer-Sollwert, Ausweichrechnung, Heizkörper/Fußbodenheizung); Cockpit folgt den Optionen; Heizzyklen nach Abtauen (#183); PV-Kodierung `neg` im Cockpit (#169); Soll-Vorlauf bei verwaistem Sensor |
+| 3.7.3 | Tageszähler gehen um Mitternacht auf 0 (#176); Puffer-Sollwert aus Register 3004 (#179); Attribut `modbus_register`; Versionsnummer (#173) |
+| 3.7.2 | Einheiten kW/Wh/MWh/min im Cockpit (#168); Warmwasser unten (#170) |
 | 3.7.1 | Mehrere Heizkreise im Cockpit, Karte „Lambda Heizkreis“, Kompressorstarts heute, Vorlauf-Werte unter der Heizkurve, Hilfeseite je Kachel; Thermostate ohne Veraltet-Warnung in HA 2026.11 |
 | 3.7.0 | Lambda Cockpit; Sensoren für Laufzeiten und Umschaltungen; Außentemperatur Wärmefahrplan; Regler Raum-Soll und maximale Puffertemperatur; Perioden-Schalter greift nur noch beim Umlegen |
 | 3.6.3 (nicht einzeln veröffentlicht, in 3.7.0 enthalten) | Außentemperatur −0,1 °C nicht mehr „unbekannt“ (#153); `tmodbus>=0.6.1` als eigene Anforderung (#149) |
