@@ -9,6 +9,10 @@
 
 ### [3.7.4] - unreleased
 
+**PV surplus:**
+- Lambda Cockpit with the encoding `neg`: grid draw no longer shows as PV surplus, export does. The sensor `emgr_actual_power` names the encoding from the options in its new attribute `pv_surplus_mode`, and the cockpit reads it from there; the cockpit does not have to be switched off and on after a change ([#169](https://github.com/grexha/lambda_heat_pumps/issues/169)).
+- Encoding `pos`: register 102 is read back unsigned, so a surplus above 32767 W no longer reads as negative ([#158](https://github.com/grexha/lambda_heat_pumps/pull/158), thanks to kben).
+
 **Counters:**
 - Cycle counters: going back to the mode a defrost interrupted is no longer counted as a new heating or hot water cycle. Checked against the controller's display, which counts hot water → heating as a heating start but not the return after a defrost. The defrost counter itself is unchanged. From the update on, the heating cycle counters rise more slowly. If you have automations with thresholds on cycles per day, you may need to adjust them ([#183](https://github.com/grexha/lambda_heat_pumps/issues/183)).
 
@@ -550,6 +554,10 @@ This release contains significant changes to the Entity Registry and sensor nami
 > **📚 Dokumentation**: Eine deutsche Dokumentation wird derzeit unter [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps) aufgebaut
 
 ### [3.7.4] - unveröffentlicht
+
+**PV-Überschuss:**
+- Lambda Cockpit mit der Kodierung `neg`: Netzbezug erscheint nicht mehr als PV-Überschuss, Einspeisung schon. Der Sensor `emgr_actual_power` nennt die Kodierung aus den Optionen im neuen Attribut `pv_surplus_mode`, und das Cockpit liest sie dort; nach einer Änderung muss das Cockpit nicht aus- und eingeschaltet werden ([#169](https://github.com/grexha/lambda_heat_pumps/issues/169)).
+- Kodierung `pos`: Register 102 wird vorzeichenlos gelesen, ein Überschuss über 32767 W erscheint nicht mehr negativ ([#158](https://github.com/grexha/lambda_heat_pumps/pull/158), danke an kben).
 
 **Zähler:**
 - Zyklenzähler: Die Rückkehr in die Betriebsart, die ein Abtauen unterbrochen hat, zählt nicht mehr als neuer Heiz- oder WW-Zyklus. Geprüft gegen das Display der Lambda: Es zählt WW → Heizen als Heizstart, die Rückkehr nach dem Abtauen nicht. Der Abtauzähler bleibt unverändert. Ab dem Update steigen die Heizzyklen langsamer. Wer Automationen mit Schwellen auf Zyklen pro Tag hat, muss sie eventuell anpassen ([#183](https://github.com/grexha/lambda_heat_pumps/issues/183)).

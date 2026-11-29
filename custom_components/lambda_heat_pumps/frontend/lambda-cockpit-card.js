@@ -518,6 +518,18 @@ class LambdaCockpitCard extends HTMLElement {
     return v * this._unitFactor(key, s);
   }
 
+  // The PV surplus in W, positive while there is one. The register holds it in
+  // the encoding chosen in the integration's options, which the sensor names in
+  // its attribute pv_surplus_mode: with "neg" it is the grid power, draw
+  // positive and export negative, so the surplus is its negation (#169).
+  // Without the attribute (an older integration) it reads as "pos".
+  _pvSurplus() {
+    const v = this._n("pv_surplus");
+    const s = this._st("pv_surplus");
+    const mode = s && s.attributes ? s.attributes.pv_surplus_mode : undefined;
+    return mode === "neg" ? -v : v;
+  }
+
   // Factor from the sensor's unit to the one the card calculates in; 1 when the
   // unit is the expected one, missing or unknown.
   _unitFactor(key, s) {
@@ -1121,7 +1133,7 @@ class LambdaCockpitCard extends HTMLElement {
       !errOk ? `<span class="badge bad" data-ent="${lccEsc(this._id("err"))}">⚠ ${lccEsc(lccState(err))} #${lccEsc(this._t("errnum"))}</span>` : "",
       hsOn ? `<span class="badge warn" data-ent="${lccEsc(this._id("heizstab"))}">🔥 ${L("heating_rod")}</span>` : "",
     ].join("");
-    const surplus = this._n("pv_surplus");
+    const surplus = this._pvSurplus();
     const pvOn = surplus > 0;
     const night = this._t("sun") === "below_horizon";
     const pvIcon = pvOn ? '<i class="pvi sun">☀️</i>' : night ? '<i class="pvi moon">🌙</i>' : '<i class="pvi cloud">☁️</i>';
@@ -1371,7 +1383,7 @@ class LambdaCockpitCard extends HTMLElement {
   }
 
   _tileSchaltpunkte() {
-    const pvOn = this._n("pv_surplus") > 0;
+    const pvOn = this._pvSurplus() > 0;
     const blk = (...args) => this._spBlock(...args);
     const opMode = this._op().mode;
     const has = (k) => this._has(k);

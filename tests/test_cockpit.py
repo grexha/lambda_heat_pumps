@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 from freezegun.api import FrozenDateTimeFactory
@@ -22,7 +23,10 @@ from custom_components.lambda_heat_pumps.const import (
     ISSUE_DASHBOARD_RESTART,
 )
 from custom_components.lambda_heat_pumps.repairs import async_create_fix_flow
-from custom_components.lambda_heat_pumps.sensor import _read_curve_backwards
+from custom_components.lambda_heat_pumps.sensor import (
+    _read_curve_backwards,
+    pv_surplus_watts,
+)
 
 from .conftest import Controller
 from .test_init import setup_entry, state_of
@@ -194,6 +198,27 @@ async def test_the_schedule_outside_temperature_comes_from_the_setpoint(
     await setup_entry(hass, controller, legacy=True)
 
     assert state_of(hass, "eu08l_hc1_schedule_outside_temperature_calc") == "11.0"
+
+
+@pytest.mark.parametrize(
+    ("mode", "register", "surplus"),
+    [
+        ("pos", 1500, 1500.0),
+        ("pos", -25536, 40000.0),  # written unsigned, read signed by the model
+        ("neg", 1500, -1500.0),  # grid draw is no surplus (#169)
+        ("neg", -1500, 1500.0),  # export is
+        ("neg", None, None),
+    ],
+)
+def test_the_pv_surplus_follows_the_encoding(
+    mode: str, register: int | None, surplus: float | None
+) -> None:
+    """With "neg" register 102 is grid power: positive is draw, not surplus."""
+    coordinator = SimpleNamespace(
+        config_entry=SimpleNamespace(options={"pv_surplus_mode": mode}),
+        device=SimpleNamespace(e_manager=SimpleNamespace(actual_power=register)),
+    )
+    assert pv_surplus_watts(coordinator) == surplus
 
 
 async def test_no_schedule_outside_temperature_without_a_request(
