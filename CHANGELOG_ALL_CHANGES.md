@@ -7,7 +7,7 @@
 
 > **📚 Documentation**: A German documentation is currently being built at [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps)
 
-### [3.7.4] - unreleased
+### [3.7.4] - 2026-11-29
 
 **Lambda Cockpit follows the options:**
 - Room thermostat and PV surplus: the cockpit takes the switch, the room sensor of each heating circuit and the PV source from the options as they are now. The integration publishes them as attributes on `hcN_operating_state` (`room_thermostat`, `room_sensor`) and `emgr_actual_power` (`pv_surplus`, `pv_source`). A heating circuit shows room value, room setpoint and its control only if it has a room sensor of its own; switching them on later no longer needs the cockpit to be switched off and on ([#162](https://github.com/grexha/lambda_heat_pumps/issues/162)).
@@ -557,7 +557,7 @@ This release contains significant changes to the Entity Registry and sensor nami
 
 > **📚 Dokumentation**: Eine deutsche Dokumentation wird derzeit unter [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps) aufgebaut
 
-### [3.7.4] - unveröffentlicht
+### [3.7.4] - 2026-11-29
 
 **Lambda Cockpit folgt den Optionen:**
 - Raumthermostat und PV-Überschuss: Das Cockpit nimmt den Schalter, den Raumfühler je Heizkreis und die PV-Quelle aus den aktuellen Optionen. Die Integration stellt sie als Attribute an `hcN_operating_state` (`room_thermostat`, `room_sensor`) und `emgr_actual_power` (`pv_surplus`, `pv_source`) bereit. Raumwert, Raum-Soll und dessen Regler zeigt ein Heizkreis nur, wenn er einen eigenen Raumfühler hat; wer sie später einschaltet, muss das Cockpit nicht mehr aus- und einschalten ([#162](https://github.com/grexha/lambda_heat_pumps/issues/162)).
