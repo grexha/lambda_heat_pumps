@@ -83,6 +83,53 @@ async def test_a_switch_from_heating_to_hot_water_is_counted(
     assert state_of(hass, key) == "2"
 
 
+async def test_going_back_after_a_defrost_is_no_new_cycle(
+    hass: HomeAssistant, controller: Controller, freezer: FrozenDateTimeFactory
+) -> None:
+    """The defrost counts; resuming what it interrupted does not (#183).
+
+    Checked against the Lambda's display: heating, defrost, heating is one
+    heating start; hot water, then heating is two starts, one of each.
+    """
+    controller.registers[_OPERATING_STATE] = _HEATING
+    await setup_entry(hass, controller, legacy=True)
+    heating = "eu08l_hp1_heating_cycling_total"
+    hot_water = "eu08l_hp1_hot_water_cycling_total"
+    defrost = "eu08l_hp1_defrost_cycling_total"
+
+    # Heating, defrost, heating: only the defrost.
+    controller.registers[_OPERATING_STATE] = _DEFROST
+    await _poll(hass, freezer, 3)
+    controller.registers[_OPERATING_STATE] = _HEATING
+    await _poll(hass, freezer, 3)
+    assert (state_of(hass, heating), state_of(hass, defrost)) == ("0", "1")
+
+    # Hot water, defrost, hot water: still one hot water cycle.
+    controller.registers[_OPERATING_STATE] = _HOT_WATER
+    await _poll(hass, freezer, 3)
+    controller.registers[_OPERATING_STATE] = _DEFROST
+    await _poll(hass, freezer, 3)
+    controller.registers[_OPERATING_STATE] = _HOT_WATER
+    await _poll(hass, freezer, 3)
+    assert (state_of(hass, hot_water), state_of(hass, defrost)) == ("1", "2")
+
+    # Hot water, then heating: a heating start, as on the display.
+    controller.registers[_OPERATING_STATE] = _HEATING
+    await _poll(hass, freezer, 3)
+    assert state_of(hass, heating) == "1"
+
+    # Hot water, defrost, heating: the defrost ended the hot water, so the
+    # heating after it is a new start.
+    controller.registers[_OPERATING_STATE] = _HOT_WATER
+    await _poll(hass, freezer, 3)
+    controller.registers[_OPERATING_STATE] = _DEFROST
+    await _poll(hass, freezer, 3)
+    controller.registers[_OPERATING_STATE] = _HEATING
+    await _poll(hass, freezer, 3)
+    assert (state_of(hass, heating), state_of(hass, hot_water)) == ("2", "2")
+    assert state_of(hass, defrost) == "3"
+
+
 async def test_runtime_is_booked_against_the_mode(
     hass: HomeAssistant, controller: Controller, freezer: FrozenDateTimeFactory
 ) -> None:

@@ -9,6 +9,9 @@
 
 ### [3.7.4] - unreleased
 
+**Counters:**
+- Cycle counters: going back to the mode a defrost interrupted is no longer counted as a new heating or hot water cycle. Checked against the controller's display, which counts hot water → heating as a heating start but not the return after a defrost. The defrost counter itself is unchanged. From the update on, the heating cycle counters rise more slowly ([#183](https://github.com/grexha/lambda_heat_pumps/issues/183)).
+
 **Lambda Cockpit:**
 - Settings tab (button *Settings*): the buffer setpoint can take its value from any temperature sensor Home Assistant knows, or from the controller (default). The fallback calculation from the heating circuit setpoint and the buffer offset is switched on there and is off by default. Each heating circuit can be shown as radiators or underfloor heating ([#179](https://github.com/grexha/lambda_heat_pumps/issues/179), [#181](https://github.com/grexha/lambda_heat_pumps/issues/181)). The settings are stored in Home Assistant, so they survive a rewrite of the dashboard and restarts. Help: [Lambda Cockpit: Settings](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-einstellungen/) (German).
 - Fallback calculation with several heating circuits: it takes the highest flow setpoint of all circuits, and only shows a value between 0 and 90 °C.
@@ -547,6 +550,9 @@ This release contains significant changes to the Entity Registry and sensor nami
 > **📚 Dokumentation**: Eine deutsche Dokumentation wird derzeit unter [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps) aufgebaut
 
 ### [3.7.4] - unveröffentlicht
+
+**Zähler:**
+- Zyklenzähler: Die Rückkehr in die Betriebsart, die ein Abtauen unterbrochen hat, zählt nicht mehr als neuer Heiz- oder WW-Zyklus. Geprüft gegen das Display der Lambda: Es zählt WW → Heizen als Heizstart, die Rückkehr nach dem Abtauen nicht. Der Abtauzähler bleibt unverändert. Ab dem Update steigen die Heizzyklen langsamer ([#183](https://github.com/grexha/lambda_heat_pumps/issues/183)).
 
 **Lambda Cockpit:**
 - Tab **Einstellungen** (Schaltfläche *Einstellungen*): Der Puffer-Sollwert lässt sich von einem beliebigen Temperatursensor aus Home Assistant nehmen, sonst gilt der Wert der Lambda. Die Ausweichrechnung aus Heizkreis-Sollwert und Puffer-Offset lässt sich dort einschalten und ist standardmäßig aus. Je Heizkreis lässt sich Heizkörper oder Fußbodenheizung wählen ([#179](https://github.com/grexha/lambda_heat_pumps/issues/179), [#181](https://github.com/grexha/lambda_heat_pumps/issues/181)). Die Einstellungen liegen in Home Assistant und überstehen das Neuschreiben des Dashboards und Neustarts. Hilfe: [Lambda Cockpit: Einstellungen](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-einstellungen/).

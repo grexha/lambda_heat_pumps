@@ -4,7 +4,7 @@ title: "Cycling-Sensoren - Technische Dokumentation"
 
 # Cycling-Sensoren - Technische Dokumentation
 
-*Zuletzt geändert am 25.11.2026*
+*Zuletzt geändert am 29.11.2026*
 
 **Stand:** Release 3.5.2 (Rewrite auf [`modbus-connection`](https://github.com/home-assistant-libs/modbus-connection)/`tmodbus`, Branch `3.5`; Hintergrund zum Rewrite: [Issue #99](https://github.com/grexha/lambda_heat_pumps/issues/99))
 
@@ -88,7 +88,16 @@ def _track_cycles(self, index: int, operating_state: int, compressor_running: bo
     previous = self._last_operating_state.get(index)
     self._last_operating_state[index] = operating_state
     mode = OPERATING_STATE_MODE.get(operating_state, MODE_STBY)
-    if previous is not None and previous != operating_state and mode in CYCLE_MODES:
+    previous_mode = None if previous is None else OPERATING_STATE_MODE.get(previous, MODE_STBY)
+
+    resumed = False
+    if mode == MODE_DEFROST:
+        if previous_mode not in (None, MODE_DEFROST):
+            self._mode_before_defrost[index] = previous_mode
+    elif previous_mode == MODE_DEFROST:
+        resumed = self._mode_before_defrost.pop(index, None) == mode
+
+    if previous is not None and previous != operating_state and mode in CYCLE_MODES and not resumed:
         totals.cycles[mode] = totals.cycles.get(mode, 0) + 1
 
     was_running = self._last_compressor_running.get(index)
@@ -108,6 +117,14 @@ beginnen und enden.
 **Betriebsmodus-Wechsel** braucht einen vorherigen bekannten Zustand
 (`previous is not None`) — beim allerersten Poll nach dem Start wird also
 kein Zähler erhöht, nur der Ausgangszustand gemerkt.
+
+**Abtauen** unterbricht einen Zyklus, beendet ihn aber nicht. Die Rückkehr in
+die Betriebsart, die vor dem Abtauen lief (CH → DEFROST → CH, DHW → DEFROST →
+DHW), zählt keinen neuen Zyklus. Das Abtauen selbst zählt im Abtauzähler. Geht
+es nach dem Abtauen in eine andere Betriebsart weiter (DHW → DEFROST → CH),
+zählt diese wie ohne Abtauen. Grundlage ist ein Abgleich mit dem Display der
+Lambda ([#183](https://github.com/grexha/lambda_heat_pumps/issues/183)): Es
+zählt WW → Heizen als Heizstart, die Rückkehr nach dem Abtauen nicht.
 
 **Kompressorstart** ist unabhängig vom Betriebsmodus: erkannt wird der
 Übergang von `compressor_unit_rating == 0` zu `> 0`, gleich in welchem Modus
