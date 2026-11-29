@@ -4,11 +4,11 @@ title: "Optionen des config_flow"
 
 # Optionen der Integration („Konfigurieren“)
 
-*Zuletzt geändert am 27.11.2026*
+*Zuletzt geändert am 29.11.2026*
 
 <div style="display: flex; gap: 20px; align-items: flex-start; margin: 20px 0; flex-wrap: wrap;">
   <div style="flex: 0 0 50%; min-width: 300px;">
-    <img src="../assets/baustelle_3_5.svg" alt="Baustelle: Screenshot des Options-Dialogs „Optionen“ in Version 3.5 folgt" style="width: 100%; height: auto; border-radius: 8px;">
+    <img src="../assets/options_de.png" alt="Options-Dialog „Optionen“ mit Warmwasser- und Heizkreistemperaturen, Abfrageintervall und 32-Bit-Registerreihenfolge" style="width: 100%; height: auto; border-radius: 8px;">
   </div>
   <div style="flex: 1; min-width: 300px;">
     <p>Nach der Einrichtung passen Sie das Verhalten der Integration in den Optionen an.</p>
