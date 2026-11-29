@@ -7,7 +7,7 @@
 
 > **📚 Documentation**: A German documentation is currently being built at [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps)
 
-### [3.7.5] - unreleased
+### [3.7.5] - 2026-11-29
 
 **Lambda Cockpit:**
 - Heating curve: the flow values are drawn into the chart. Flow setpoint (yellow, dashed) and actual flow (orange) as horizontal lines, the calculated flow as a point on the averaged outside temperature, the measured outside temperature as a dashed line. A value list in the bottom right corner of the chart replaces the row below it; the axis grows with the flow values ([#156](https://github.com/grexha/lambda_heat_pumps/issues/156)).
@@ -565,7 +565,7 @@ This release contains significant changes to the Entity Registry and sensor nami
 
 > **📚 Dokumentation**: Eine deutsche Dokumentation wird derzeit unter [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps) aufgebaut
 
-### [3.7.5] - unveröffentlicht
+### [3.7.5] - 2026-11-29
 
 **Lambda Cockpit:**
 - Heizkurve: Die Vorlaufwerte stehen jetzt in der Grafik. VL Soll (gelb, gestrichelt) und VL ist (orange) als waagerechte Linien, VL berechnet als Punkt auf der gemittelten Außentemperatur, AT ist als gestrichelte Linie. Eine Werteliste unten rechts in der Grafik ersetzt die Zeile darunter; die Achse wächst mit den Vorlaufwerten ([#156](https://github.com/grexha/lambda_heat_pumps/issues/156)).
