@@ -4,7 +4,7 @@ title: "Lambda Cockpit: Einstellungen"
 
 # Lambda Cockpit: Einstellungen
 
-*Zuletzt geändert am 27.11.2026*
+*Zuletzt geändert am 29.11.2026*
 
 Der Tab **Einstellungen** im [Lambda Cockpit](lambda-cockpit.md) (Schaltfläche *Einstellungen* im Bereich *Aktionen*) enthält Einstellungen, die das Cockpit selbst betreffen. Sie werden in Home Assistant gespeichert und bleiben beim Neustart und bei einer Aktualisierung des Dashboards erhalten. Die Erklärungen einzelner Kacheln stehen auf [Lambda Cockpit: die Kacheln](lambda-cockpit-kacheln.md).
 
@@ -36,6 +36,18 @@ Das Ergebnis wird nur angezeigt, wenn es zwischen 0 und 90 °C liegt. Sonst blei
 
 !!! note "Die Ausweichrechnung ist eine Näherung"
     Sie nimmt an, dass der Puffer genau so viel über dem Heizkreis-Sollwert liegt, wie der Offset angibt. Ob das bei Ihrer Anlage stimmt, prüfen Sie am Display. Stimmt der Wert der Lambda, brauchen Sie die Ausweichrechnung nicht.
+
+## Wärmefahrplan
+
+Der Schalter **Wärmefahrplan ist in der Lambda aktiviert** ist standardmäßig an. Ist der Wärmefahrplan an Ihrer Lambda nicht eingeschaltet, schalten Sie ihn hier aus. Das Cockpit blendet dann alles zum Wärmefahrplan aus:
+
+- die Angabe **AT Wärmefahrplan** im oberen Bereich,
+- die grüne Linie und den Eintrag in der Legende der [Heizkurve](lambda-cockpit-kacheln.md#heizkurve).
+
+Ob die Kopie der Heizkurve zur Lambda passt, zeigt weiterhin die Abweichung **Soll − berechnet** in der Werteliste der Heizkurve.
+
+!!! warning "Der Schalter steuert nur die Anzeige"
+    Mit diesem Schalter lässt sich der Wärmefahrplan **nicht** ein- oder ausschalten. Er sagt dem Cockpit nur, ob er an der Lambda eingeschaltet ist. Den Wärmefahrplan selbst schalten Sie an der Lambda (Display oder Webseite der Lambda). Stellen Sie den Schalter hier so ein, wie es an der Lambda eingestellt ist.
 
 ## Heizkörper oder Fußbodenheizung
 

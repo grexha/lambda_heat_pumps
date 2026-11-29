@@ -7,6 +7,13 @@
 
 > **📚 Documentation**: A German documentation is currently being built at [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps)
 
+### [3.7.5] - unreleased
+
+**Lambda Cockpit:**
+- Heating curve: the flow values are drawn into the chart. Flow setpoint (yellow, dashed) and actual flow (orange) as horizontal lines, the calculated flow as a point on the averaged outside temperature, the measured outside temperature as a dashed line. A value list in the bottom right corner of the chart replaces the row below it; the axis grows with the flow values ([#156](https://github.com/grexha/lambda_heat_pumps/issues/156)).
+- Settings tab: switch "Heating schedule is enabled on the Lambda" (on by default, display only: the schedule itself is switched on the Lambda). Off, the cockpit leaves out everything about the heating schedule (OT schedule, green line and legend in the heating curve).
+- Settings tab: a change takes effect at once on every Lambda card of the page, including the heating circuit tabs; a card that was not on screen reads the settings again when it comes back.
+
 ### [3.7.4] - 2026-11-29
 
 **Lambda Cockpit follows the options:**
@@ -556,6 +563,13 @@ This release contains significant changes to the Entity Registry and sensor nami
 <!-- lang:de -->
 
 > **📚 Dokumentation**: Eine deutsche Dokumentation wird derzeit unter [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps) aufgebaut
+
+### [3.7.5] - unveröffentlicht
+
+**Lambda Cockpit:**
+- Heizkurve: Die Vorlaufwerte stehen jetzt in der Grafik. VL Soll (gelb, gestrichelt) und VL ist (orange) als waagerechte Linien, VL berechnet als Punkt auf der gemittelten Außentemperatur, AT ist als gestrichelte Linie. Eine Werteliste unten rechts in der Grafik ersetzt die Zeile darunter; die Achse wächst mit den Vorlaufwerten ([#156](https://github.com/grexha/lambda_heat_pumps/issues/156)).
+- Tab Einstellungen: Schalter „Wärmefahrplan ist in der Lambda aktiviert“ (standardmäßig an; nur für die Anzeige, der Wärmefahrplan selbst wird an der Lambda geschaltet). Aus blendet das Cockpit alles zum Wärmefahrplan aus (AT Wärmefahrplan, grüne Linie und Legende in der Heizkurve).
+- Tab Einstellungen: Eine Änderung wirkt sofort auf alle Lambda-Karten der Seite, auch auf die Heizkreis-Reiter; eine Karte, die nicht sichtbar war, liest die Einstellungen beim Wiederanzeigen neu.
 
 ### [3.7.4] - 2026-11-29
 

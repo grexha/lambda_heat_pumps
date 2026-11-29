@@ -12,6 +12,8 @@ Keys:
   stand in when there is no value (off by default: a wrong value is worse than
   none).
 - ``heating_type_<n>``: ``floor`` or ``radiator`` for heating circuit n.
+- ``heat_schedule``: whether the controller's heating schedule (Wärmefahrplan)
+  is in use (on by default). Off, the cockpit leaves out everything about it.
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ BUFFER_SENSOR = "buffer_setpoint_sensor"
 BUFFER_FALLBACK = "buffer_fallback"
 HEATING_TYPE_PREFIX = "heating_type_"
 HEATING_TYPES = ("floor", "radiator")
+HEAT_SCHEDULE = "heat_schedule"
 
 _REGISTERED = f"{DOMAIN}_cockpit_settings_registered"
 _STORE = f"{DOMAIN}_cockpit_settings_store"
@@ -47,7 +50,7 @@ def _store(hass: HomeAssistant) -> Store[dict[str, Any]]:
 async def async_load(hass: HomeAssistant) -> dict[str, Any]:
     """The settings as stored, with the defaults filled in."""
     stored = await _store(hass).async_load() or {}
-    return {BUFFER_SENSOR: None, BUFFER_FALLBACK: False} | stored
+    return {BUFFER_SENSOR: None, BUFFER_FALLBACK: False, HEAT_SCHEDULE: True} | stored
 
 
 def _check(key: str, value: Any) -> Any:
@@ -58,9 +61,9 @@ def _check(key: str, value: Any) -> Any:
         if not isinstance(value, str) or not value.startswith("sensor."):
             raise ValueError("buffer_setpoint_sensor must be a sensor entity")
         return value
-    if key == BUFFER_FALLBACK:
+    if key in (BUFFER_FALLBACK, HEAT_SCHEDULE):
         if not isinstance(value, bool):
-            raise ValueError("buffer_fallback must be true or false")
+            raise ValueError(f"{key} must be true or false")
         return value
     if key.startswith(HEATING_TYPE_PREFIX) and key[len(HEATING_TYPE_PREFIX) :].isdigit():
         if value not in HEATING_TYPES:

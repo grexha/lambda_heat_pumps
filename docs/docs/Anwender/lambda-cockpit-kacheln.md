@@ -19,7 +19,7 @@ Ein Klick auf einen Wert öffnet seinen Verlauf. Ein „–“ heißt: Die Entit
 
 **Außentemperaturen** rechts daneben:
 
-- **AT Wärmefahrplan:** die Außentemperatur, mit der die Lambda laut Wärmefahrplan gerade rechnet. Die Integration rechnet sie aus dem Soll-Vorlauf über die Heizkurve zurück; sie stimmt nur, wenn die Kopie der Heizkurve zur Lambda passt (siehe [Heizkurve](#heizkurve)).
+- **AT Wärmefahrplan:** die Außentemperatur, mit der die Lambda laut Wärmefahrplan gerade rechnet. Die Integration rechnet sie aus dem Soll-Vorlauf über die Heizkurve zurück; sie stimmt nur, wenn die Kopie der Heizkurve zur Lambda passt (siehe [Heizkurve](#heizkurve)). Nutzen Sie den Wärmefahrplan nicht, blenden Sie sie in den [Einstellungen](lambda-cockpit-einstellungen.md#warmefahrplan) aus.
 - **AT berechnet:** die von der Lambda berechnete (gemittelte) Außentemperatur.
 - **AT ist:** die gemessene Lufttemperatur am Eingang der Wärmepumpe.
 
@@ -94,14 +94,31 @@ Die Heizkurve des Heizkreises: Vorlauf-Soll abhängig von der Außentemperatur, 
 
 Eine Änderung hier verstellt die Lambda nicht. Ändern Sie die Heizkurve am Display, tragen Sie die neuen Werte auch hier ein.
 
-**Wärmefahrplan:** Rechnet die Lambda gerade mit einer anderen Außentemperatur als der berechneten, zeigt die Kachel die Verschiebung. Zeigt sie eine Verschiebung, obwohl der Wärmefahrplan an der Lambda aus ist, passen die Stützpunkte nicht zur Lambda.
+**Wärmefahrplan:** Rechnet die Lambda gerade mit einer anderen Außentemperatur als der berechneten, zeigt die Kachel die Verschiebung als grüne Linie. Nutzen Sie den Wärmefahrplan nicht, schalten Sie ihn in den [Einstellungen](lambda-cockpit-einstellungen.md#warmefahrplan) aus; dann entfallen Linie und Legende. Ob die Kopie der Heizkurve zur Lambda passt, zeigt die Abweichung **Soll − berechnet** in der Werteliste.
 
-**Die Zeile unter der Kurve:**
+**Linien und Punkte in der Grafik:**
+
+| Darstellung | Bedeutung |
+|---|---|
+| rote Kurve | die Heizkurve aus den drei Stützpunkten |
+| blaue senkrechte Linie | **AT berechnet**, die gemittelte Außentemperatur, mit der die Lambda rechnet |
+| grüne senkrechte Linie mit Punkt | **AT Wärmefahrplan**, nur wenn sie von AT berechnet abweicht und der Wärmefahrplan in den Einstellungen aktiv ist |
+| hellgraue, gestrichelte senkrechte Linie | **AT ist**, die gemessene Außentemperatur, zum Vergleich mit der gemittelten |
+| gelbe, gestrichelte waagerechte Linie | **VL Soll**, der Soll-Vorlauf, den die Lambda vorgibt |
+| orange waagerechte Linie | **VL ist**, der gemessene Vorlauf des Heizkreises |
+| weißer Punkt auf der blauen Linie | **VL berechnet**, der Vorlauf, den die Integration aus der Kopie der Heizkurve berechnet |
+
+Liegen der weiße Punkt und die gelbe Linie aufeinander, passt die Kopie der Heizkurve zur Lambda. Die Achse wächst mit, wenn VL Soll oder VL ist außerhalb der Kurve liegen. Ein ausgekühlter Vorlauf unter 15 °C, etwa wenn der Heizkreis steht, dehnt sie nicht.
+
+**Die Werteliste unten rechts in der Grafik**, in den Farben der Linien:
 
 - **VL berechnet:** der Vorlauf, den die Integration aus der Kopie der Heizkurve berechnet.
+- **Offset:** der Offset der Heizkurve.
 - **VL Soll:** der Soll-Vorlauf, den die Lambda vorgibt.
 - **VL ist:** der gemessene Vorlauf des Heizkreises.
-- **Soll − berechnet:** die Abweichung. Ab 1 K ist sie hervorgehoben; meist passt dann die Kopie der Heizkurve nicht.
+- **Soll − berechnet:** die Abweichung. Ab 1 K ist sie gelb hervorgehoben; meist passt dann die Kopie der Heizkurve nicht.
+
+Fehlt ein Wert, steht „–“ in der Liste und die Linie entfällt. Ein Klick auf einen Wert öffnet seinen Verlauf.
 
 ## Schaltpunkte
 
