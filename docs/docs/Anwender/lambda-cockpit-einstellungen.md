@@ -6,7 +6,7 @@ title: "Lambda Cockpit: Einstellungen"
 
 *Zuletzt geändert am 29.11.2026*
 
-Der Tab **Einstellungen** im [Lambda Cockpit](lambda-cockpit.md) (Schaltfläche *Einstellungen* im Bereich *Aktionen*) enthält Einstellungen, die das Cockpit selbst betreffen. Sie werden in Home Assistant gespeichert und bleiben beim Neustart und bei einer Aktualisierung des Dashboards erhalten. Die Erklärungen einzelner Kacheln stehen auf [Lambda Cockpit: die Kacheln](lambda-cockpit-kacheln.md).
+Der Tab **Einstellungen** im [Lambda Cockpit](lambda-cockpit.md) (Schaltfläche *Einstellungen* im Bereich *Aktionen*) enthält Einstellungen, die das Cockpit selbst betreffen: Puffer-Sollwert, Darstellung (hell oder dunkel), Wärmefahrplan und Heizkörper oder Fußbodenheizung. Sie werden in Home Assistant gespeichert und bleiben beim Neustart und bei einer Aktualisierung des Dashboards erhalten. Die Erklärungen einzelner Kacheln stehen auf [Lambda Cockpit: die Kacheln](lambda-cockpit-kacheln.md).
 
 Das Symbol **?** oben im Fenster führt direkt zu dieser Seite.
 
@@ -36,6 +36,18 @@ Das Ergebnis wird nur angezeigt, wenn es zwischen 0 und 90 °C liegt. Sonst blei
 
 !!! note "Die Ausweichrechnung ist eine Näherung"
     Sie nimmt an, dass der Puffer genau so viel über dem Heizkreis-Sollwert liegt, wie der Offset angibt. Ob das bei Ihrer Anlage stimmt, prüfen Sie am Display. Stimmt der Wert der Lambda, brauchen Sie die Ausweichrechnung nicht.
+
+## Darstellung
+
+Unter **Darstellung → Farben** wählen Sie, wie das Cockpit aussieht:
+
+| Auswahl | Wirkung |
+|---|---|
+| **Dunkel** | Standard. Immer dunkel, mit den bisherigen Farben des Cockpits. |
+| **Hell** | immer hell |
+| **Automatisch (wie Home Assistant)** | Das Cockpit ist hell, wenn Home Assistant hell ist, und dunkel, wenn es dunkel ist. Ist Home Assistant auf „Automatisch“ gestellt, folgt das Cockpit damit auch dem Gerät, z. B. dem Hell- oder Dunkelmodus des Handys. |
+
+Die Einstellung gilt für das Cockpit, die Heizkreis-Reiter und die Entitäten-Übersicht und wirkt sofort.
 
 ## Wärmefahrplan
 

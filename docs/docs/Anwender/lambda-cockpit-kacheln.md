@@ -10,6 +10,8 @@ Diese Seite erklärt jeden Teil des [Lambda Cockpits](lambda-cockpit.md). Das Sy
 
 Ein Klick auf einen Wert öffnet seinen Verlauf. Ein „–“ heißt: Die Entität hat gerade keinen Wert oder ist deaktiviert.
 
+Die Bilder auf dieser Seite zeigen die dunkle Darstellung. Hell oder passend zu Home Assistant stellen Sie das Cockpit im Tab [Einstellungen](lambda-cockpit-einstellungen.md#darstellung) um; Aufbau und Werte bleiben gleich.
+
 !!! note "Werte aus dem Lambda-Display von Hand übertragen"
     Einige Werte im Cockpit sind **Kopien** der Einstellungen am Lambda-Display: die Stützpunkte der Heizkurve, die Hysteresen, die Spreizung, die Heizgrenze und die maximalen Temperaturen. Sie lassen sich leider nicht automatisch auslesen, weil die Lambda sie nicht per Modbus bereitstellt. Übertragen Sie sie einmal von Hand (Gerät → **Konfiguration**). Solange sie nicht stimmen, stimmen auch Heizkurve, Schaltpunkte und Heizgrenze im Cockpit nicht. Eine Änderung dieser Kopien verstellt die Lambda nicht.
 

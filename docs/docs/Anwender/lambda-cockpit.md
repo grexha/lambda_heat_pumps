@@ -105,7 +105,7 @@ PV-Leistung, Hausbatterie, Stromquelle der Wärmepumpe und Netzentgelt-Fenster g
 
     Erhalten bleiben:
 
-    - was Sie im Tab [Einstellungen](lambda-cockpit-einstellungen.md) gewählt haben (Puffer-Sensor, Ausweichrechnung, Heizkörper je Heizkreis); diese Werte liegen in Home Assistant, nicht im Dashboard,
+    - was Sie im Tab [Einstellungen](lambda-cockpit-einstellungen.md) gewählt haben (Puffer-Sensor, Ausweichrechnung, Heizkörper je Heizkreis, Wärmefahrplan, Darstellung hell oder dunkel); diese Werte liegen in Home Assistant, nicht im Dashboard,
     - Cockpit-Karten in einem [eigenen Dashboard](#die-karten-in-einem-eigenen-dashboard); dieses fasst die Integration nie an.
 
     Wer Sensoren dauerhaft anders zuordnen will, nutzt den Tab Einstellungen, soweit er die Auswahl anbietet, oder kopiert die Karte in ein eigenes Dashboard.
