@@ -5,7 +5,7 @@
 // Card:  type: custom:lambda-entities-card
 // Options: config_entry (only that controller), back_path (the back button).
 // =====================================================================
-const LEC_VERSION = "3.7.4";
+const LEC_VERSION = "3.7.5";
 
 const LEC_T = {
   de: {
@@ -136,6 +136,8 @@ class LambdaEntitiesCard extends HTMLElement {
   }
   set hass(h) {
     this._hass = h;
+    if (!this._settings && !this._settingsLoading) this._loadSettings();
+    this._applyTheme();
     const lang = String((h.locale && h.locale.language) || h.language || "de");
     LEC_LANG = lang.startsWith("de") ? "de" : "en";
     const now = Date.now();
@@ -247,6 +249,39 @@ class LambdaEntitiesCard extends HTMLElement {
   // language or the back link changes); later renders replace just the
   // count and the list. Replacing the field itself would drop its focus
   // and close the on-screen keyboard on every update.
+  // Light or dark, as the cockpit's setting "appearance" says (dark, the card's
+  // own look, by default); on "auto" whatever Home Assistant shows.
+  async _loadSettings() {
+    this._settingsLoading = true;
+    try {
+      this._settings = await this._hass.callWS({ type: "lambda_heat_pumps/cockpit_settings" });
+    } catch (err) {
+      this._settings = {};
+    }
+    this._settingsLoading = false;
+    this._applyTheme();
+  }
+  _applyTheme() {
+    const mode = (this._settings && this._settings.appearance) || "dark";
+    const dark = this._hass && this._hass.themes && this._hass.themes.darkMode;
+    const light = mode === "light" || (mode === "auto" && dark === false);
+    if (this.hasAttribute("light") !== light) this.toggleAttribute("light", light);
+  }
+  connectedCallback() {
+    if (!this._onSettings) {
+      this._onSettings = (ev) => {
+        if (!ev.detail) return;
+        this._settings = ev.detail.settings;
+        this._applyTheme();
+      };
+    }
+    window.addEventListener("lambda-cockpit-settings", this._onSettings);
+    if (this._hass && !this._settingsLoading) this._loadSettings();
+  }
+  disconnectedCallback() {
+    if (this._onSettings) window.removeEventListener("lambda-cockpit-settings", this._onSettings);
+  }
+
   _render() {
     if (!this._hass) return;
     const data = this._collect();
@@ -310,6 +345,14 @@ class LambdaEntitiesCard extends HTMLElement {
 
 const LEC_CSS = `
 :host{--card:#111c31;--card2:#0d1629;--line:#1f2d47;--txt:#e2e8f0;--mut:#8aa0bf}
+:host([light]){--card:#ffffff;--card2:#f1f5f9;--line:#d5dde8;--txt:#0f172a;--mut:#5b6b82}
+:host([light]) ha-card{background:linear-gradient(180deg,#f8fafc,#eef2f7)}
+:host([light]) .back{background:linear-gradient(180deg,#eaf1fb,#dbe7f7);border-color:#b6c8e3}
+:host([light]) .gh i{background:#eef2f7}
+:host([light]) .nm em{color:#64748b}
+:host([light]) .it,:host([light]) .per div{background:#f1f5f9;color:#334155}
+:host([light]) .sw{background:#cbd5e1}
+:host([light]) .foot{color:#94a3b8}
 ha-card{background:linear-gradient(180deg,#0b1324,#0f1b33);color:var(--txt);border-radius:22px;border:1px solid var(--line);overflow:hidden}
 .wrap{padding:14px;display:flex;flex-direction:column;gap:10px;max-width:1100px;margin:0 auto}
 .hd{display:flex;align-items:center;gap:12px}

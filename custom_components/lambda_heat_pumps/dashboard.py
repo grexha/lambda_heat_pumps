@@ -285,7 +285,8 @@ def _heating_circuits(entry: LambdaConfigEntry) -> int:
 # What the heating circuit card reads: the circuit's own slots and the outside
 # temperature the curve is drawn against.
 _HEATING_CIRCUIT_SLOTS = {slot for slot, _domain, module, _key in _SLOTS if module == "hc"} | {
-    "atcalc"
+    "atcalc",
+    "at",
 }
 
 

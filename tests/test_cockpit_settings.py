@@ -26,6 +26,8 @@ async def test_defaults_and_round_trip(
     assert got["success"]
     assert got["result"]["buffer_setpoint_sensor"] is None
     assert got["result"]["buffer_fallback"] is False
+    assert got["result"]["heat_schedule"] is True
+    assert got["result"]["appearance"] == "dark"
 
     await ws.send_json({"id": 2, "type": SET, "key": "buffer_fallback", "value": True})
     assert (await ws.receive_json())["success"]
@@ -42,10 +44,16 @@ async def test_defaults_and_round_trip(
         }
     )
     assert (await ws.receive_json())["success"]
+    await ws.send_json({"id": 5, "type": SET, "key": "heat_schedule", "value": False})
+    assert (await ws.receive_json())["success"]
+    await ws.send_json({"id": 6, "type": SET, "key": "appearance", "value": "light"})
+    assert (await ws.receive_json())["success"]
 
-    await ws.send_json({"id": 5, "type": GET})
+    await ws.send_json({"id": 7, "type": GET})
     result = (await ws.receive_json())["result"]
     assert result["buffer_fallback"] is True
+    assert result["heat_schedule"] is False
+    assert result["appearance"] == "light"
     assert result["heating_type_2"] == "radiator"
     assert (
         result["buffer_setpoint_sensor"]
@@ -57,6 +65,8 @@ async def test_defaults_and_round_trip(
     ("key", "value"),
     [
         ("buffer_fallback", "yes"),
+        ("heat_schedule", "no"),
+        ("appearance", "blue"),
         ("buffer_setpoint_sensor", "light.kitchen"),
         ("heating_type_1", "wall"),
         ("unknown_setting", True),
@@ -76,4 +86,5 @@ async def test_invalid_settings_are_refused(
 
     await ws.send_json({"id": 2, "type": GET})
     stored = (await ws.receive_json())["result"]
-    assert key not in stored or stored[key] in (None, False)
+    # Refused: the value did not get in, whatever the default is.
+    assert stored.get(key) != value

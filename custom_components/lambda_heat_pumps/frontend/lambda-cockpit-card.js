@@ -10,7 +10,7 @@
 // the card YAML; a slot without an entity hides what depends on it.
 // =====================================================================
 
-const LCC_VERSION = "3.7.4";
+const LCC_VERSION = "3.7.5";
 
 // The slots the card reads. Filled from the card config.
 const LCC_SLOTS = [
@@ -49,6 +49,10 @@ const LCC_TEXT = {
     settings_btn: "Einstellungen", settings_title: "Einstellungen", buf_sensor_title: "Puffer-Sollwert",
     buf_auto: "Automatisch (Wert der Steuerung)", buf_fallback_label: "Ausweichrechnung, wenn kein Wert da ist",
     buf_fallback_info: "Rechnet den Sollwert aus Heizkreis-Sollwert und Puffer-Offset. Nur für Fälle ohne Wert der Steuerung; nur innerhalb 0 bis 90 °C.",
+    look_title: "Darstellung", look_label: "Farben", look_auto: "Automatisch (wie Home Assistant)", look_light: "Hell", look_dark: "Dunkel (Standard)",
+    look_info: "Automatisch folgt dem Design von Home Assistant und damit, wenn dort eingestellt, dem Gerät. Gilt für Cockpit, Heizkreis- und Entitäten-Karte.",
+    wfp_title: "Wärmefahrplan", wfp_label: "Wärmefahrplan ist in der Lambda aktiviert",
+    wfp_info: "Nur für die Anzeige: Der Wärmefahrplan wird an der Lambda ein- und ausgeschaltet, nicht hier. Aus blendet das Cockpit alles zum Wärmefahrplan aus (AT Wärmefahrplan, grüne Linie in der Heizkurve).",
     circuit_type_title: "Heizkörper oder Fußbodenheizung", circuit: "Heizkreis", type_floor: "Fußbodenheizung", type_radiator: "Heizkörper",
     runtimes: "LAUFZEITEN HEUTE", rt_heating: "Heizen", rt_dhw: "Warmwasser", rt_defrost: "Abtauen",
     rt_rod: "Heizstab", rt_rest: "Ruhe/Sonst.", starts_heating: "Starts Heizen", starts_dhw: "Starts WW",
@@ -56,7 +60,7 @@ const LCC_TEXT = {
     heating: "Heizen", origin_today: "HERKUNFT HEUTE", pv_storage: "PV + Speicher",
     efficiency: "EFFIZIENZ (ZÄHLER)", jaz: "JAZ", total: "gesamt", since_ha: "seit HA",
     curve_title: "HEIZKURVE", curve: "Heizkurve", wfp_none: "Wärmefahrplan: keine Verschiebung",
-    curve_offset: "Offset Heizkurve",
+    curve_offset: "Offset Heizkurve", offset_short: "Offset",
     hc_card: "Heizkreis {0}", vl_calc: "VL berechnet", vl_set: "VL Soll", vl_act: "VL ist", vl_dev: "Soll − berechnet",
     sp_title: "SCHALTPUNKTE AKTUELL", pv_active: "PV aktiv", without_pv: "ohne PV",
     no_data: "keine Daten", sp_running: "läuft – Stopp ab {0} °C (noch {1} K)",
@@ -71,7 +75,6 @@ const LCC_TEXT = {
     sp_copy_hint: "Die Hysterese- und Grenzwerte sind Kopien der Lambda-Einstellungen (nicht per Modbus lesbar). Bitte einmal vom Display übernehmen: Gerät → Konfiguration.",
     sp_copy_check: "Die Hysterese- und Grenzwerte sind Kopien der Lambda-Einstellungen und starten mit Standardwerten. Bitte mit dem Display abgleichen (Gerät → Konfiguration), sonst stimmen die Schaltpunkte nicht.",
     hide: "ausblenden", help: "Hilfe zu diesem Teil (öffnet einen neuen Tab)",
-    wfp_check: "Verschiebung, obwohl der Wärmefahrplan aus ist? Dann passt die Kopie der Heizkurve nicht zur Lambda: Stützpunkte mit dem Display vergleichen.",
     limits: "GRENZWERTE", info: "Info", buf_max: "Puffer max.", hc_max: "Heizkreis max. VL",
     ww_max: "WW max. Soll", heat_limit_at: "Heizgrenze AT", tag_lambda: "Lambda", tag_copy: "Kopie",
     limits_info: "<b>Lambda</b> = wird direkt in die Lambda geschrieben.<br><b>Kopie</b> = für diese Werte gibt es kein Modbus-Register. Sie sind eine Kopie der Lambda-Einstellung und werden für die Berechnungen im Cockpit genutzt (z. B. Heizgrenze ✓/✗ bei den Schaltpunkten). Eine Änderung hier verstellt die Lambda nicht – bitte in der Lambda selbst mitändern.",
@@ -105,6 +108,10 @@ const LCC_TEXT = {
     settings_btn: "Settings", settings_title: "Settings", buf_sensor_title: "Buffer setpoint",
     buf_auto: "Automatic (controller value)", buf_fallback_label: "Fallback calculation when no value is there",
     buf_fallback_info: "Works out the setpoint from the heating circuit setpoint and the buffer offset. Only when the controller has no value; only within 0 to 90 °C.",
+    look_title: "Appearance", look_label: "Colours", look_auto: "Automatic (as Home Assistant)", look_light: "Light", look_dark: "Dark (default)",
+    look_info: "Automatic follows the Home Assistant theme and with it, if set there, the device. Applies to the cockpit, heating circuit and entities cards.",
+    wfp_title: "Heating schedule", wfp_label: "Heating schedule is enabled on the Lambda",
+    wfp_info: "Display only: the heating schedule is switched on and off on the Lambda, not here. Off, the cockpit leaves out everything about it (OT schedule, green line in the heating curve).",
     circuit_type_title: "Radiators or underfloor heating", circuit: "Heating circuit", type_floor: "Underfloor heating", type_radiator: "Radiators",
     runtimes: "RUNTIMES TODAY", rt_heating: "Heating", rt_dhw: "Hot water", rt_defrost: "Defrost",
     rt_rod: "Heating rod", rt_rest: "Idle/other", starts_heating: "heating starts", starts_dhw: "DHW starts",
@@ -112,7 +119,7 @@ const LCC_TEXT = {
     heating: "Heating", origin_today: "ORIGIN TODAY", pv_storage: "PV + battery",
     efficiency: "EFFICIENCY (COUNTERS)", jaz: "SCOP", total: "total", since_ha: "since HA",
     curve_title: "HEATING CURVE", curve: "Heating curve", wfp_none: "Heating schedule: no shift",
-    curve_offset: "Heating curve offset",
+    curve_offset: "Heating curve offset", offset_short: "Offset",
     hc_card: "Heating circuit {0}", vl_calc: "Flow calc.", vl_set: "Flow set", vl_act: "Flow actual", vl_dev: "Set − calc.",
     sp_title: "SWITCHING POINTS", pv_active: "PV active", without_pv: "without PV",
     no_data: "no data", sp_running: "running – stops at {0} °C ({1} K to go)",
@@ -127,7 +134,6 @@ const LCC_TEXT = {
     sp_copy_hint: "The hysteresis and limit values are copies of the Lambda's settings (not readable over Modbus). Copy them from the display once: device → configuration.",
     sp_copy_check: "The hysteresis and limit values are copies of the Lambda's settings and start with default values. Check them against the display (device → configuration), otherwise the switching points are off.",
     hide: "hide", help: "Help for this part (opens a new tab, German)",
-    wfp_check: "A shift although the heating schedule is off? Then the copy of the heating curve does not match the Lambda: compare its points with the display.",
     limits: "LIMITS", info: "Info", buf_max: "Buffer max.", hc_max: "Circuit max. flow",
     ww_max: "DHW max. set", heat_limit_at: "Heating limit OT", tag_lambda: "Lambda", tag_copy: "copy",
     limits_info: "<b>Lambda</b> = written to the Lambda directly.<br><b>Copy</b> = these values have no Modbus register. They copy the Lambda's setting and are used for the cockpit's calculations (e.g. heating limit ✓/✗ in the switching points). Changing them here does not change the Lambda – change it there as well.",
@@ -300,6 +306,14 @@ const LCC_LIVE_ENTITIES = {
   pv_source: ["pv_surplus", "pv_source"],
 };
 
+// Sent on the window when a cockpit setting changes, for the other cards.
+const LCC_SETTINGS_EVENT = "lambda-cockpit-settings";
+
+// Colours of the flow and outside temperature lines in the heating curve.
+const LCC_C_SOLL = "#facc15";
+const LCC_C_IST = "#fb923c";
+const LCC_C_AT = "var(--c-at)";
+
 class LambdaCockpitCard extends HTMLElement {
   setConfig(config) {
     config = config || {};
@@ -361,6 +375,7 @@ class LambdaCockpitCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     if (!this._settings && !this._settingsLoading) this._loadSettings();
+    this._applyTheme();
     const lang = String((hass.locale && hass.locale.language) || hass.language || "de");
     LCC_LANG = lang.startsWith("de") ? "de" : "en";
     if (!this._resolved && !Object.keys(this._config.entities).some((k) => k !== "sun")) {
@@ -742,6 +757,28 @@ class LambdaCockpitCard extends HTMLElement {
   _atWfp() {
     return this._n("wfp_at");
   }
+  // Light or dark: the setting (dark, the cockpit's own look, by default), or
+  // on "auto" whatever Home Assistant shows, which follows the device when set to.
+  _isLight() {
+    const mode = (this._settings && this._settings.appearance) || "dark";
+    if (mode === "light") return true;
+    if (mode === "dark") return false;
+    const dark = this._hass && this._hass.themes && this._hass.themes.darkMode;
+    return dark === false;
+  }
+  _applyTheme() {
+    const light = this._isLight();
+    if (this.hasAttribute("light") !== light) {
+      this.toggleAttribute("light", light);
+      this._sig = "";
+    }
+  }
+
+  // Whether the controller's heating schedule is in use (cockpit setting, on
+  // by default). Off, nothing about it is shown.
+  _wfpOn() {
+    return !this._settings || this._settings.heat_schedule !== false;
+  }
 
   _ctl(label, valTxt, attrs, ent) {
     return `<div class="cstep"><span>${label}</span>
@@ -1028,16 +1065,40 @@ class LambdaCockpitCard extends HTMLElement {
       this._settings = {};
     }
     this._settingsLoading = false;
+    this._applyTheme();
     this._render();
   }
 
   async _setSetting(key, value) {
     try {
       this._settings = await this._hass.callWS({ type: "lambda_heat_pumps/cockpit_settings/set", key, value });
+      // The other Lambda cards on the page (the heating circuit tabs) show the
+      // same settings; they take them over at once instead of on a reload.
+      window.dispatchEvent(new CustomEvent(LCC_SETTINGS_EVENT, { detail: { settings: this._settings, from: this } }));
+      this._applyTheme();
     } catch (err) {
       console.error(err);
     }
     this._render();
+  }
+
+  connectedCallback() {
+    if (!this._onSettings) {
+      this._onSettings = (ev) => {
+        if (!ev.detail || ev.detail.from === this) return;
+        this._settings = ev.detail.settings;
+        this._applyTheme();
+        this._render();
+      };
+    }
+    window.addEventListener(LCC_SETTINGS_EVENT, this._onSettings);
+    // A card on a tab that was not shown missed the event: read the settings
+    // again whenever it comes back on screen.
+    if (this._hass && !this._settingsLoading) this._loadSettings();
+  }
+
+  disconnectedCallback() {
+    if (this._onSettings) window.removeEventListener(LCC_SETTINGS_EVENT, this._onSettings);
   }
 
   // Radiator or floor heating of the circuit this tile shows: the setting wins over the card's YAML.
@@ -1074,6 +1135,16 @@ class LambdaCockpitCard extends HTMLElement {
           <select data-setting="buffer_setpoint_sensor">${sensorOpts}</select>
           <label class="chk"><input type="checkbox" data-setting="buffer_fallback" ${s.buffer_fallback ? "checked" : ""}> ${L("buf_fallback_label")}</label>
           <div class="hint">${L("buf_fallback_info")}</div>
+        </div>
+        <div class="panel">
+          <div class="ph">🎨 ${L("look_title")}</div>
+          <div class="srow"><span>${L("look_label")}</span><select data-setting="appearance">${opt("dark", L("look_dark"), (s.appearance || "dark") === "dark")}${opt("light", L("look_light"), s.appearance === "light")}${opt("auto", L("look_auto"), s.appearance === "auto")}</select></div>
+          <div class="hint">${L("look_info")}</div>
+        </div>
+        <div class="panel">
+          <div class="ph">🗓️ ${L("wfp_title")}</div>
+          <label class="chk"><input type="checkbox" data-setting="heat_schedule" ${this._wfpOn() ? "checked" : ""}> ${L("wfp_label")}</label>
+          <div class="hint">${L("wfp_info")}</div>
         </div>
         <div class="panel">
           <div class="ph">🔥 ${L("circuit_type_title")}</div>
@@ -1209,7 +1280,7 @@ class LambdaCockpitCard extends HTMLElement {
           <div class="since">${lccEsc(since)}</div>
           ${this._help("oberer-bereich")}
           <div class="atrow">
-            ${this._has("wfp_at") ? `<div class="wfp" data-ent="${lccEsc(this._id("wfp_at"))}"><span>${L("wfp_at")}</span><b>${lccFmt(this._atWfp(), 1)}°</b></div>` : ""}
+            ${this._wfpOn() && this._has("wfp_at") ? `<div class="wfp" data-ent="${lccEsc(this._id("wfp_at"))}"><span>${L("wfp_at")}</span><b>${lccFmt(this._atWfp(), 1)}°</b></div>` : ""}
             <div data-ent="${lccEsc(this._id("atcalc"))}"><span>${L("at_calc")}</span><b>${lccFmt(this._n("atcalc"), 1)}°</b></div>
             <div data-ent="${lccEsc(this._id("at"))}"><span>${L("at_actual")}</span><b>${lccFmt(this._n("at"), 1)}°</b></div>
           </div>
@@ -1364,17 +1435,25 @@ class LambdaCockpitCard extends HTMLElement {
     const H = 232;
     const pad = { l: 30, r: 30, t: 10, b: 58 };
     const ok = ["curve_m22", "curve_0", "curve_p22"].every((k) => !Number.isNaN(this._n(k)));
-    // Scale the y axis to the curve, in steps of 5 K.
-    const pts = ok ? [this._n("curve_m22"), this._n("curve_0"), this._n("curve_p22")] : [25, 35];
+    const soll = this._n("hc_soll");
+    const ist = this._n("hc_vl");
+    const calc = this._n("curve_calc");
+    // Scale the y axis to the curve and the flow lines, in steps of 5 K. A flow
+    // gone cold while the circuit stands (below 15 °C) does not stretch it.
+    const pts = (ok ? [this._n("curve_m22"), this._n("curve_0"), this._n("curve_p22")] : [25, 35])
+      .concat([soll, calc, ist >= 15 ? ist : NaN].filter((v) => !Number.isNaN(v)));
     const yMin = Math.min(15, Math.floor(Math.min(...pts) / 5) * 5);
     const yMax = Math.max(45, Math.ceil(Math.max(...pts) / 5) * 5);
     const X = (t) => pad.l + ((22 - t) / 44) * (W - pad.l - pad.r); // +22 on the left, -22 on the right, as on the Lambda
     const Y = (v) => pad.t + (1 - (lccClamp(v, yMin, yMax) - yMin) / (yMax - yMin)) * (H - pad.t - pad.b);
     const atW = this._atWfp();
     const atC = this._n("atcalc");
-    const soll = this._n("hc_soll");
+    const atI = this._n("at");
     const yBot = H - pad.b;
-    const wfpActive = !Number.isNaN(atW) && !Number.isNaN(atC) && Math.abs(atW - atC) >= 0.3;
+    const xL = pad.l;
+    const xR = W - pad.r;
+    const wfpOn = this._wfpOn();
+    const wfpActive = wfpOn && !Number.isNaN(atW) && !Number.isNaN(atC) && Math.abs(atW - atC) >= 0.3;
     let grid = "";
     for (let v = yMin; v <= yMax; v += 5) grid += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(v)}" y2="${Y(v)}" class="gl"/><text x="${pad.l - 4}" y="${Y(v) + 3}" text-anchor="end" class="gt">${v}</text><text x="${W - pad.r + 4}" y="${Y(v) + 3}" class="gt">${v}</text>`;
     for (let t = 20; t >= -20; t -= 4) grid += `<line x1="${X(t)}" x2="${X(t)}" y1="${pad.t}" y2="${yBot}" class="gl dash"/><text x="${X(t)}" y="${yBot + 11}" text-anchor="middle" class="gt">${t}</text>`;
@@ -1382,6 +1461,13 @@ class LambdaCockpitCard extends HTMLElement {
     let marks = "";
     if (ok && !Number.isNaN(atC)) marks += `<line x1="${X(atC)}" x2="${X(atC)}" y1="${yBot}" y2="${Y(this._curve(atC))}" stroke="#3b82f6" stroke-width="3"/>`;
     if (ok && wfpActive) marks += `<line x1="${X(atW)}" x2="${X(atW)}" y1="${yBot}" y2="${Y(this._curve(atW))}" stroke="#22c55e" stroke-width="3"/><circle cx="${X(atW)}" cy="${Y(this._curve(atW))}" r="4" fill="#22c55e" class="pulse"/>`;
+    // The measured outside temperature, for comparison with the averaged one.
+    if (!Number.isNaN(atI) && atI >= -22 && atI <= 22) marks += `<line x1="${X(atI)}" x2="${X(atI)}" y1="${pad.t}" y2="${yBot}" style="stroke:${LCC_C_AT}" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+    // The flow lines across the plot: what the Lambda asks for, what flows.
+    if (!Number.isNaN(soll)) marks += `<line x1="${xL}" x2="${xR}" y1="${Y(soll)}" y2="${Y(soll)}" stroke="${LCC_C_SOLL}" stroke-width="2" stroke-dasharray="6 4"/>`;
+    if (!Number.isNaN(ist)) marks += `<line x1="${xL}" x2="${xR}" y1="${Y(ist)}" y2="${Y(ist)}" stroke="${LCC_C_IST}" stroke-width="1.5" opacity=".9"/>`;
+    // What the integration calculates, where the averaged outside temperature meets it.
+    if (!Number.isNaN(calc) && !Number.isNaN(atC)) marks += `<circle cx="${X(atC)}" cy="${Y(calc)}" r="4" fill="#fff" stroke="#3b82f6" stroke-width="2"/>`;
     const box = (t, key) => {
       const cx = X(t);
       const v = this._n(key);
@@ -1393,37 +1479,43 @@ class LambdaCockpitCard extends HTMLElement {
     <div class="tile hk">
       <div class="th"><span>📈 ${L("curve_title")}${this._help("heizkurve")}</span><em>${L("set_flow")} ${lccFmt(soll, 1)}°</em></div>
       <svg class="curve2" viewBox="0 0 ${W} ${H}">
-        <rect x="${pad.l}" y="${pad.t}" width="${W - pad.l - pad.r}" height="${yBot - pad.t}" fill="#2b3138"/>
+        <rect x="${pad.l}" y="${pad.t}" width="${W - pad.l - pad.r}" height="${yBot - pad.t}" class="plotbg"/>
         ${grid}
         ${ok ? `<path d="${path}" class="cvr"/>` : ""}
         ${marks}
+        ${this._vlList(xR - 120, yBot - 66, soll, ist, calc)}
         ${box(20, "curve_p22")}${box(0, "curve_0")}${box(-20, "curve_m22")}
       </svg>
-      <div class="legend"><span><i style="background:#ef4444"></i>${L("curve")}</span><span><i style="background:#3b82f6"></i>${L("at_calc")} ${lccFmt(atC, 1)}°</span><span><i style="background:#22c55e"></i>${wfpActive ? `${L("wfp_at")} ${lccFmt(atW, 1)}°` : L("wfp_none")}</span></div>
-      ${this._vlRow()}
-      ${wfpActive ? `<div class="hint">${L("wfp_check")}</div>` : ""}
+      <div class="legend"><span><i style="background:#ef4444"></i>${L("curve")}</span><span><i style="background:#3b82f6"></i>${L("at_calc")} ${lccFmt(atC, 1)}°</span><span><i style="background:${LCC_C_AT}"></i>${L("at_actual")} ${lccFmt(atI, 1)}°</span>${wfpOn ? `<span><i style="background:#22c55e"></i>${wfpActive ? `${L("wfp_at")} ${lccFmt(atW, 1)}°` : L("wfp_none")}</span>` : ""}</div>
       <div class="hkoff">${this._numCtl(`📈 ${L("curve_offset")}`, "offset", "K", 0.5)}</div>
     </div>`;
   }
 
-  // The flow temperatures next to the curve: what the integration calculates,
-  // what the Lambda asks for, what flows, and how far the Lambda's setpoint is
-  // from the calculated one (a gap hints at a curve copy that does not match).
-  _vlRow() {
-    const calc = this._n("curve_calc");
-    const soll = this._n("hc_soll");
-    const ist = this._n("hc_vl");
-    const cells = [];
-    const cell = (key, label, v) =>
-      cells.push(`<div class="vlc" data-ent="${lccEsc(this._id(key))}"><span>${label}</span><b>${lccFmt(v, 1)}°</b></div>`);
-    if (!Number.isNaN(calc)) cell("curve_calc", L("vl_calc"), calc);
-    if (!Number.isNaN(soll)) cell("hc_soll", L("vl_set"), soll);
-    if (!Number.isNaN(ist)) cell("hc_vl", L("vl_act"), ist);
-    if (!Number.isNaN(calc) && !Number.isNaN(soll)) {
-      const d = soll - calc;
-      cells.push(`<div class="vlc ${Math.abs(d) >= 1 ? "warn" : ""}"><span>${L("vl_dev")}</span><b>${d > 0 ? "+" : ""}${lccFmt(d, 1)} K</b></div>`);
-    }
-    return cells.length ? `<div class="vlrow">${cells.join("")}</div>` : "";
+  // The flow temperatures in the bottom right corner of the curve, where the
+  // curve (high on the cold side) leaves room, in the colours of their
+  // lines: what the integration calculates, the curve offset, what the Lambda
+  // asks for, what flows, and how far the Lambda's setpoint is from the
+  // calculated one (a gap hints at a curve copy that does not match). A value
+  // that is missing reads "–" (#156).
+  _vlList(x, y, soll, ist, calc) {
+    const off = this._n("offset");
+    const d = soll - calc;
+    const sign = (v) => (v > 0 ? "+" : "");
+    const rows = [
+      ["curve_calc", L("vl_calc"), `${lccFmt(calc, 1)}°`, "var(--c-calc)"],
+      ["offset", L("offset_short"), Number.isNaN(off) ? "–" : `${sign(off)}${lccFmt(off, 1)} K`, "var(--c-at)"],
+      ["hc_soll", L("vl_set"), `${lccFmt(soll, 1)}°`, LCC_C_SOLL],
+      ["hc_vl", L("vl_act"), `${lccFmt(ist, 1)}°`, LCC_C_IST],
+      [null, L("vl_dev"), Number.isNaN(d) ? "–" : `${sign(d)}${lccFmt(d, 1)} K`, !Number.isNaN(d) && Math.abs(d) >= 1 ? "#fbbf24" : "#94a3b8"],
+    ];
+    const lh = 12;
+    let out = `<rect x="${x - 2}" y="${y - 2}" width="118" height="${rows.length * lh + 4}" rx="4" class="vlbg"/>`;
+    rows.forEach(([key, label, val, color], i) => {
+      const ty = y + (i + 1) * lh - 3;
+      const text = `<text x="${x + 2}" y="${ty}" class="vll" style="fill:${color}">${label}</text><text x="${x + 112}" y="${ty}" class="vll" text-anchor="end" style="fill:${color}" font-weight="700">${val}</text>`;
+      out += key ? `<g data-ent="${lccEsc(this._id(key))}" style="cursor:pointer">${text}</g>` : text;
+    });
+    return out;
   }
 
   _copyHintHidden() {
@@ -1566,7 +1658,8 @@ const LCC_CSS = `
 .srow select,.panel select{background:#0d1629;color:var(--txt);border:1px solid #27406b;border-radius:8px;padding:6px;max-width:70%}
 .hint{font-size:12px;color:var(--mut);margin-top:4px}
 .chk{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px}
-:host{--bg1:#0b1324;--bg2:#0f1b33;--card:#111c31;--card2:#0d1629;--line:#1f2d47;--txt:#e2e8f0;--mut:#8aa0bf;--acc:#5eead4;}
+:host{--bg1:#0b1324;--bg2:#0f1b33;--card:#111c31;--card2:#0d1629;--line:#1f2d47;--txt:#e2e8f0;--mut:#8aa0bf;--acc:#5eead4;--c-at:#cbd5e1;--c-calc:#fff;}
+.plotbg{fill:#2b3138}.vlbg{fill:#0f172a;opacity:.8}
 ha-card{background:radial-gradient(1200px 500px at 0% 0%,#13284a 0%,transparent 60%),linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--txt);border-radius:22px;border:1px solid var(--line);overflow:hidden;font-family:inherit}
 .wrap{padding:16px;display:flex;flex-direction:column;gap:14px}
 .eyebrow{font-size:11px;letter-spacing:.18em;color:var(--mut);font-weight:600}
@@ -1663,9 +1756,7 @@ small{font-size:.6em;color:var(--mut);margin-left:2px;font-weight:500}
 .fun{margin-top:10px;font-size:13px;line-height:1.5}
 .ducks{font-size:18px;letter-spacing:2px;line-height:1.3}
 .hint{font-size:11px;color:var(--mut)}
-.vlrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px;margin-top:8px}
-.vlc{background:#0d1629;border:1px solid var(--line);border-radius:8px;padding:4px 6px;cursor:pointer;min-width:0}
-.vlc span{display:block;font-size:10px;color:var(--mut)}.vlc b{font-size:14px}.vlc.warn b{color:#fbbf24}
+.vll{font-size:9px}
 .hidelink{color:#5eead4;cursor:pointer;text-decoration:underline;white-space:nowrap}
 .curve{width:100%;height:auto}
 .gl{stroke:#1e2d47;stroke-width:1}.gt{fill:#64748b;font-size:10px}
@@ -1832,6 +1923,47 @@ td.dim{color:var(--mut)}td.red{color:#fca5a5}
 .mhead{display:flex;justify-content:space-between;align-items:center;font-size:16px}
 .mx{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#1a2640;border:1px solid var(--line);cursor:pointer}
 @media (max-width:480px){.leftcol{width:78px}.pvbadge{flex-direction:column;gap:2px;padding:4px;text-align:center}.pvbadge b{font-size:13px}.bd b{font-size:15px}.bd span{font-size:10px}.hhead .opline{font-size:19px}.atrow b{font-size:14px}.atrow div{padding:1px 6px}.hhead{margin-bottom:3px}.bgrid{gap:4px;grid-template-rows:repeat(4,auto)}.hero{gap:8px;padding:10px}.counters{grid-template-columns:repeat(2,1fr)}.bd{padding:4px 7px}}
+/* Light: the same layout on Home Assistant's light look. Dark is the base above. */
+:host([light]){--bg1:#f8fafc;--bg2:#eef2f7;--card:#ffffff;--card2:#f1f5f9;--line:#d5dde8;--txt:#0f172a;--mut:#5b6b82;--acc:#0d9488;--c-at:#64748b;--c-calc:#0f172a}
+:host([light]) ha-card{background:linear-gradient(180deg,var(--bg1),var(--bg2))}
+:host([light]) .srow select,:host([light]) .panel select{background:#fff;border-color:#cbd5e1}
+:host([light]) .badge,:host([light]) .th em,:host([light]) .mx{background:#eef2f7}
+:host([light]) .mini,:host([light]) .srcbar,:host([light]) .tbar,:host([light]) .eline div,:host([light]) .abar,:host([light]) .spbar{background:#e2e8f0}
+:host([light]) .act{background:linear-gradient(180deg,#eaf1fb,#dbe7f7);border-color:#b6c8e3}
+:host([light]) .stepper button,:host([light]) .cstep button{background:#dbe7f7;border-color:#b6c8e3}
+:host([light]) .counters b,:host([light]) .hidelink{color:#0d9488}
+:host([light]) .tile{background:linear-gradient(180deg,#ffffff,#f4f7fb)}
+:host([light]) .gl{stroke:#d5dde8}
+:host([light]) .gval,:host([light]) .dv{fill:#0f172a}
+:host([light]) .itxt{background:#f1f5f9;color:#334155}
+:host([light]) .atrow div,:host([light]) .bd,:host([light]) .pvbadge{background:rgba(255,255,255,.85)}
+:host([light]) .pvbadge.on{background:linear-gradient(135deg,rgba(250,204,21,.25),rgba(255,255,255,.9))}
+:host([light]) .bd.glow b,:host([light]) .pvbadge.on b,:host([light]) .bd .sub.on{color:#a16207}
+:host([light]) .btxt{fill:#0f172a;stroke:#fff}
+:host([light]) .ctrl{background:#fff;border-color:#d5dde8}
+:host([light]) .cbar{background:linear-gradient(180deg,#dbeafe,#bfdbfe)}
+:host([light]) .cval{background:#fff;color:#0f172a;border-color:#94a3b8}
+:host([light]) .cstate{background:#e2e8f0;color:#334155}
+:host([light]) .cstate.on{background:#dcfce7;color:#166534}
+:host([light]) .cimg,:host([light]) .ctrl svg{background:#eef2f7}
+:host([light]) .cstep{background:#f8fafc;border-top-color:#d5dde8}
+:host([light]) .cfoot{background:#e8edf3;color:#1e293b}
+:host([light]) .cfoot .help{color:#475569}
+:host([light]) .vbox{fill:#fff;stroke:#94a3b8}
+:host([light]) .vtxt{fill:#0f172a}
+:host([light]) .plbl{fill:#475569}
+:host([light]) .modal{background:rgba(15,23,42,.35)}
+:host([light]) .mbox{background:linear-gradient(180deg,#ffffff,#f4f7fb)}
+:host([light]) .foot{color:#94a3b8}
+:host([light]) .tag.cp{background:#e2e8f0;color:#475569}
+:host([light]) .tag.lam{background:#dcfce7;color:#166534}
+:host([light]) .needle{background:#0f172a;box-shadow:none}
+:host([light]) .sw{background:#cbd5e1}
+:host([light]) .plotbg{fill:#f1f5f9}
+:host([light]) .vlbg{fill:#ffffff;opacity:.9}
+:host([light]) .good,:host([light]) .opline{text-shadow:none}
+:host([light]) .atrow .wfp b{color:#1d4ed8}
+:host([light]) .ztxt{fill:#475569}
 `;
 
 // Home Assistant loads this file before its own code. In browsers without
