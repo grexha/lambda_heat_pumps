@@ -6,9 +6,17 @@ title: "Release 3.7"
 
 *Zuletzt geändert am 29.11.2026*
 
-**3.7.4 ist das aktuelle Release** (29.11.2026). Es korrigiert die Heizzyklen nach dem Abtauen, die Anzeige des PV-Überschusses bei der Kodierung `neg` und bringt im Cockpit einen Tab **Einstellungen**. Das Cockpit folgt jetzt den Optionen der Integration, ohne neu geschrieben zu werden. 3.7.1 (14.11.2026) erweiterte das Lambda Cockpit um mehrere Heizkreise, Kompressorstarts und eine Hilfe zu jeder Kachel. 3.7.0 (09.11.2026) brachte das **Lambda Cockpit** mit: ein fertiges Dashboard für die Wärmepumpe, das die Integration auf Wunsch selbst anlegt. Dazu kommen neue Sensoren für Laufzeiten und Umschaltungen sowie einige Korrekturen. Voraussetzung bleibt **Home Assistant 2026.9.0 oder neuer**.
+**3.7.5 ist das aktuelle Release** (29.11.2026). Es zeigt die Vorlaufwerte direkt in der Heizkurve, bringt eine helle Darstellung des Cockpits und einen Schalter für den Wärmefahrplan. 3.7.4 (29.11.2026) korrigierte die Heizzyklen nach dem Abtauen, die Anzeige des PV-Überschusses bei der Kodierung `neg` und bringt im Cockpit einen Tab **Einstellungen**. Das Cockpit folgt jetzt den Optionen der Integration, ohne neu geschrieben zu werden. 3.7.1 (14.11.2026) erweiterte das Lambda Cockpit um mehrere Heizkreise, Kompressorstarts und eine Hilfe zu jeder Kachel. 3.7.0 (09.11.2026) brachte das **Lambda Cockpit** mit: ein fertiges Dashboard für die Wärmepumpe, das die Integration auf Wunsch selbst anlegt. Dazu kommen neue Sensoren für Laufzeiten und Umschaltungen sowie einige Korrekturen. Voraussetzung bleibt **Home Assistant 2026.9.0 oder neuer**.
 
 Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_heat_pumps/blob/main/CHANGELOG.md){:target="_blank" rel="noopener noreferrer"}. Wer von 2.x kommt, liest zuerst [Release 3.6](release-3-6.md).
+
+## Neu in 3.7.5
+
+- **Vorlaufwerte in der Heizkurve** ([#156](https://github.com/grexha/lambda_heat_pumps/issues/156)): VL Soll (gelb, gestrichelt) und VL ist (orange) als waagerechte Linien, VL berechnet als Punkt auf der Linie „AT berechnet“, AT ist als gestrichelte senkrechte Linie. Eine Werteliste unten rechts in der Grafik (VL berechnet, Offset, VL Soll, VL ist, Soll − berechnet) ersetzt die Zeile unter der Kurve. Liegen der weiße Punkt und die gelbe Linie aufeinander, passt die Kopie der Heizkurve zur Lambda. Details: [Heizkurve](../Anwender/lambda-cockpit-kacheln.md#heizkurve).
+- **Hell oder dunkel:** Im Tab Einstellungen unter **Darstellung**: Dunkel (Standard, wie bisher), Hell oder Automatisch (wie Home Assistant und damit wie das Gerät). Gilt für Cockpit, Heizkreis-Reiter und Entitäten-Übersicht. Details: [Darstellung](../Anwender/lambda-cockpit-einstellungen.md#darstellung).
+- **Schalter „Wärmefahrplan ist in der Lambda aktiviert“** (Standard an): Wer den Wärmefahrplan nicht nutzt, blendet damit alles dazu aus. Der Schalter steuert nur die Anzeige. Details: [Wärmefahrplan](../Anwender/lambda-cockpit-einstellungen.md#warmefahrplan).
+- **Einstellungen wirken sofort** auf allen Lambda-Karten der Seite, auch auf den Heizkreis-Reitern.
+- **Doku:** Screenshots für die Optionen und die [Attribute](../Anwender/attribute-sensoren-de.md), mit allen eigenen Attributen der Integration.
 
 ## Neu in 3.7.4
 
@@ -88,6 +96,7 @@ Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_he
 
 | Version | Wichtigste Änderung |
 |---|---|
+| 3.7.5 | Vorlaufwerte in der Heizkurve (#156); Darstellung hell oder dunkel; Schalter Wärmefahrplan; Einstellungen wirken sofort |
 | 3.7.4 | Tab „Einstellungen“ (Puffer-Sollwert, Ausweichrechnung, Heizkörper/Fußbodenheizung); Cockpit folgt den Optionen; Heizzyklen nach Abtauen (#183); PV-Kodierung `neg` im Cockpit (#169); Soll-Vorlauf bei verwaistem Sensor |
 | 3.7.3 | Tageszähler gehen um Mitternacht auf 0 (#176); Puffer-Sollwert aus Register 3004 (#179); Attribut `modbus_register`; Versionsnummer (#173) |
 | 3.7.2 | Einheiten kW/Wh/MWh/min im Cockpit (#168); Warmwasser unten (#170) |
