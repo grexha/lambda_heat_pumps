@@ -402,6 +402,56 @@ async def test_a_cockpit_from_an_older_version_gets_the_compressor_starts(
     assert registry.async_get(entity_id).disabled_by is None
 
 
+async def test_a_second_heat_pump_is_shown_in_the_cockpit(
+    hass: HomeAssistant, controller: Controller, hass_storage: dict
+) -> None:
+    """Its values in the top part go into the cockpit, switched on; with one, nothing."""
+    controller.install(1100)  # heat pump 2
+    await setup_entry(hass, controller, legacy=True, options={CONF_INSTALL_DASHBOARD: True})
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    card = hass_storage["lovelace.lambda_cockpit"]["data"]["config"]["views"][0]["cards"][0]
+    entities = card["entities"]
+    assert entities["op2"] == "sensor.eu08l_hp2_operating_state"
+    assert entities["rating2"] == "sensor.eu08l_hp2_compressor_unit_rating"
+    assert entities["vl2"] == "sensor.eu08l_hp2_flow_line_temperature"
+    assert entities["power2"] == "sensor.eu08l_hp2_inverter_power_consumption"
+    assert entities["strom_hz2"] == "sensor.eu08l_hp2_heating_energy_daily"
+    assert entities["starts_vd2"] == "sensor.eu08l_hp2_compressor_start_cycling_daily"
+    # Heat pump 1 keeps its slots.
+    assert entities["rating"] == "sensor.eu08l_hp1_compressor_unit_rating"
+    # The per-day counters of heat pump 2 are switched on, like heat pump 1's.
+    registry = er.async_get(hass)
+    for slot in ("strom_hz2", "starts_vd2", "lz_hz2"):
+        assert registry.async_get(entities[slot]).disabled_by is None
+
+
+def test_the_card_and_the_integration_know_the_same_heat_pump_2_slots() -> None:
+    """`LCC_HP2_KEYS` in the card and `_HP2_SHOWN` in dashboard.py list the same slots."""
+    import re
+    from pathlib import Path
+
+    from custom_components.lambda_heat_pumps import dashboard
+
+    card = (
+        Path(dashboard.__file__).parent / "frontend" / "lambda-cockpit-card.js"
+    ).read_text(encoding="utf-8")
+    keys = re.search(r"const LCC_HP2_KEYS = \[(.*?)\];", card, re.S).group(1)
+    assert re.findall(r'"(\w+)"', keys) == list(dashboard._HP2_SHOWN)
+    # Every one of them is a heat pump slot the integration resolves.
+    assert {slot[:-1] for slot, _d, _k in dashboard._SECOND_HP_SLOTS} == set(dashboard._HP2_SHOWN)
+
+
+async def test_one_heat_pump_has_no_second_in_the_cockpit(
+    hass: HomeAssistant, controller: Controller, hass_storage: dict
+) -> None:
+    await setup_entry(hass, controller, legacy=True, options={CONF_INSTALL_DASHBOARD: True})
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    card = hass_storage["lovelace.lambda_cockpit"]["data"]["config"]["views"][0]["cards"][0]
+    assert "op2" not in card["entities"] and "rating2" not in card["entities"]
+
+
 async def test_the_dashboard_finds_renamed_entities(
     hass: HomeAssistant, controller: Controller, hass_storage: dict
 ) -> None:

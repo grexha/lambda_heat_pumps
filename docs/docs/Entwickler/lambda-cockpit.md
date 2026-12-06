@@ -1,0 +1,139 @@
+---
+title: "Lambda Cockpit (technisch)"
+---
+
+# Lambda Cockpit (technisch)
+
+*Zuletzt geändert am 06.12.2026*
+
+Diese Seite beschreibt, wie das Dashboard „Lambda Cockpit“ aufgebaut ist: wer was schreibt, wie die Karte ihre Entitäten findet und wie die Grafik der Wärmepumpe entsteht. Was das Cockpit Anwendern zeigt, steht unter [Lambda Cockpit](../Anwender/lambda-cockpit.md) und [die Kacheln](../Anwender/lambda-cockpit-kacheln.md).
+
+## Bausteine
+
+| Datei | Aufgabe |
+|---|---|
+| `dashboard.py` | Liefert die Karten aus, schreibt das Dashboard, ordnet jedem Slot der Karte eine Entität zu |
+| `cockpit_settings.py` | Speichert die Einstellungen aus dem Tab „Einstellungen“ in Home Assistant (Websocket `lambda_heat_pumps/cockpit_settings` und `…/set`) |
+| `frontend/lambda-cockpit-card.js` | Die Karten `custom:lambda-cockpit-card` und `custom:lambda-heating-circuit-card` (abgeleitet von der Cockpit-Karte) |
+| `frontend/lambda-entities-card.js` | Die Karte `custom:lambda-entities-card` (Reiter „Alle Lambda-Entitäten“) |
+| `frontend/lambda-unit.webp` | Foto der Wärmepumpe für die Grafik oben links, freigestellt, 286 × 520 px |
+
+Die Karten sind reine Web-Components ohne Build-Schritt und ohne Abhängigkeiten.
+
+## Auslieferung
+
+`async_register_frontend` registriert den Ordner `frontend/` einmal je Home-Assistant-Lauf als statischen Pfad `/lambda_heat_pumps/frontend` und lädt beide Karten über `add_extra_js_url` in jeden Browser. Die Adresse trägt `?v=<Version>-<Hash>`, der Hash ist ein Fingerabdruck des Karteninhalts. Ein Browser lädt die Karte damit nach jeder Änderung neu, auch ohne neue Versionsnummer.
+
+Das Foto lädt die Karte selbst über `LCC_UNIT_IMG` mit `?v=<LCC_VERSION>`.
+
+## Dashboard schreiben
+
+Mit der Option „Lambda Cockpit“ schreibt `build_dashboard` die Konfiguration nach `.storage/lovelace.lambda_cockpit` und trägt das Dashboard in die Dashboard-Liste ein. Danach ist ein Neustart nötig, die Integration meldet ihn als Reparatur.
+
+Ob schon geschrieben wurde, steht je Config-Entry im Store `lambda_heat_pumps.dashboard` (`DASHBOARD_LAYOUT_VERSION` in `const.py`). Ein vorhandenes Dashboard derselben Version bleibt unangetastet. Neu geschrieben wird nur:
+
+- nach einem Update, das `DASHBOARD_LAYOUT_VERSION` erhöht,
+- beim Aus- und Einschalten der Option,
+- mit der Aktion `lambda_heat_pumps.generate_dashboard`,
+- über die Reparatur „Weitere Heizkreise zum Lambda Cockpit hinzufügen“.
+
+Die Konfiguration der Cockpit-Karte:
+
+| Schlüssel | Inhalt |
+|---|---|
+| `entities` | Slot → Entity-ID (siehe unten) |
+| `features` | `room_thermostat`, `pv_surplus`: welche Funktionen der Integration eingeschaltet sind |
+| `heating_circuits` | nur bei mehreren Heizkreisen: `circuit` und `entities` je weiterem Heizkreis |
+| `details_path` | Pfad zum Reiter mit allen Entitäten |
+| `config_entry` | Entry-ID der Anlage |
+
+Von Hand eintragbar sind außerdem `tariffs`, `heating_type` und die Slots, die nicht zur Integration gehören (PV, Batterie, Stromquelle).
+
+## Slots und Entitäten
+
+Die Karte liest jeden Wert über einen **Slot** (`LCC_SLOTS`, z. B. `vl`, `rating`, `ww_top`). Welche Entität dahinter steht, bestimmt die Integration beim Schreiben:
+
+- `_SLOTS` in `dashboard.py` beschreibt jeden Slot als `(slot, domain, modul, key)`.
+- `_unique_id` baut daraus die Unique-ID so, wie `entity.py` sie vergibt, z. B. `hp1_compressor_unit_rating`.
+- Die Entity-ID kommt aus der Entity-Registry. Umbenannte Entitäten und Suffixe wie `_2` werden so richtig gefunden.
+- Ein Slot ohne Entität fehlt in `entities`. Die Karte blendet dann aus, was davon abhängt.
+
+Standardmäßig gilt jeweils Modul 1 (Wärmepumpe 1, Boiler 1, Puffer 1, Heizkreis 1). Ausnahmen:
+
+- **Weitere Heizkreise:** `_circuit_entities` löst die Heizkreis-Slots für Heizkreis 2, 3 … auf.
+- **Zweite Wärmepumpe:** Jeder Wert der Wärmepumpe im oberen Bereich hat einen Zwillings-Slot mit angehängter „2“ (`op2`, `vl2`, `power2`, `strom_hz2` …). Die Liste steht zweimal und muss gleich bleiben: `LCC_HP2_KEYS` in der Karte und `_HP2_SHOWN` in `dashboard.py`; ein Test prüft das. `_SECOND_HP_SLOTS` löst diese Slots für Wärmepumpe 2 auf. Gibt es keine zweite Wärmepumpe, fehlen sie.
+
+Raumfühler und PV-Quelle stammen aus den Optionen (`_external_entities`). Die Karte liest sie und die Feature-Schalter zusätzlich live aus Attributen der Sensoren (`LCC_LIVE_FEATURES`, `LCC_LIVE_ENTITIES`). Eine Änderung in den Optionen wirkt dadurch sofort, ohne dass das Dashboard neu geschrieben wird.
+
+### Slots, die später dazukamen
+
+Ein Dashboard aus einer älteren Version kennt neuere Slots nicht. Statt es neu zu schreiben, sucht die Karte sie selbst:
+
+- `LCC_LATE_KEYS` in der Karte und `_LATE_SLOTS` in `dashboard.py` nennen diese Slots (zurzeit `starts_vd`, `buf_soll` und alle Slots der zweiten Wärmepumpe).
+- Ändert sich die Zahl der Entitäten in der Registry, ruft die Karte `_resolveLate` auf und sucht fehlende Slots über `_resolveMap` am Ende der Entity-ID (z. B. `_hp1_cop`).
+- Die Slots der zweiten Wärmepumpe sucht `_resolveMap` als Zwilling der Entität von Wärmepumpe 1: In deren Entity-ID wird `_hp1_` durch `_hp2_` ersetzt. Das klappt in jeder Sprache (`sensor.*_hp1_betriebsstatus` → `sensor.*_hp2_betriebsstatus`). Gibt es diesen Zwilling nicht, weil Wärmepumpe 2 ein anderes Präfix hat, gilt eine Lambda-Entität, die auf denselben `_hp2_…`-Rest endet und am selben Controller hängt wie Wärmepumpe 1 (`_sameController`).
+- Für `op2` und `rating2` gibt es zusätzlich eine Suche über das Attribut `modbus_register` (1103 und 1110, `_byRegister`), für umbenannte Entitäten. Das Attribut kommt als Text. Bei mehreren Anlagen gilt der Sensor, dessen Gerät am selben Controller hängt wie Wärmepumpe 1.
+- Die Integration schaltet die Entitäten dieser Slots beim Laden ein, falls sie deaktiviert sind.
+
+Eine Karte ganz ohne `entities` (von Hand in ein eigenes Dashboard gelegt) löst alle Slots über `_resolveMap` auf (`_autoResolve`).
+
+## Zeichnen
+
+Die Karte zeichnet neu, wenn sich der Zustand einer ihrer Entitäten, die Sprache oder die Minute ändert. Sie vergleicht dazu eine Signatur aus diesen Werten (`set hass`) und rendert nur bei einer Änderung, gebündelt über `_scheduleRender`.
+
+Die Einstellungen aus dem Tab „Einstellungen“ lädt jede Karte per Websocket. Ändert eine Karte sie, verteilt sie die neuen Werte mit dem Event `lambda-cockpit-settings` an die anderen Karten im Browser.
+
+## Grafik der Wärmepumpe
+
+`_heroUnit` zeichnet die Wärmepumpe als SVG mit der Box 138 × 200, `_unit` eine einzelne Einheit darin:
+
+1. **Schein:** ein radialer Verlauf hinter dem Gerät in der Farbe der Betriebsart; er pulsiert, solange der Verdichter läuft.
+2. **Foto:** `lambda-unit.webp` mit einem `drop-shadow` in derselben Farbe. Der Schein folgt so der Silhouette.
+3. **Tönung:** Über dem Gitter liegt eine Fläche in der Farbe der Betriebsart (`mix-blend-mode: screen`), kräftiger, solange der Verdichter läuft.
+4. **Lüfter:** fünf Flügel als halbtransparenter Schatten über dem Gitter (`mix-blend-mode: multiply`). Sie drehen, solange der Verdichter läuft: Verdichterleistung über 0 % oder Leistungsaufnahme über 30 W. Eine Umdrehung dauert `2,6 − Leistung/50` Sekunden, begrenzt auf 0,35 bis 2,6 s.
+5. **Status-LED** neben dem Typenschild in der Farbe der Betriebsart, beim Abtauen zusätzlich ❄️ über dem Lüfter.
+
+**Zweite Wärmepumpe:** Ist der Slot `op2` belegt, steht eine zweite Einheit versetzt hinter der ersten: kleiner (99 × 144 statt 113 × 164), nach rechts oben verschoben und abgedunkelt (`brightness(.7)`). Sie hat ihre eigene Farbe aus `op2`. Ihr Lüfter dreht, solange `rating2` über 0 % liegt; eine Leistungsaufnahme der zweiten Wärmepumpe liest die Karte nicht. Jede Einheit steckt in einem eigenen, verschachtelten `<svg>`, damit Drehpunkt des Lüfters und IDs von Verlauf und Clip getrennt bleiben.
+
+Im oberen Bereich steht der Betriebszustand von Wärmepumpe 2 als zweite, kleinere Zeile neben dem von Wärmepumpe 1 („WP 1“, „WP 2“). Die Kacheln der Wärmepumpe (`_hpTiles`, `_hpCell`) zeigen beide Werte nebeneinander, beschriftet mit „1 · 2“, z. B. „VL 1 · 2“. Die Einheit steht nur nach dem zweiten Wert, die Laufzeit erscheint kurz als `h:mm`. Strom heute, AZ Tag und Laufzeit rechnet die Karte je Wärmepumpe aus deren eigenen Tageszählern. Ein Klick auf einen Wert öffnet den Verlauf der jeweiligen Wärmepumpe. Die Verdichter-Kachel hat je Wärmepumpe einen Balken.
+
+Fehlermeldung und Heizstab erscheinen für jede Wärmepumpe als eigener Hinweis, mit „WP 1“ bzw. „WP 2“ davor.
+
+Die Kacheln **Laufzeiten heute**, **Energie heute** und **Effizienz** haben oben einen Umschalter „WP 1 | WP 2“ (`_hpSwitch`). Jede Kachel merkt sich ihre Wahl im `localStorage` des Browsers (Schlüssel `lambda-cockpit-hp-tiles`, Werte `""` oder `"2"` je Kachel). Ohne zweite Wärmepumpe gibt es keinen Umschalter, und die Kacheln zeigen Wärmepumpe 1, auch wenn noch eine alte Wahl gespeichert ist. Im Popup „Funktionen“ stehen die Abtauungen (heute, gesamt) beider Wärmepumpen nebeneinander.
+
+Bei Wärmepumpe 1 bzw. der Anlage bleiben: Soll-VL bzw. Soll WW, PV-Überschuss, „seit …“, Herkunft des Stroms, Brauchwasser, Heizkreise und Puffer.
+
+`_unitFactor` rechnet die Slots der zweiten Wärmepumpe wie die der ersten um (z. B. `power2` von kW in W).
+
+## Farben der Betriebsarten
+
+Die Farbe kommt aus dem Betriebszustand der Wärmepumpe (`sensor.*_hp1_operating_state`, bei der zweiten `…_hp2_…`), Tabelle `LCC_OP` in der Karte. Sie färbt den Schein um das Gerät, die Tönung des Gitters, die Status-LED, den Hintergrund des oberen Bereichs und den Punkt vor dem Betriebszustand.
+
+| Betriebszustand | Farbe | Hex | Modus in der Karte |
+|---|---|---|---|
+| CH (Heizen) | Orange | `#fb923c` | `heat` |
+| DHW (Warmwasser) | Himmelblau | `#38bdf8` | `ww` |
+| CC (Kühlen) | Cyan | `#22d3ee` | `cool` |
+| DEFROST (Abtauen) | Eisblau | `#7dd3fc` | `defrost` (zusätzlich ❄️) |
+| CIRCULATE (Umwälzen) | Violett | `#a78bfa` | `circ` |
+| STBY, INFO-MESSAGE, FIRMWARE-DOWNLOAD | Grau-Blau | `#94a3b8` | `idle` |
+| FROST, STBY-FROST | Hellblau | `#93c5fd` | `idle` |
+| SUMMER, HOLIDAY | Gelb | `#facc15` | `idle` |
+| TIME-BLOCK, RELEASE-BLOCK, MINTEMP-BLOCK | Lila | `#c084fc` | `block` |
+| WARNING | Bernstein | `#f59e0b` | `error` |
+| ERROR | Rot | `#ef4444` | `error` |
+| OFF | Dunkelgrau | `#6b7280` | `off` |
+| unbekannter Zustand | Grau-Blau | `#94a3b8` | `idle` |
+
+## Tests
+
+- Python, mit der übrigen Testsuite: `tests/test_cockpit.py` (Dashboard, Slots, zweite Wärmepumpe, Einstellungen).
+- JavaScript, ohne Browser: `tests/js/*.test.mjs` laden die Karte in `node:vm` und prüfen einzelne Methoden (Schaltpunkte, Grafik, Verdichter-Kachel). Aufruf aus dem Repository:
+
+```bash
+node --test "tests/js/*.test.mjs"
+```
+
+## Version
+
+`LCC_VERSION` in `lambda-cockpit-card.js` und `LEC_VERSION` in `lambda-entities-card.js` tragen dieselbe Version wie `manifest.json`. Beim Release alle drei gleich setzen.

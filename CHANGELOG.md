@@ -20,6 +20,15 @@
 - Heating circuit: the block is marked "estimate". Whether the Lambda switches on the circuit's return depends on the plant, e.g. not with a mixer on a buffer.
 - Copy of "heating circuit maximum flow temperature": values up to 70 °C (before 60 °C), as some displays show 68 °C. Only a copy for the cockpit, nothing is written to the controller.
 
+**Lambda Cockpit, heat pump picture:**
+- The drawing of the heat pump is replaced by a photo of the Lambda. It glows in the colour of the operating state (e.g. orange for heating, blue for hot water, ice blue for defrosting, red for an error) and the fan turns behind the grille while the compressor runs. The colours of all operating states are listed in the developer documentation (Lambda Cockpit, technical).
+
+**Lambda Cockpit, second heat pump:**
+- A second heat pump stands slightly offset behind the first in the picture, in the colour of its own operating state and with its own fan. Its operating state is shown next to the first one's ("HP 1", "HP 2"); errors and the heating rod are shown for each heat pump.
+- The heat pump tiles in the top part (flow, return, compressor, output, COP, input, power today, COP day, runtime, defrosts, switches, compressor starts) show both values side by side ("Flow 1 · 2").
+- The tiles "Runtimes today", "Energy today" and "Efficiency" get a switch "HP 1 | HP 2"; the browser remembers the choice per tile. The functions popup shows the defrosts of both heat pumps.
+- A cockpit written by an earlier version finds the second heat pump's entities by itself, also with entity ids in another language or renamed. With one heat pump the cockpit stays as it was.
+
 ### [3.7.5] - 2026-11-29
 
 **Lambda Cockpit:**
@@ -105,6 +114,15 @@
 - Heizkreis: Der Block zeigt „läuft“, solange der Heizkreis im Heiz- oder Eco-Betrieb ist; vorher stand dort immer „Start-Bedingung erfüllt“.
 - Heizkreis: Der Block ist als „geschätzt“ gekennzeichnet. Ob die Lambda nach dem Rücklauf des Heizkreises schaltet, hängt von der Anlage ab, z. B. nicht bei einem Mischer am Puffer.
 - Kopie „Heizkreis maximale Vorlauftemperatur“: Werte bis 70 °C (vorher 60 °C), weil manche Displays 68 °C zeigen. Nur eine Kopie für das Cockpit, an die Lambda wird nichts geschrieben.
+
+**Lambda Cockpit, Bild der Wärmepumpe:**
+- Statt der Zeichnung zeigt das Cockpit ein Foto der Lambda. Es leuchtet in der Farbe des Betriebszustands (z. B. orange beim Heizen, blau bei Warmwasser, eisblau beim Abtauen, rot bei einem Fehler), und hinter dem Gitter dreht der Lüfter, solange der Verdichter läuft. Die Farben aller Betriebszustände stehen in der Entwickler-Doku (Lambda Cockpit, technisch).
+
+**Lambda Cockpit, zweite Wärmepumpe:**
+- Eine zweite Wärmepumpe steht im Bild leicht versetzt hinter der ersten, in der Farbe ihres eigenen Betriebszustands und mit eigenem Lüfter. Ihr Betriebszustand steht neben dem der ersten („WP 1“, „WP 2“); Fehler und Heizstab erscheinen je Wärmepumpe.
+- Die Kacheln der Wärmepumpe im oberen Bereich (VL, RL, Verdichter, Abgabe, AZ, Aufnahme, Strom heute, AZ Tag, Laufzeit, Abtauungen, Umschaltungen, Kompressorstarts) zeigen beide Werte nebeneinander („VL 1 · 2“).
+- Die Kacheln „Laufzeiten heute“, „Energie heute“ und „Effizienz“ haben einen Umschalter „WP 1 | WP 2“; der Browser merkt sich die Wahl je Kachel. Das Popup „Funktionen“ zeigt die Abtauungen beider Wärmepumpen.
+- Ein Cockpit aus einer früheren Version findet die Entitäten der zweiten Wärmepumpe selbst, auch bei Entity-IDs in anderer Sprache oder umbenannten. Mit einer Wärmepumpe bleibt das Cockpit wie bisher.
 
 ### [3.7.5] - 2026-11-29
 
