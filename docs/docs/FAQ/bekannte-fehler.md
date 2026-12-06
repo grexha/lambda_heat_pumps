@@ -12,7 +12,8 @@ Ihr Problem steht nicht in der Liste? Dann sehen Sie bitte in den [offenen Issue
 
 | Problem | Betroffen | Umweg | Behoben in |
 |---|---|---|---|
-| **COP gesamt** deutlich niedriger als Tages- und Monatswerte, teils unter 1 | Installation vor Version 2.3, aktualisiert auf 3.5 oder neuer; außerdem Anlagen mit Offset nach einem Zurücksetzen der Zähler | Stromzähler per Offset auf den Start der Wärmezähler setzen: [COP gesamt zu niedrig](cop-gesamt-zu-niedrig.md) | offen |
+| **COP gesamt** deutlich niedriger als Tages- und Monatswerte | Installation vor Version 2.3, aktualisiert auf 3.5 oder neuer | Stromzähler per Offset auf den Start der Wärmezähler setzen: [COP gesamt zu niedrig](cop-gesamt-zu-niedrig.md) | kein Fix geplant, Umweg per Offset |
+| **COP gesamt** zu niedrig, teils unter 1, nach dem Update von 2.8 auf 3.5 | Anlagen mit Offset für einen Stromzähler, aktualisiert vor 3.5.6 | Offset korrigieren: [COP gesamt zu niedrig](cop-gesamt-zu-niedrig.md) | 3.5.6 (Werte von vorher: Umweg per Offset) |
 | Warnung zu `async_get_device()` im Log | Home Assistant 2026.9 oder neuer mit Integration vor 3.5.4 | keiner nötig, nur eine Log-Warnung: [Known Issue: async_get_device](known-issue-async-get-device-deprecation.md) | 3.5.4 |
 
 ## Verwandte Seiten

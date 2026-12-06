@@ -24,11 +24,15 @@ Die Stromzähler je Betriebsart gibt es seit Version 1.4.2, die Wärmezähler je
 
 Bis Version 2.8 hat der COP gesamt das selbst ausgeglichen: Er rechnete erst ab dem Zeitpunkt, an dem beide Zähler vorhanden waren. Mit dem Umbau in Version 3.5 ist dieser Ausgleich entfallen. Seitdem teilt der COP gesamt die beiden Zähler direkt, und der alte Zeitversatz wird sichtbar.
 
+Eine automatische Korrektur in der Integration ist nicht geplant. Betroffen sind nur Installationen von vor Version 2.3, und die Korrektur per Offset (unten) ist einmalig und dauerhaft. Neuinstallationen zählen Strom und Wärme ab demselben Zeitpunkt.
+
 **Typisches Bild:** Im Verlauf oder in der Statistik beginnt `…_heating_thermal_energy_total` an einem Tag bei 0, während `…_heating_energy_total` an diesem Tag schon einen hohen Stand hat.
 
-### Ursache 2: Offset nach einem Zurücksetzen der Zähler erneut angerechnet
+### Ursache 2: Offset beim Update von 2.8 auf 3.5 erneut angerechnet
 
-Haben Sie in `lambda_wp_config.yaml` einen Offset für einen Stromzähler eingetragen (siehe [Offsets](../Anwender/offsets.md)), kann er nach einem Zurücksetzen der Zähler ein zweites Mal aufgeschlagen werden. Das passiert, wenn Home Assistant den letzten Zählerstand beim Start nicht wiederherstellen kann. Der Zähler beginnt dann bei 0, und der Offset wird erneut addiert. Der Wärmezähler ohne Offset beginnt bei 0.
+Beim Update von Version 2.8 auf 3.5 konnten die Gesamtzähler bis Version 3.5.5 ihren Stand verlieren und neu bei 0 beginnen. Hatten Sie in `lambda_wp_config.yaml` einen Offset für einen Stromzähler eingetragen (siehe [Offsets](../Anwender/offsets.md)), wurde er dabei ein zweites Mal aufgeschlagen. Der Wärmezähler ohne Offset begann bei 0.
+
+Seit Version 3.5.6 holt die Integration einen verlorenen Stand aus der Langzeitstatistik, und der Offset wird nicht mehr doppelt angerechnet. Die Werte aus der Zeit davor bleiben aber falsch und müssen einmal von Hand korrigiert werden.
 
 **Typisches Bild:** Der Stromzähler springt an einem Tag genau auf den Wert des Offsets, der Wärmezähler fällt am selben Tag auf 0. Am Sensor steht das Attribut `applied_offset` mit dem Offset-Wert.
 

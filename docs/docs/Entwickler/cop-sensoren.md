@@ -4,7 +4,7 @@ title: "COP-Sensoren - Technische Dokumentation"
 
 # COP-Sensoren - Technische Dokumentation
 
-*Zuletzt geändert am 06.09.2026*
+*Zuletzt geändert am 06.12.2026*
 
 **Stand:** Release 3.5.2 (Rewrite auf [`modbus-connection`](https://github.com/home-assistant-libs/modbus-connection)/`tmodbus`, Branch `3.5`; Hintergrund zum Rewrite: [Issue #99](https://github.com/grexha/lambda_heat_pumps/issues/99))
 
@@ -77,6 +77,13 @@ Integration angelegt und zählen ab demselben Zeitpunkt (HA-Start bzw.
 Neustart-Restore). Es gibt keinen Zeitversatz mehr auszugleichen — die
 direkte Division ist bereits korrekt, `LambdaCopSensor` braucht keinen
 eigenen State.
+
+**Einschränkung:** Das gilt für Neuinstallationen. Bei Installationen von
+vor 2.3, die auf 3.5 oder neuer aktualisiert wurden, laufen die elektrischen
+Gesamtzähler weiter mit ihrem älteren Startpunkt, der Total-COP ist dort zu
+niedrig. Bewusst kein Code-Fix (Entscheidung vom 06.12.2026): Die Korrektur
+erfolgt einmalig per Offset, siehe
+[FAQ – COP gesamt zu niedrig](../FAQ/cop-gesamt-zu-niedrig.md).
 
 ## `LambdaLifetimeCopSensor`: Controller-eigene Lifetime-Zähler
 
