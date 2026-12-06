@@ -10,7 +10,7 @@
 // the card YAML; a slot without an entity hides what depends on it.
 // =====================================================================
 
-const LCC_VERSION = "3.7.5";
+const LCC_VERSION = "3.7.6";
 
 // The slots the card reads. Filled from the card config.
 const LCC_SLOTS = [
@@ -76,7 +76,7 @@ const LCC_TEXT = {
     sp_copy_check: "Die Hysterese- und Grenzwerte sind Kopien der Lambda-Einstellungen und starten mit Standardwerten. Bitte mit dem Display abgleichen (Gerät → Konfiguration), sonst stimmen die Schaltpunkte nicht.",
     hide: "ausblenden", help: "Hilfe zu diesem Teil (öffnet einen neuen Tab)",
     limits: "GRENZWERTE", info: "Info", buf_max: "Puffer max.", hc_max: "Heizkreis max. VL",
-    ww_max: "WW max. Soll", heat_limit_at: "Heizgrenze AT", tag_lambda: "Lambda", tag_copy: "Kopie",
+    ww_max: "WW max. Soll", heat_limit_at: "Heizgrenze AT", tag_lambda: "Lambda", tag_copy: "Kopie", tag_estimate: "geschätzt",
     limits_info: "<b>Lambda</b> = wird direkt in die Lambda geschrieben.<br><b>Kopie</b> = für diese Werte gibt es kein Modbus-Register. Sie sind eine Kopie der Lambda-Einstellung und werden für die Berechnungen im Cockpit genutzt (z. B. Heizgrenze ✓/✗ bei den Schaltpunkten). Eine Änderung hier verstellt die Lambda nicht – bitte in der Lambda selbst mitändern.",
     limits_hint: "Lambda = schreibt in die WP · Kopie = nur Anzeige/Berechnung",
     popup_title: "Funktionen & Zähler", counters: "ZÄHLER", defrosts_today: "Abtauungen heute",
@@ -135,7 +135,7 @@ const LCC_TEXT = {
     sp_copy_check: "The hysteresis and limit values are copies of the Lambda's settings and start with default values. Check them against the display (device → configuration), otherwise the switching points are off.",
     hide: "hide", help: "Help for this part (opens a new tab, German)",
     limits: "LIMITS", info: "Info", buf_max: "Buffer max.", hc_max: "Circuit max. flow",
-    ww_max: "DHW max. set", heat_limit_at: "Heating limit OT", tag_lambda: "Lambda", tag_copy: "copy",
+    ww_max: "DHW max. set", heat_limit_at: "Heating limit OT", tag_lambda: "Lambda", tag_copy: "copy", tag_estimate: "estimate",
     limits_info: "<b>Lambda</b> = written to the Lambda directly.<br><b>Copy</b> = these values have no Modbus register. They copy the Lambda's setting and are used for the cockpit's calculations (e.g. heating limit ✓/✗ in the switching points). Changing them here does not change the Lambda – change it there as well.",
     limits_hint: "Lambda = writes to the HP · copy = display/calculation only",
     popup_title: "Functions & counters", counters: "COUNTERS", defrosts_today: "Defrosts today",
@@ -1018,7 +1018,7 @@ class LambdaCockpitCard extends HTMLElement {
     const room = roomOn ? this._n("room") : NaN;
     const roomSet = this._n("room_set");
     const hcState = this._t("hc_state");
-    const hcRun = /^(heating|eco)$/i.test(String(hcState).trim());
+    const hcRun = this._hcRunning();
     const circuit = parseInt(this._config.circuit, 10) || 1;
     let emitter;
     if (this._heatingType() === "radiator") {
@@ -1581,13 +1581,36 @@ class LambdaCockpitCard extends HTMLElement {
         <i class="mk ein" style="left:${P(ein)}%"></i><i class="mk aus" style="left:${P(aus)}%"></i>` : ""}
         ${okv && !Number.isNaN(ist) ? `<i class="dot" style="left:${P(ist)}%"></i>` : ""}
       </div>
-      <div class="spvals"><span class="cblue">${L("start")} &lt; ${lccFmt(ein, 1)}°</span><span>${istLbl} ${lccFmt(ist, 1)}°</span><span class="cred">${L("stop")} ≥ ${lccFmt(aus, 1)}°</span></div>
+      <div class="spvals">${this._spLabels(ist, istLbl, ein, aus)}</div>
       <div class="spstat">${status}${extra ? ` · ${extra}` : ""}</div>
     </div>`;
   }
 
+  // The labels under the bar, in the order of their values, so each one stands
+  // on the same side as its marker: a current value below the start is the
+  // leftmost label, not the middle one.
+  _spLabels(ist, istLbl, ein, aus) {
+    const labels = [
+      [ein, `<span class="cblue">${L("start")} &lt; ${lccFmt(ein, 1)}°</span>`],
+      [aus, `<span class="cred">${L("stop")} ≥ ${lccFmt(aus, 1)}°</span>`],
+    ];
+    if (!Number.isNaN(ist)) labels.push([ist, `<span>${istLbl} ${lccFmt(ist, 1)}°</span>`]);
+    // A stable sort keeps start before stop when the values are equal.
+    return labels
+      .sort((a, b) => (Number.isNaN(a[0]) || Number.isNaN(b[0]) ? 0 : a[0] - b[0]))
+      .map(([, html]) => html)
+      .join("");
+  }
+
+  // Whether the circuit heats right now: its own state, as the tile reads it.
+  _hcRunning() {
+    return /^(heating|eco)$/i.test(String(this._t("hc_state")).trim());
+  }
+
   // The heating circuit's switching point. Without a return sensor on the
-  // circuit there is nothing to compare, so the block is left out.
+  // circuit there is nothing to compare, so the block is left out. Whether the
+  // Lambda switches on this circuit's return at all depends on the plant (not
+  // with a mixer on a buffer), so the block says it is an estimate.
   _spHc() {
     const ist = this._n("hc_rl");
     if (Number.isNaN(ist)) return "";
@@ -1597,7 +1620,7 @@ class LambdaCockpitCard extends HTMLElement {
     const hAus = rlSoll + this._n("p_hk_aus");
     const grenze = this._n("p_hk_grenze");
     const atC = this._n("atcalc");
-    return this._spBlock(`♨️ ${L("floor")}`, ist, L("ret"), hEin, hAus, false, `${L("rl_set")} ${lccFmt(rlSoll, 1)}° · ${L("heat_limit")} ${lccFmt(grenze, 1)}° ${atC < grenze ? "✓" : "✗"}`, "sp_hk",
+    return this._spBlock(`♨️ ${L("floor")} <small class="tag cp">${L("tag_estimate")}</small>`, ist, L("ret"), hEin, hAus, this._hcRunning(), `${L("rl_set")} ${lccFmt(rlSoll, 1)}° · ${L("heat_limit")} ${lccFmt(grenze, 1)}° ${atC < grenze ? "✓" : "✗"}`, "sp_hk",
       L("sp_info_hc", lccFmt(hcSoll, 1), lccFmt(this._n("p_hk_spr"), 1), lccFmt(this._n("p_hk_ein"), 1), lccFmt(this._n("p_hk_aus"), 1)));
   }
 

@@ -9,6 +9,17 @@
 
 > **📚 Documentation**: A German documentation is currently being built at [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps)
 
+### [3.7.6] - unreleased
+
+**Home Assistant 2026.12:**
+- No more deprecation warnings in the log ("Detected that custom integration 'lambda_heat_pumps' calls `DeviceInfo.keys()`", "sets `DeviceInfo['via_device_id']`", "The deprecated alias UNDEFINED was used"). Home Assistant 2027.12 removes what they warn about; the integration no longer uses it and still runs from Home Assistant 2026.9.
+
+**Lambda Cockpit, switching points:**
+- The labels under each bar (start, current value, stop) are in the order of their values, so they match the markers. A return temperature below the start now stands on the left instead of in the middle.
+- Heating circuit: the block shows "running" while the circuit is in heating or eco mode; before, it always said "start condition met".
+- Heating circuit: the block is marked "estimate". Whether the Lambda switches on the circuit's return depends on the plant, e.g. not with a mixer on a buffer.
+- Copy of "heating circuit maximum flow temperature": values up to 70 °C (before 60 °C), as some displays show 68 °C. Only a copy for the cockpit, nothing is written to the controller.
+
 ### [3.7.5] - 2026-11-29
 
 **Lambda Cockpit:**
@@ -83,6 +94,17 @@
 <!-- lang:de -->
 
 > **📚 Dokumentation**: Eine deutsche Dokumentation wird derzeit unter [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps) aufgebaut
+
+### [3.7.6] - unveröffentlicht
+
+**Home Assistant 2026.12:**
+- Keine Abkündigungs-Warnungen mehr im Log („Detected that custom integration 'lambda_heat_pumps' calls `DeviceInfo.keys()`“, „sets `DeviceInfo['via_device_id']`“, „The deprecated alias UNDEFINED was used“). Home Assistant 2027.12 entfernt, wovor sie warnen; die Integration nutzt es nicht mehr und läuft weiter ab Home Assistant 2026.9.
+
+**Lambda Cockpit, Schaltpunkte:**
+- Die Beschriftung unter jedem Balken (Start, aktueller Wert, Stopp) steht in der Reihenfolge der Werte und passt damit zu den Marken. Ein Rücklauf unter dem Start steht jetzt links statt in der Mitte.
+- Heizkreis: Der Block zeigt „läuft“, solange der Heizkreis im Heiz- oder Eco-Betrieb ist; vorher stand dort immer „Start-Bedingung erfüllt“.
+- Heizkreis: Der Block ist als „geschätzt“ gekennzeichnet. Ob die Lambda nach dem Rücklauf des Heizkreises schaltet, hängt von der Anlage ab, z. B. nicht bei einem Mischer am Puffer.
+- Kopie „Heizkreis maximale Vorlauftemperatur“: Werte bis 70 °C (vorher 60 °C), weil manche Displays 68 °C zeigen. Nur eine Kopie für das Cockpit, an die Lambda wird nichts geschrieben.
 
 ### [3.7.5] - 2026-11-29
 

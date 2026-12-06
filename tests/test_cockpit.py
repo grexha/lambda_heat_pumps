@@ -703,3 +703,13 @@ def test_a_changed_card_gets_a_new_address(tmp_path) -> None:
     assert after[FRONTEND_CARDS[0]] != before[FRONTEND_CARDS[0]]
     assert after[FRONTEND_CARDS[1]] == before[FRONTEND_CARDS[1]]
     assert all(len(digest) == 10 for digest in after.values())
+
+
+def test_the_circuit_maximum_copy_takes_display_values_above_60() -> None:
+    """Displays show a circuit maximum of 68 °C; the copy has to take it."""
+    from custom_components.lambda_heat_pumps.number import COCKPIT_SETTINGS
+
+    (maximum,) = (
+        d for d in COCKPIT_SETTINGS if d.key == "hc_maximum_flow_temperature"
+    )
+    assert maximum.native_min_value <= 68.0 <= maximum.native_max_value
