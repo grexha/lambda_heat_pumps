@@ -111,7 +111,9 @@ nav = [
   ] },
   { "FAQ" = [
     { "FAQ" = "FAQ/FAQ.md" },
+    { "Bekannte Fehler" = "FAQ/bekannte-fehler.md" },
     { "COP-Sensoren" = "FAQ/cop-sensoren.md" },
+    { "COP gesamt zu niedrig" = "FAQ/cop-gesamt-zu-niedrig.md" },
     { "Falsche / keine Sensorwerte" = "FAQ/falsche-keine-sensorwerte.md" },
     { "Known Issue: async_get_device-Deprecation" = "FAQ/known-issue-async-get-device-deprecation.md" },
   ] },

@@ -4,7 +4,7 @@ title: "Lambda Energy Dashboard"
 
 # Lambda Energy Dashboard (Vorlage)
 
-*Zuletzt geändert am 30.10.2026*
+*Zuletzt geändert am 06.12.2026*
 
 !!! info "Voraussetzungen"
     Das Dashboard nutzt die Energie-, Taktungs- und COP-Sensoren der Integration. Tages-, Monats- und Jahreszähler sind standardmäßig deaktiviert. Am einfachsten schalten Sie sie alle zusammen über die Option **Perioden-Energiesensoren aktivieren** frei (**Einstellungen → Geräte & Dienste → Lambda Heat Pumps → Konfigurieren**, siehe [Optionen der Integration](../Anwender/optionen-config-flow.md#perioden-energiesensoren-aktivieren)). Alternativ können Sie die verwendeten Zähler auch einzeln beim Gerät unter „Entitäten“ aktivieren.
@@ -252,4 +252,5 @@ views:
 - **panel: true** sorgt dafür, dass die View die volle Seitenbreite nutzt.
 - Die Entity-IDs basieren auf der Lambda Heat Pumps Integration; bei mehreren Wärmepumpen z. B. `hp2` verwenden und den Präfix anpassen.
 - Optional für Heizen (stündlich): `sensor.ENTITY_PREFIX_heating_energy_hourly`, `sensor.ENTITY_PREFIX_heating_thermal_energy_hourly`, `sensor.ENTITY_PREFIX_heating_cop_hourly`.
+- Liegt der COP in der Spalte **Total** (oder **Jährlich**) deutlich unter den Tages- und Monatswerten, haben Strom- und Wärmezähler vermutlich zu verschiedenen Zeitpunkten angefangen zu zählen. Ursache und Korrektur: [COP gesamt zu niedrig](../FAQ/cop-gesamt-zu-niedrig.md).
 

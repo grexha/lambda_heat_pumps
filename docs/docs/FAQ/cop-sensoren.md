@@ -4,7 +4,7 @@ title: "FAQ – COP-Sensoren"
 
 # COP-Sensoren: Periodische Werte und Anzeige
 
-*Zuletzt geändert am 06.09.2026*
+*Zuletzt geändert am 06.12.2026*
 
 ## Periodische COP-Werte bauen sich erst auf
 
@@ -25,5 +25,7 @@ So bleiben die COP-Entitäten für das Kühlen so lange `unknown`, bis die Wärm
 ## Kein Baseline-Mechanismus mehr nötig (seit 3.5)
 
 Bis Version 3.4 nutzte der Total-COP eine **Baseline** (Stichtag), weil die thermischen Energiezähler erst nachträglich zur Integration hinzukamen, während die elektrischen schon länger liefen. Seit dem 3.5-Rewrite werden pro Wärmepumpe **beide** Zähler eines Modus gleichzeitig angelegt und zählen ab demselben Zeitpunkt; eine Baseline-Korrektur ist dafür nicht mehr nötig, der Total-COP ist eine direkte Division der beiden Zähler.
+
+Das gilt für Neuinstallationen. Bei Anlagen, die vor Version 2.3 installiert und später aktualisiert wurden, laufen die Stromzähler weiterhin länger als die Wärmezähler, und der Total-COP ist zu niedrig. Korrektur: [COP gesamt zu niedrig](cop-gesamt-zu-niedrig.md).
 
 Vollständige Beschreibung der COP-Sensoren: [Anwender – COP-Sensoren (Leistungszahl)](../Anwender/cop-sensoren.md).
