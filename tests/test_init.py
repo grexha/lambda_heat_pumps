@@ -474,9 +474,54 @@ async def test_modules_are_their_own_devices(
     # enough to catch a regression back to the deprecated kwarg, since some HA
     # versions silently translate it — so also assert the coordinator itself
     # never hands it out.
-    device_info = entry.runtime_data.device_info("hp", 1)
-    assert "via_device" not in device_info
-    assert device_info["via_device_id"] == main.id
+    fields = entry.runtime_data.device_fields("hp", 1)
+    assert "via_device" not in fields
+    assert fields["via_device_id"] == main.id
+    assert entry.runtime_data.device_info("hp", 1).via_device_id == main.id
+
+
+async def test_device_info_is_never_read_or_written_like_a_dict(
+    hass: HomeAssistant, controller: Controller, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Home Assistant 2026.12 deprecates DeviceInfo's dict interface.
+
+    It warns on `info[key] = ...`, `info[key]`, `**info` and friends, and drops
+    them in 2027.12. The test image runs 2026.11, which accepts them silently,
+    so they are made to fail here the way they will then.
+    """
+    mapping = type(dr.DeviceInfo()).__mro__[1]  # _DeviceInfoMapping
+
+    def refuse(*_args, **_kwargs):
+        raise AssertionError("DeviceInfo used like a dict")
+
+    for name in ("keys", "items", "get", "__getitem__", "__setitem__"):
+        monkeypatch.setattr(mapping, name, refuse)
+
+    entry = await setup_entry(hass, controller)
+
+    assert entry.state is ConfigEntryState.LOADED
+    heat_pump = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id, "hp", 1), entry.entry_id
+    )
+    assert heat_pump is not None
+    assert heat_pump.via_device_id is not None
+
+
+def test_no_module_uses_the_deprecated_undefined_aliases() -> None:
+    """2026.12 deprecates UNDEFINED and UndefinedType (removed in 2027.12).
+
+    The replacement, `Undefined`, only exists from 2026.12 on, so the
+    integration - which still supports 2026.9 - does without either.
+    """
+    import importlib
+    import pkgutil
+
+    import custom_components.lambda_heat_pumps as package
+
+    for module_info in pkgutil.walk_packages(package.__path__, package.__name__ + "."):
+        module = importlib.import_module(module_info.name)
+        used = {"UNDEFINED", "UndefinedType"} & set(vars(module))
+        assert not used, f"{module_info.name} imports {used}"
 
 
 async def test_unload_closes_the_connection(

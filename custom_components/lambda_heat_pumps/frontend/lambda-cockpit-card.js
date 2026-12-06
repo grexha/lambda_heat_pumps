@@ -10,7 +10,19 @@
 // the card YAML; a slot without an entity hides what depends on it.
 // =====================================================================
 
-const LCC_VERSION = "3.7.5";
+const LCC_VERSION = "3.7.6";
+
+// The heat pump values the cockpit shows. A second heat pump has a twin slot
+// for each, with "2" appended (vl2, power2, …).
+const LCC_HP2_KEYS = [
+  "op", "err", "errnum", "heizstab", "rating", "vl", "rl", "heat", "power", "cop", "strom_hz", "strom_ww",
+  "strom_abt", "strom_kuehl", "strom_sb", "waerme_hz", "waerme_ww", "waerme_abt", "waerme_kuehl",
+  "starts_hz", "starts_ww", "starts_vd", "umschalt", "abtau_tag", "lz_hz", "lz_ww", "lz_abt", "lz_hs",
+  "e_in", "e_out", "hz_in", "hz_out", "ww_in", "ww_out", "cnt_abtau",
+];
+// Which heat pump each tile with a switch shows ("" or "2"), kept per browser.
+const LCC_HP_SEL_KEY = "lambda-cockpit-hp-tiles";
+const lccHp2 = (key) => key + "2";
 
 // The slots the card reads. Filled from the card config.
 const LCC_SLOTS = [
@@ -23,7 +35,7 @@ const LCC_SLOTS = [
   "starts_hz", "starts_ww", "starts_vd", "umschalt", "abtau_tag", "lz_hz", "lz_ww", "lz_abt", "lz_hs", "e_in",
   "e_out", "hz_in", "hz_out", "ww_in", "ww_out", "cnt_abtau", "p_ww_ein", "p_ww_aus", "p_ww_max",
   "p_buf_ein25", "p_buf_ein50", "p_buf_aus", "p_buf_off", "p_hk_ein", "p_hk_aus", "p_hk_spr",
-  "p_hk_grenze", "p_hk_max", "pv_source",
+  "p_hk_grenze", "p_hk_max", "pv_source", ...LCC_HP2_KEYS.map(lccHp2),
   // Not from the integration; only shown when set in the card YAML.
   "pv_power", "bat_soc", "bat_charge", "bat_discharge", "src_pv", "src_bat", "src_grid", "netz_tag",
   "eigen_tag", "sun",
@@ -36,7 +48,7 @@ const LCC_TEXT = {
   de: {
     pv_power: "PV-Strom", charging: "lädt", delivering: "liefert",
     wfp_at: "AT Wärmefahrplan", at_calc: "AT berechnet", at_actual: "AT ist",
-    set_ww: "Soll WW", set_flow: "Soll-VL", flow: "VL", ret: "RL", compressor: "Verdichter",
+    set_ww: "Soll WW", set_flow: "Soll-VL", flow: "VL", ret: "RL", compressor: "Verdichter", hp: "WP",
     output: "Abgabe", cop: "AZ", input: "Aufnahme", power_today: "Strom heute", cop_day: "AZ Tag",
     pv_surplus: "PV-Überschuss", none: "kein", defrosts: "Abtauungen", runtime_today: "Laufzeit heute", compressor_starts: "Kompressorstarts heute",
     heating_rod: "Heizstab", hot_water: "Brauchwasser", buffer: "Puffer", floor: "Heizkreis",
@@ -76,7 +88,7 @@ const LCC_TEXT = {
     sp_copy_check: "Die Hysterese- und Grenzwerte sind Kopien der Lambda-Einstellungen und starten mit Standardwerten. Bitte mit dem Display abgleichen (Gerät → Konfiguration), sonst stimmen die Schaltpunkte nicht.",
     hide: "ausblenden", help: "Hilfe zu diesem Teil (öffnet einen neuen Tab)",
     limits: "GRENZWERTE", info: "Info", buf_max: "Puffer max.", hc_max: "Heizkreis max. VL",
-    ww_max: "WW max. Soll", heat_limit_at: "Heizgrenze AT", tag_lambda: "Lambda", tag_copy: "Kopie",
+    ww_max: "WW max. Soll", heat_limit_at: "Heizgrenze AT", tag_lambda: "Lambda", tag_copy: "Kopie", tag_estimate: "geschätzt",
     limits_info: "<b>Lambda</b> = wird direkt in die Lambda geschrieben.<br><b>Kopie</b> = für diese Werte gibt es kein Modbus-Register. Sie sind eine Kopie der Lambda-Einstellung und werden für die Berechnungen im Cockpit genutzt (z. B. Heizgrenze ✓/✗ bei den Schaltpunkten). Eine Änderung hier verstellt die Lambda nicht – bitte in der Lambda selbst mitändern.",
     limits_hint: "Lambda = schreibt in die WP · Kopie = nur Anzeige/Berechnung",
     popup_title: "Funktionen & Zähler", counters: "ZÄHLER", defrosts_today: "Abtauungen heute",
@@ -95,7 +107,7 @@ const LCC_TEXT = {
   en: {
     pv_power: "PV power", charging: "charging", delivering: "delivering",
     wfp_at: "OT schedule", at_calc: "OT calculated", at_actual: "OT actual",
-    set_ww: "DHW set", set_flow: "Flow set", flow: "Flow", ret: "Return", compressor: "Compressor",
+    set_ww: "DHW set", set_flow: "Flow set", flow: "Flow", ret: "Return", compressor: "Compressor", hp: "HP",
     output: "Output", cop: "COP", input: "Input", power_today: "Power today", cop_day: "COP today",
     pv_surplus: "PV surplus", none: "none", defrosts: "Defrosts", runtime_today: "Runtime today", compressor_starts: "Compressor starts today",
     heating_rod: "Heating rod", hot_water: "Hot water", buffer: "Buffer", floor: "Heating circuit",
@@ -135,7 +147,7 @@ const LCC_TEXT = {
     sp_copy_check: "The hysteresis and limit values are copies of the Lambda's settings and start with default values. Check them against the display (device → configuration), otherwise the switching points are off.",
     hide: "hide", help: "Help for this part (opens a new tab, German)",
     limits: "LIMITS", info: "Info", buf_max: "Buffer max.", hc_max: "Circuit max. flow",
-    ww_max: "DHW max. set", heat_limit_at: "Heating limit OT", tag_lambda: "Lambda", tag_copy: "copy",
+    ww_max: "DHW max. set", heat_limit_at: "Heating limit OT", tag_lambda: "Lambda", tag_copy: "copy", tag_estimate: "estimate",
     limits_info: "<b>Lambda</b> = written to the Lambda directly.<br><b>Copy</b> = these values have no Modbus register. They copy the Lambda's setting and are used for the cockpit's calculations (e.g. heating limit ✓/✗ in the switching points). Changing them here does not change the Lambda – change it there as well.",
     limits_hint: "Lambda = writes to the HP · copy = display/calculation only",
     popup_title: "Functions & counters", counters: "COUNTERS", defrosts_today: "Defrosts today",
@@ -159,7 +171,9 @@ function L(key, ...args) {
 }
 // The help page: one section per part of the card.
 const LCC_HELP_URL = "https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/";
-const LCC_CONFIG_URL = "https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-einstellungen/";
+// Photo of the unit, served by the integration next to this card
+const LCC_UNIT_IMG = "/lambda_heat_pumps/frontend/lambda-unit.webp";
+const LCC_CONFIG_URL ="https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-einstellungen/";
 
 // Units the card calculates in. A user may switch a sensor's display unit (e.g.
 // W to kW); its state then comes in that unit and is converted back here.
@@ -176,7 +190,7 @@ const LCC_KWH_PER = { wh: 1e-3, kwh: 1, mwh: 1e3, gwh: 1e6 };
 
 // Slots added after 3.7.0. A dashboard written before does not list them, so
 // the card looks them up itself.
-const LCC_LATE_KEYS = ["starts_vd", "buf_soll"];
+const LCC_LATE_KEYS = ["starts_vd", "buf_soll", ...LCC_HP2_KEYS.map(lccHp2)];
 
 // The slots that belong to one heating circuit; a further circuit brings its own.
 const LCC_HC_KEYS = [
@@ -319,6 +333,9 @@ class LambdaCockpitCard extends HTMLElement {
     config = config || {};
     this._extra = null;
     this._late = false;
+    // A new config lacks what was looked up for the old one (heat pump 2's
+    // slots on an older dashboard): look again on the next hass.
+    this._entCount = undefined;
     this._config = {
       details_path: "",
       wp_soll_offset: 1, // flow set of HP/buffer = circuit flow set + 1 K, if the setting is missing
@@ -433,7 +450,7 @@ class LambdaCockpitCard extends HTMLElement {
     const s = (k) => find("sensor", k);
     const n = (k) => find("number", k);
     const hc = `_hc${circuit}_`;
-    return {
+    const map = {
       op: s("_hp1_operating_state"), err: s("_hp1_error_state"), errnum: s("_hp1_error_number"),
       heizstab: s("_hp1_relais_state_2nd_heating_stage"), vl: s("_hp1_flow_line_temperature"),
       rl: s("_hp1_return_line_temperature"), rating: s("_hp1_compressor_unit_rating"),
@@ -469,6 +486,52 @@ class LambdaCockpitCard extends HTMLElement {
       ww_in: s("_hp1_hot_water_energy_total"), ww_out: s("_hp1_hot_water_thermal_energy_total"),
       cnt_abtau: s("_hp1_defrost_cycling_total"),
     };
+    // Heat pump 2: the twin of heat pump 1's entity (…_hp1_… → …_hp2_…, in
+    // whatever language the id is), else any of ours ending the same way (a
+    // different prefix); its state and compressor also by register.
+    const ids = new Set(mine.map((e) => e.entity_id));
+    for (const k of LCC_HP2_KEYS) {
+      const one = this._config.entities[k] || map[k];
+      const at = one ? one.lastIndexOf("_hp1_") : -1;
+      if (at < 0) continue;
+      const tail = "_hp2_" + one.slice(at + 5);
+      const twin = one.slice(0, at) + tail;
+      const domain = one.split(".")[0] + ".";
+      const hit = ids.has(twin)
+        ? twin
+        : [...ids].find((id) => id.startsWith(domain) && id.endsWith(tail) && this._sameController(id));
+      if (hit) map[lccHp2(k)] = hit;
+    }
+    map.op2 = map.op2 || this._byRegister(mine, 1103);
+    map.rating2 = map.rating2 || this._byRegister(mine, 1110);
+    return map;
+  }
+
+  // A sensor found by the register it reads, for entity ids the suffix does
+  // not find (named in another language, renamed). With several controllers,
+  // the one heat pump 1 belongs to.
+  _byRegister(mine, register) {
+    const hits = mine.filter((e) => {
+      const st = this._hass.states[e.entity_id];
+      // The attribute comes as text ("1103").
+      return e.entity_id.startsWith("sensor.") && st && Number(st.attributes.modbus_register) === register;
+    });
+    if (hits.length < 2) return hits[0] && hits[0].entity_id;
+    const hit = hits.find((e) => this._controllerOf(e.entity_id) && this._sameController(e.entity_id));
+    return hit && hit.entity_id;
+  }
+
+  // The controller an entity's device hangs off (modules are devices of their own).
+  _controllerOf(id) {
+    const e = (this._hass.entities || {})[id];
+    const d = e && (this._hass.devices || {})[e.device_id];
+    return d && d.via_device_id;
+  }
+
+  // Whether an entity belongs to heat pump 1's controller; true when that is unknown.
+  _sameController(id) {
+    const own = this._controllerOf(this._config.entities.op);
+    return !own || this._controllerOf(id) === own;
   }
 
   // Further heating circuits the cockpit shows a tile for (`heating_circuits`
@@ -585,7 +648,9 @@ class LambdaCockpitCard extends HTMLElement {
 
   // Factor from the sensor's unit to the one the card calculates in; 1 when the
   // unit is the expected one, missing or unknown.
-  _unitFactor(key, s) {
+  _unitFactor(slot, s) {
+    // Heat pump 2's slots convert like heat pump 1's.
+    const key = slot.endsWith("2") && LCC_HP2_KEYS.includes(slot.slice(0, -1)) ? slot.slice(0, -1) : slot;
     const u = String((s.attributes && s.attributes.unit_of_measurement) || "").trim().toLowerCase();
     if (LCC_POWER_W.includes(key)) return LCC_W_PER[u] || 1;
     if (LCC_POWER_KW.includes(key)) return LCC_W_PER[u] ? LCC_W_PER[u] / 1e3 : 1;
@@ -613,8 +678,8 @@ class LambdaCockpitCard extends HTMLElement {
     return !!(this._config.features && this._config.features[name]);
   }
 
-  _op() {
-    const raw = this._t("op");
+  _op(slot = "op") {
+    const raw = this._t(slot);
     const k = String(raw).trim().toLowerCase();
     const [color, mode] = LCC_OP[k] || ["#94a3b8", "idle"];
     return { raw, text: lccState(raw), color, mode };
@@ -684,6 +749,14 @@ class LambdaCockpitCard extends HTMLElement {
         localStorage.setItem(LCC_COPY_HINT_KEY, "1");
       } catch (err) {
         // Without storage the hint just stays.
+      }
+      this._render();
+    } else if (act === "hp") {
+      this._hpSel()[el.dataset.tile] = el.dataset.hp;
+      try {
+        localStorage.setItem(LCC_HP_SEL_KEY, JSON.stringify(this._hpSel()));
+      } catch (err) {
+        // Without storage the choice lasts until the page reloads.
       }
       this._render();
     } else if (act === "noop") {
@@ -828,56 +901,50 @@ class LambdaCockpitCard extends HTMLElement {
   }
 
   // ---------- Building blocks ----------
+  // The heat pump as a picture; with a second heat pump, that one stands
+  // slightly offset behind the first, in its own colour.
   _heroUnit(op, rating) {
-    const running = rating > 0 || this._n("power") > 30;
-    const speed = running ? lccClamp(2.6 - rating / 50, 0.35, 2.6) : 0;
-    const col = op.color;
-    const slats = [];
-    for (let y = 12; y <= 118; y += 6.2) slats.push(`<line x1="8" x2="130" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/>`);
-    const branches = [
-      "M24 120 C 34 92, 22 60, 34 6",
-      "M32 72 C 44 56, 58 40, 54 6",
-      "M66 120 C 60 88, 80 58, 88 6",
-      "M82 62 C 100 50, 112 34, 118 6",
-      "M40 120 C 66 102, 98 96, 130 78",
-      "M14 54 C 22 42, 26 30, 20 6",
-      "M98 96 C 108 76, 120 66, 130 42",
-    ];
+    const front = this._unit(op, rating > 0 || this._n("power") > 30, rating, "1");
+    if (!this._has("op2")) return `<svg class="unit" viewBox="0 0 138 200" aria-hidden="true">${front}</svg>`;
+    const rating2 = this._n("rating2");
+    const back = this._unit(this._op("op2"), rating2 > 0, rating2, "2", "brightness(.7)");
     return `
     <svg class="unit" viewBox="0 0 138 200" aria-hidden="true">
+      <svg x="39" y="0" width="99" height="144" viewBox="0 0 138 200" overflow="visible">${back}</svg>
+      <svg x="0" y="36" width="113" height="164" viewBox="0 0 138 200" overflow="visible">${front}</svg>
+    </svg>`;
+  }
+
+  // One unit in a 138 × 200 box. The photo fills it minus a margin for the
+  // glow; the fan sits behind the grille, whose place in the photo is given
+  // in box units. `id` keeps the gradient and clip apart when there are two.
+  _unit(op, running, rating, id, dim = "") {
+    const speed = running ? lccClamp(2.6 - rating / 50, 0.35, 2.6) : 0;
+    const col = op.color;
+    const [fx, fy, fs] = [70, 59, 0.8];
+    const blade = (a) =>
+      `<path transform="rotate(${a} ${fx} ${fy})" d="M${fx} ${fy} c ${3 * fs} ${-20 * fs}, ${19 * fs} ${-34 * fs}, ${34 * fs} ${-29 * fs} c ${-6 * fs} ${16 * fs}, ${-21 * fs} ${26 * fs}, ${-34 * fs} ${29 * fs} Z"/>`;
+    return `
       <defs>
-        <radialGradient id="uglow" cx="50%" cy="40%" r="60%">
-          <stop offset="0%" stop-color="${col}" stop-opacity=".45"/>
+        <radialGradient id="uglow${id}" cx="50%" cy="42%" r="55%">
+          <stop offset="0%" stop-color="${col}" stop-opacity=".75"/>
+          <stop offset="60%" stop-color="${col}" stop-opacity=".25"/>
           <stop offset="100%" stop-color="${col}" stop-opacity="0"/>
         </radialGradient>
-        <linearGradient id="usteel" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="#4b525b"/><stop offset=".3" stop-color="#8c949e"/><stop offset=".62" stop-color="#5f6770"/><stop offset=".9" stop-color="#c3cad2"/><stop offset="1" stop-color="#e5e7eb"/>
-        </linearGradient>
-        <linearGradient id="ubranch" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stop-color="#8b95a1"/><stop offset=".5" stop-color="#f1f5f9"/><stop offset="1" stop-color="#9ca3af"/>
-        </linearGradient>
-        <clipPath id="ugrill"><rect x="8" y="6" width="122" height="114"/></clipPath>
+        <clipPath id="ugrill${id}"><rect x="27" y="7" width="86" height="104"/></clipPath>
       </defs>
-      <ellipse cx="69" cy="90" rx="70" ry="98" fill="url(#uglow)" class="${running ? "pulse" : ""}"/>
-      <path d="M12 2 H126 L134 9 V192 L127 198 H11 L4 192 V9 Z" fill="#05080d" stroke="#9aa3ad" stroke-width="1.3"/>
-      <g clip-path="url(#ugrill)">
-        <rect x="8" y="6" width="122" height="114" fill="#04070b"/>
-        <circle cx="68" cy="62" r="48" fill="none" stroke="#1e3a5f" stroke-width="2" opacity=".7"/>
-        <g class="fan" style="transform-origin:68px 62px;${running ? `animation-duration:${speed}s` : "animation:none"}">
-          ${[0, 72, 144, 216, 288]
-            .map((a) => `<path transform="rotate(${a} 68 62)" d="M68 62 C 71 42, 87 28, 102 33 C 96 49, 81 59, 68 62 Z" fill="#1f2937" stroke="#3b4a5e" stroke-width=".8"/>`)
-            .join("")}
-          <circle cx="68" cy="62" r="6" fill="#111827" stroke="#475569"/>
+      <ellipse cx="69" cy="96" rx="69" ry="104" fill="url(#uglow${id})" class="${running ? "pulse" : ""}"/>
+      <image href="${LCC_UNIT_IMG}?v=${LCC_VERSION}" x="16.2" y="4" width="105.6" height="192"
+        style="filter:${dim} drop-shadow(0 0 2px ${col}) drop-shadow(0 0 7px ${col})"/>
+      <g clip-path="url(#ugrill${id})">
+        <rect x="27" y="7" width="86" height="104" fill="${col}" opacity="${running ? 0.22 : 0.08}" style="mix-blend-mode:screen"/>
+        <g class="fan" fill="#05080d" opacity=".35" style="mix-blend-mode:multiply;transform-origin:${fx}px ${fy}px;${running ? `animation-duration:${speed}s` : "animation:none"}">
+          ${[0, 72, 144, 216, 288].map(blade).join("")}
+          <circle cx="${fx}" cy="${fy}" r="5"/>
         </g>
-        <g stroke="#b4bcc5" stroke-width="2.3" opacity=".92">${slats.join("")}</g>
-        <g stroke="url(#ubranch)" stroke-width="3.4" fill="none" stroke-linecap="round">${branches.map((d) => `<path d="${d}"/>`).join("")}</g>
       </g>
-      <path d="M8 120 H130 V191 L125 195 H13 L8 191 Z" fill="url(#usteel)"/>
-      <line x1="8" x2="130" y1="120" y2="120" stroke="#e2e8f0" stroke-width="1"/>
-      <line x1="118" x2="118" y1="121" y2="194" stroke="#d1d5db" stroke-width=".8" opacity=".6"/>
-      <circle cx="122" cy="130" r="2.4" fill="${col}" class="pulse"/>
-      ${op.mode === "defrost" ? `<text x="68" y="70" text-anchor="middle" font-size="24" class="spin-slow">❄️</text>` : ""}
-    </svg>`;
+      <circle cx="108" cy="121" r="2.2" fill="${col}" class="pulse"/>
+      ${op.mode === "defrost" ? `<text x="${fx}" y="${fy + 8}" text-anchor="middle" font-size="24" class="spin-slow">❄️</text>` : ""}`;
   }
 
   _ring(pct, color, label, value, sub = "", ent = "") {
@@ -1018,7 +1085,7 @@ class LambdaCockpitCard extends HTMLElement {
     const room = roomOn ? this._n("room") : NaN;
     const roomSet = this._n("room_set");
     const hcState = this._t("hc_state");
-    const hcRun = /^(heating|eco)$/i.test(String(hcState).trim());
+    const hcRun = this._hcRunning();
     const circuit = parseInt(this._config.circuit, 10) || 1;
     let emitter;
     if (this._heatingType() === "radiator") {
@@ -1175,6 +1242,13 @@ class LambdaCockpitCard extends HTMLElement {
       </div>`;
     };
     const nOn = ["pv_surplus", "room_thermostat"].filter((k) => this._f(k)).length;
+    // A heat pump counter; with a second heat pump both, side by side.
+    const counter = (key, label) => {
+      const v = (k) => `<b data-ent="${lccEsc(this._id(k))}">${lccFmt(this._n(k), 0)}</b>`;
+      return this._has("op2")
+        ? `<div class="dual2">${v(key)}<b class="sep">·</b>${v(lccHp2(key))}<span>${label} 1 · 2</span></div>`
+        : `<div data-ent="${lccEsc(this._id(key))}">${v(key)}<span>${label}</span></div>`;
+    };
     return `
     <div class="modal" data-act="close-popup">
       <div class="mbox" data-act="noop">
@@ -1182,8 +1256,8 @@ class LambdaCockpitCard extends HTMLElement {
         <div class="panel">
           <div class="ph">🧮 ${L("counters")}</div>
           <div class="counters c3">
-            <div data-ent="${lccEsc(this._id("abtau_tag"))}"><b>${lccFmt(this._n("abtau_tag"), 0)}</b><span>${L("defrosts_today")}</span></div>
-            <div data-ent="${lccEsc(this._id("cnt_abtau"))}"><b>${lccFmt(this._n("cnt_abtau"), 0)}</b><span>${L("defrosts_total")}</span></div>
+            ${counter("abtau_tag", L("defrosts_today"))}
+            ${counter("cnt_abtau", L("defrosts_total"))}
             <div data-ent="${lccEsc(this._id("op"))}"><b>${lccEsc(runTxt)}</b><span>${runLbl}</span></div>
           </div>
         </div>
@@ -1203,26 +1277,68 @@ class LambdaCockpitCard extends HTMLElement {
     const vals = keys.map((k) => this._n(k)).filter((v) => !Number.isNaN(v));
     return vals.length ? vals.reduce((a, b) => a + b, 0) : NaN;
   }
-  _powerToday() {
-    return this._sum(["strom_hz", "strom_ww", "strom_abt", "strom_kuehl", "strom_sb"]);
+  // `sfx` "2" for heat pump 2.
+  _powerToday(sfx = "") {
+    return this._sum(["strom_hz", "strom_ww", "strom_abt", "strom_kuehl", "strom_sb"].map((k) => k + sfx));
   }
-  _heatToday() {
-    return this._sum(["waerme_hz", "waerme_ww", "waerme_abt", "waerme_kuehl"]);
+  _heatToday(sfx = "") {
+    return this._sum(["waerme_hz", "waerme_ww", "waerme_abt", "waerme_kuehl"].map((k) => k + sfx));
+  }
+
+  // A tile with a heat pump value. `value(sfx, dual)` and `extra(sfx)` build it
+  // for one heat pump ("" or "2"); `dual` asks for a short form. With a second heat pump the tile shows both
+  // side by side ("VL 1 · 2"), so the tile grid keeps its shape.
+  _hpCell(key, label, value, extra = () => "", cls = "") {
+    const ent = (k) => `data-ent="${lccEsc(this._id(k))}"`;
+    if (!this._has("op2")) {
+      return `<div class="bd ${cls}" ${ent(key)}><span>${label}</span><b>${value("")}</b>${extra("")}</div>`;
+    }
+    const part = (sfx) => `<i class="hpv" ${ent(key + sfx)}>${value(sfx, true)}</i>`;
+    return `<div class="bd dual ${cls}" ${ent(key)}><span>${label} 1 · 2</span><b>${part("")} ${part("2")}</b>${extra("")}${extra("2")}</div>`;
+  }
+
+  // The heat pump's tiles in the top part, after the setpoint. `pvClass` and
+  // `pvValue` fill the PV surplus tile, which belongs to the controller.
+  _hpTiles(pvClass, pvValue) {
+    const n = (k, sfx) => this._n(k + sfx);
+    const kw = (v) => `${lccFmt(Number.isNaN(v) ? NaN : v, 2)}<small>kW</small>`;
+    const good = (v) => `<em class="${v >= 4 ? "good" : ""}">${lccFmt(Number.isNaN(v) ? NaN : Math.max(0, v), 2)}</em>`;
+    const dayAz = (sfx) => {
+      const s = this._powerToday(sfx);
+      return s > 0.05 ? this._heatToday(sfx) / s : NaN;
+    };
+    const bar = (sfx) => `<div class="mini"><i style="width:${lccClamp(n("rating", sfx) || 0, 0, 100)}%"></i></div>`;
+    return [
+      this._hpCell("vl", L("flow"), (s) => `<em class="vlred">${lccFmt(n("vl", s), 1)}</em><small>°C</small>`),
+      this._hpCell("rl", L("ret"), (s) => `<em style="color:${lccTempColor(n("rl", s), 15, 55)}">${lccFmt(n("rl", s), 1)}</em><small>°C</small>`),
+      this._hpCell("rating", L("compressor"), (s) => `${lccFmt(n("rating", s), 0)}<small>%</small>`, bar),
+      this._hpCell("heat", L("output"), (s) => kw(n("heat", s))),
+      this._hpCell("cop", L("cop"), (s) => good(n("cop", s))),
+      this._hpCell("power", L("input"), (s) => kw(n("power", s) / 1000)),
+      this._hpCell("strom_hz", L("power_today"), (s) => `${lccFmt(this._powerToday(s), 2)}<small>kWh</small>`),
+      this._hpCell("waerme_hz", L("cop_day"), (s) => good(dayAz(s))),
+      this._f("pv_surplus")
+        ? `<div class="bd pvtile ${pvClass}" data-ent="${lccEsc(this._id("pv_surplus"))}"><span>${L("pv_surplus")}</span><b>${pvValue}</b></div>`
+        : this._hpCell("lz_hz", L("runtime_today"), (s, dual) => {
+            const h = this._sum(["lz_hz", "lz_ww", "lz_abt"].map((k) => k + s));
+            if (!dual || !(h >= 0)) return lccHours(h);
+            const m = Math.round(h * 60);
+            return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+          }),
+      this._hpCell("abtau_tag", L("defrosts"), (s) => `${lccFmt(n("abtau_tag", s), 0)} <small>❄️</small>`),
+      this._hpCell("umschalt", L("switches"), (s) => `${lccFmt(n("umschalt", s), 0)} <small>🔁</small>`),
+      this._has("starts_vd")
+        ? this._hpCell("starts_vd", L("compressor_starts"), (s) => `${lccFmt(n("starts_vd", s), 0)} <small>▶️</small>`, () => "", "row5")
+        : "",
+    ].join("");
   }
 
   _renderTop() {
     const op = this._op();
+    const op2 = this._has("op2") ? this._op("op2") : null;
     const rating = this._n("rating");
     const opState = this._st("op");
     const since = opState ? lccDur(Date.now() - new Date(opState.last_changed).getTime()) : "";
-    const err = this._t("err");
-    const errOk = /^(ok|none|0|unknown|unavailable)$/i.test(String(err).trim());
-    const vl = this._n("vl");
-    const rl = this._n("rl");
-    const power = this._n("power");
-    const heat = this._n("heat");
-    const cop = this._n("cop");
-    const heizstab = this._t("heizstab");
 
     // Power sources (optional, from the card YAML)
     const pv = Math.max(0, this._n("src_pv") || 0);
@@ -1251,19 +1367,26 @@ class LambdaCockpitCard extends HTMLElement {
     const cell = (key, label, value, extra = "") =>
       `<div class="bd" data-ent="${lccEsc(this._id(key))}"><span>${label}</span><b>${value}</b>${extra}</div>`;
 
-    const hsOn = this._has("heizstab") && !/^(aus|off|0|unknown|unavailable)$/i.test(String(heizstab).trim());
-    const alerts = [
-      !errOk ? `<span class="badge bad" data-ent="${lccEsc(this._id("err"))}">⚠ ${lccEsc(lccState(err))} #${lccEsc(this._t("errnum"))}</span>` : "",
-      hsOn ? `<span class="badge warn" data-ent="${lccEsc(this._id("heizstab"))}">🔥 ${L("heating_rod")}</span>` : "",
-    ].join("");
+    // Error and heating rod of each heat pump; heat pump 2's say so.
+    const alerts = (op2 ? ["", "2"] : [""])
+      .map((sfx) => {
+        const e = this._t("err" + sfx);
+        const no = op2 ? `${L("hp")} ${sfx || 1} ` : "";
+        const rod = this._t("heizstab" + sfx);
+        const rodOn = this._has("heizstab" + sfx) && !/^(aus|off|0|unknown|unavailable)$/i.test(String(rod).trim());
+        return [
+          !/^(ok|none|0|unknown|unavailable)$/i.test(String(e).trim())
+            ? `<span class="badge bad" data-ent="${lccEsc(this._id("err" + sfx))}">⚠ ${no}${lccEsc(lccState(e))} #${lccEsc(this._t("errnum" + sfx))}</span>`
+            : "",
+          rodOn ? `<span class="badge warn" data-ent="${lccEsc(this._id("heizstab" + sfx))}">🔥 ${no}${L("heating_rod")}</span>` : "",
+        ].join("");
+      })
+      .join("");
     const surplus = this._pvSurplus();
     const pvOn = surplus > 0;
     const night = this._t("sun") === "below_horizon";
     const pvIcon = pvOn ? '<i class="pvi sun">☀️</i>' : night ? '<i class="pvi moon">🌙</i>' : '<i class="pvi cloud">☁️</i>';
-    const sTag = this._powerToday();
-    const dayAz = sTag > 0.05 ? this._heatToday() / sTag : NaN;
     const pvText = pvOn ? `${lccFmt(surplus, 0)}<small>W</small>` : night ? "" : L("none");
-    const runToday = this._sum(["lz_hz", "lz_ww", "lz_abt"]);
     const hasLeft = this._has("pv_power") || this._has("bat_soc");
 
     return `
@@ -1275,7 +1398,8 @@ class LambdaCockpitCard extends HTMLElement {
       </div>
       <div class="herotxt">
         <div class="hhead">
-          <div class="opline" data-ent="${lccEsc(this._id("op"))}"><span class="dot"></span>${lccEsc(op.text)}</div>
+          <div class="opline" data-ent="${lccEsc(this._id("op"))}"><span class="dot"></span>${op2 ? `<small class="hpno">${L("hp")} 1</small>` : ""}${lccEsc(op.text)}</div>
+          ${op2 ? `<div class="opline op2" style="--op:${op2.color}" data-ent="${lccEsc(this._id("op2"))}"><span class="dot"></span><small class="hpno">${L("hp")} 2</small>${lccEsc(op2.text)}</div>` : ""}
           ${alerts}
           <div class="since">${lccEsc(since)}</div>
           ${this._help("oberer-bereich")}
@@ -1289,20 +1413,7 @@ class LambdaCockpitCard extends HTMLElement {
           ${wwNow
             ? cell("ww_set", L("set_ww"), `${lccFmt(this._wwBase() + (pvOn ? this._n("ww_pv_offset") || 0 : 0), 1)}<small>°C</small>`)
             : cell("hc_soll", L("set_flow"), `${lccFmt(this._n("hc_soll") + this._bufOff(), 1)}<small>°C</small>`)}
-          ${cell("vl", L("flow"), `<em class="vlred">${lccFmt(vl, 1)}</em><small>°C</small>`)}
-          ${cell("rl", L("ret"), `<em style="color:${lccTempColor(rl, 15, 55)}">${lccFmt(rl, 1)}</em><small>°C</small>`)}
-          ${cell("rating", L("compressor"), `${lccFmt(rating, 0)}<small>%</small>`, `<div class="mini"><i style="width:${lccClamp(rating || 0, 0, 100)}%"></i></div>`)}
-          ${cell("heat", L("output"), `${lccFmt(heat, 2)}<small>kW</small>`)}
-          ${cell("cop", L("cop"), `<em class="${cop >= 4 ? "good" : ""}">${lccFmt(Number.isNaN(cop) ? NaN : Math.max(0, cop), 2)}</em>`)}
-          ${cell("power", L("input"), `${lccFmt(Number.isNaN(power) ? NaN : power / 1000, 2)}<small>kW</small>`)}
-          ${cell("strom_hz", L("power_today"), `${lccFmt(sTag, 2)}<small>kWh</small>`)}
-          ${cell("waerme_hz", L("cop_day"), `<em class="${dayAz >= 4 ? "good" : ""}">${lccFmt(dayAz, 2)}</em>`)}
-          ${this._f("pv_surplus")
-            ? `<div class="bd pvtile ${pvOn ? "glow" : night ? "night" : ""}" data-ent="${lccEsc(this._id("pv_surplus"))}"><span>${L("pv_surplus")}</span><b>${pvIcon} ${pvText}</b></div>`
-            : cell("lz_hz", L("runtime_today"), `${lccHours(runToday)}`)}
-          ${cell("abtau_tag", L("defrosts"), `${lccFmt(this._n("abtau_tag"), 0)} <small>❄️</small>`)}
-          ${cell("umschalt", L("switches"), `${lccFmt(this._n("umschalt"), 0)} <small>🔁</small>`)}
-          ${this._has("starts_vd") ? `<div class="bd row5" data-ent="${lccEsc(this._id("starts_vd"))}"><span>${L("compressor_starts")}</span><b>${lccFmt(this._n("starts_vd"), 0)} <small>▶️</small></b></div>` : ""}
+          ${this._hpTiles(pvOn ? "glow" : night ? "night" : "", `${pvIcon} ${pvText}`)}
         </div>
       </div>
     </div>
@@ -1342,12 +1453,38 @@ class LambdaCockpitCard extends HTMLElement {
   }
 
   // ---------- Tiles ----------
+  // The heat pump a tile with a switch shows: "" for 1, "2" for 2.
+  _hpSel() {
+    if (!this._hpSelected) {
+      try {
+        this._hpSelected = JSON.parse(localStorage.getItem(LCC_HP_SEL_KEY)) || {};
+      } catch (err) {
+        this._hpSelected = {};
+      }
+    }
+    return this._hpSelected;
+  }
+  _hpSfx(tile) {
+    return this._has("op2") && this._hpSel()[tile] === "2" ? "2" : "";
+  }
+
+  // The switch "WP 1 | WP 2" in a tile's head; nothing with one heat pump.
+  _hpSwitch(tile) {
+    if (!this._has("op2")) return "";
+    const sfx = this._hpSfx(tile);
+    const opt = (hp, no) =>
+      `<i class="${sfx === hp ? "on" : ""}" data-act="hp" data-tile="${tile}" data-hp="${hp}">${L("hp")} ${no}</i>`;
+    return `<span class="hpsw">${opt("", 1)}${opt("2", 2)}</span>`;
+  }
+
   _tileRuntime() {
+    const sfx = this._hpSfx("runtime");
+    const k = (key) => key + sfx;
     const parts = [
-      [L("rt_heating"), this._n("lz_hz"), "#fb923c", "lz_hz"],
-      [L("rt_dhw"), this._n("lz_ww"), "#38bdf8", "lz_ww"],
-      [L("rt_defrost"), this._n("lz_abt"), "#7dd3fc", "lz_abt"],
-      [L("rt_rod"), this._n("lz_hs"), "#ef4444", "lz_hs"],
+      [L("rt_heating"), this._n(k("lz_hz")), "#fb923c", k("lz_hz")],
+      [L("rt_dhw"), this._n(k("lz_ww")), "#38bdf8", k("lz_ww")],
+      [L("rt_defrost"), this._n(k("lz_abt")), "#7dd3fc", k("lz_abt")],
+      [L("rt_rod"), this._n(k("lz_hs")), "#ef4444", k("lz_hs")],
     ];
     const now = new Date();
     const elapsed = now.getHours() + now.getMinutes() / 60;
@@ -1367,7 +1504,7 @@ class LambdaCockpitCard extends HTMLElement {
     const rest = Math.max(0, elapsed - parts.reduce((s, p) => s + (p[1] || 0), 0) + (parts[3][1] || 0));
     return `
     <div class="tile">
-      <div class="th"><span>⏱️ ${L("runtimes")}${this._help("laufzeiten-heute")}</span><em>${lccFmt((run / Math.max(elapsed, 0.01)) * 100, 0)} % ${L("active")}</em></div>
+      <div class="th"><span>⏱️ ${L("runtimes")}${this._help("laufzeiten-heute")}</span>${this._hpSwitch("runtime")}<em>${lccFmt((run / Math.max(elapsed, 0.01)) * 100, 0)} % ${L("active")}</em></div>
       <div class="rt">
         <svg viewBox="0 0 100 100" class="donut"><circle cx="50" cy="50" r="${r}" fill="none" stroke="#0f172a" stroke-width="14"/>${donut}
           <text x="50" y="48" text-anchor="middle" class="dv">${lccHours(run)}</text><text x="50" y="62" text-anchor="middle" class="dl">${L("compressor")}</text></svg>
@@ -1376,21 +1513,23 @@ class LambdaCockpitCard extends HTMLElement {
           .join("")}<div><i style="background:#334155"></i><span>${L("rt_rest")}</span><b>${lccHours(rest)}</b></div></div>
       </div>
       <div class="chips">
-        <span data-ent="${lccEsc(this._id("starts_hz"))}">🔥 ${lccFmt(this._n("starts_hz"), 0)} ${L("starts_heating")}</span>
-        <span data-ent="${lccEsc(this._id("starts_ww"))}">🚿 ${lccFmt(this._n("starts_ww"), 0)} ${L("starts_dhw")}</span>
-        <span data-ent="${lccEsc(this._id("umschalt"))}">🔁 ${lccFmt(this._n("umschalt"), 0)} ${L("switches")}</span>
+        <span data-ent="${lccEsc(this._id(k("starts_hz")))}">🔥 ${lccFmt(this._n(k("starts_hz")), 0)} ${L("starts_heating")}</span>
+        <span data-ent="${lccEsc(this._id(k("starts_ww")))}">🚿 ${lccFmt(this._n(k("starts_ww")), 0)} ${L("starts_dhw")}</span>
+        <span data-ent="${lccEsc(this._id(k("umschalt")))}">🔁 ${lccFmt(this._n(k("umschalt")), 0)} ${L("switches")}</span>
       </div>
     </div>`;
   }
 
   _tileEnergy() {
-    const sHz = this._n("strom_hz");
-    const sWw = this._n("strom_ww");
-    const wHz = this._n("waerme_hz");
-    const wWw = this._n("waerme_ww");
+    const sfx = this._hpSfx("energy");
+    const k = (key) => key + sfx;
+    const sHz = this._n(k("strom_hz"));
+    const sWw = this._n(k("strom_ww"));
+    const wHz = this._n(k("waerme_hz"));
+    const wWw = this._n(k("waerme_ww"));
     const netz = this._n("netz_tag");
     const eigen = this._n("eigen_tag");
-    const tot = this._powerToday();
+    const tot = this._powerToday(sfx);
     const copHz = sHz > 0.05 ? wHz / sHz : NaN;
     const copWw = sWw > 0.05 ? wWw / sWw : NaN;
     const maxS = Math.max(sHz || 0, sWw || 0, 0.1);
@@ -1405,9 +1544,9 @@ class LambdaCockpitCard extends HTMLElement {
     const otot = (netz || 0) + (eigen || 0);
     return `
     <div class="tile">
-      <div class="th"><span>⚡ ${L("energy_today")}${this._help("energie-heute")}</span><em>${lccFmt(tot, 2)} kWh</em></div>
-      ${bar(`🔥 ${L("heating")}`, sHz, wHz, copHz, "#fb923c", "strom_hz", "waerme_hz")}
-      ${bar(`🚿 ${L("hot_water")}`, sWw, wWw, copWw, "#38bdf8", "strom_ww", "waerme_ww")}
+      <div class="th"><span>⚡ ${L("energy_today")}${this._help("energie-heute")}</span>${this._hpSwitch("energy")}<em>${lccFmt(tot, 2)} kWh</em></div>
+      ${bar(`🔥 ${L("heating")}`, sHz, wHz, copHz, "#fb923c", k("strom_hz"), k("waerme_hz"))}
+      ${bar(`🚿 ${L("hot_water")}`, sWw, wWw, copWw, "#38bdf8", k("strom_ww"), k("waerme_ww"))}
       ${origin ? `<div class="ph" style="margin-top:10px">${L("origin_today")}</div>
       <div class="srcbar">${otot > 0 ? `<i style="width:${(eigen / otot) * 100}%;background:#34d399" data-ent="${lccEsc(this._id("eigen_tag"))}"></i><i style="width:${(netz / otot) * 100}%;background:#f87171" data-ent="${lccEsc(this._id("netz_tag"))}"></i>` : `<i style="width:100%;background:#1e293b"></i>`}</div>
       <div class="legend"><span><i style="background:#34d399"></i>${L("pv_storage")} ${lccFmt(eigen, 2)} kWh</span><span><i style="background:#f87171"></i>${L("grid")} ${lccFmt(netz, 2)} kWh</span></div>` : ""}
@@ -1415,17 +1554,19 @@ class LambdaCockpitCard extends HTMLElement {
   }
 
   _tileEff() {
-    const jaz = this._n("e_out") / this._n("e_in");
-    const jHz = this._n("hz_out") / this._n("hz_in");
-    const jWw = this._n("ww_out") / this._n("ww_in");
+    const sfx = this._hpSfx("eff");
+    const k = (key) => key + sfx;
+    const jaz = this._n(k("e_out")) / this._n(k("e_in"));
+    const jHz = this._n(k("hz_out")) / this._n(k("hz_in"));
+    const jWw = this._n(k("ww_out")) / this._n(k("ww_in"));
     const sc = (x) => lccClamp((x - 1) / 6, 0, 1);
     return `
     <div class="tile">
-      <div class="th"><span>🏆 ${L("efficiency")}${this._help("effizienz")}</span><em>${L("jaz")}</em></div>
+      <div class="th"><span>🏆 ${L("efficiency")}${this._help("effizienz")}</span>${this._hpSwitch("eff")}<em>${L("jaz")}</em></div>
       <div class="rings">
-        ${this._ring(sc(jaz), "#a78bfa", L("total"), lccFmt(jaz, 2), "", this._id("e_out"))}
-        ${this._ring(sc(jHz), "#fb923c", L("heating"), lccFmt(jHz, 2), L("since_ha"), this._id("hz_out"))}
-        ${this._ring(sc(jWw), "#38bdf8", L("hot_water"), lccFmt(jWw, 2), L("since_ha"), this._id("ww_out"))}
+        ${this._ring(sc(jaz), "#a78bfa", L("total"), lccFmt(jaz, 2), "", this._id(k("e_out")))}
+        ${this._ring(sc(jHz), "#fb923c", L("heating"), lccFmt(jHz, 2), L("since_ha"), this._id(k("hz_out")))}
+        ${this._ring(sc(jWw), "#38bdf8", L("hot_water"), lccFmt(jWw, 2), L("since_ha"), this._id(k("ww_out")))}
       </div>
     </div>`;
   }
@@ -1581,13 +1722,36 @@ class LambdaCockpitCard extends HTMLElement {
         <i class="mk ein" style="left:${P(ein)}%"></i><i class="mk aus" style="left:${P(aus)}%"></i>` : ""}
         ${okv && !Number.isNaN(ist) ? `<i class="dot" style="left:${P(ist)}%"></i>` : ""}
       </div>
-      <div class="spvals"><span class="cblue">${L("start")} &lt; ${lccFmt(ein, 1)}°</span><span>${istLbl} ${lccFmt(ist, 1)}°</span><span class="cred">${L("stop")} ≥ ${lccFmt(aus, 1)}°</span></div>
+      <div class="spvals">${this._spLabels(ist, istLbl, ein, aus)}</div>
       <div class="spstat">${status}${extra ? ` · ${extra}` : ""}</div>
     </div>`;
   }
 
+  // The labels under the bar, in the order of their values, so each one stands
+  // on the same side as its marker: a current value below the start is the
+  // leftmost label, not the middle one.
+  _spLabels(ist, istLbl, ein, aus) {
+    const labels = [
+      [ein, `<span class="cblue">${L("start")} &lt; ${lccFmt(ein, 1)}°</span>`],
+      [aus, `<span class="cred">${L("stop")} ≥ ${lccFmt(aus, 1)}°</span>`],
+    ];
+    if (!Number.isNaN(ist)) labels.push([ist, `<span>${istLbl} ${lccFmt(ist, 1)}°</span>`]);
+    // A stable sort keeps start before stop when the values are equal.
+    return labels
+      .sort((a, b) => (Number.isNaN(a[0]) || Number.isNaN(b[0]) ? 0 : a[0] - b[0]))
+      .map(([, html]) => html)
+      .join("");
+  }
+
+  // Whether the circuit heats right now: its own state, as the tile reads it.
+  _hcRunning() {
+    return /^(heating|eco)$/i.test(String(this._t("hc_state")).trim());
+  }
+
   // The heating circuit's switching point. Without a return sensor on the
-  // circuit there is nothing to compare, so the block is left out.
+  // circuit there is nothing to compare, so the block is left out. Whether the
+  // Lambda switches on this circuit's return at all depends on the plant (not
+  // with a mixer on a buffer), so the block says it is an estimate.
   _spHc() {
     const ist = this._n("hc_rl");
     if (Number.isNaN(ist)) return "";
@@ -1597,7 +1761,7 @@ class LambdaCockpitCard extends HTMLElement {
     const hAus = rlSoll + this._n("p_hk_aus");
     const grenze = this._n("p_hk_grenze");
     const atC = this._n("atcalc");
-    return this._spBlock(`♨️ ${L("floor")}`, ist, L("ret"), hEin, hAus, false, `${L("rl_set")} ${lccFmt(rlSoll, 1)}° · ${L("heat_limit")} ${lccFmt(grenze, 1)}° ${atC < grenze ? "✓" : "✗"}`, "sp_hk",
+    return this._spBlock(`♨️ ${L("floor")} <small class="tag cp">${L("tag_estimate")}</small>`, ist, L("ret"), hEin, hAus, this._hcRunning(), `${L("rl_set")} ${lccFmt(rlSoll, 1)}° · ${L("heat_limit")} ${lccFmt(grenze, 1)}° ${atC < grenze ? "✓" : "✗"}`, "sp_hk",
       L("sp_info_hc", lccFmt(hcSoll, 1), lccFmt(this._n("p_hk_spr"), 1), lccFmt(this._n("p_hk_ein"), 1), lccFmt(this._n("p_hk_aus"), 1)));
   }
 
@@ -1689,6 +1853,12 @@ small{font-size:.6em;color:var(--mut);margin-left:2px;font-weight:500}
 .kpi b,.tcell b{font-size:22px;font-weight:700}
 .kpi em{font-style:normal}
 .good{color:#34d399;text-shadow:0 0 10px rgba(52,211,153,.4)}
+.hpv{font-style:normal}.hpv+.hpv{margin-left:6px}.mini+.mini{margin-top:2px}
+.hpsw{display:inline-flex;margin-left:auto;margin-right:6px;border:1px solid var(--line);border-radius:999px;overflow:hidden;letter-spacing:0}
+.hpsw i{font-style:normal;font-size:11px;padding:2px 8px;cursor:pointer;color:var(--mut)}.hpsw i.on{background:#475569;color:#f8fafc;font-weight:700}
+.counters .dual2 b{display:inline}.dual2 .sep{margin:0 4px;opacity:.5}.counters .dual2 span{display:block}
+.bd.dual .hpv:first-child small{display:none}
+@media (max-width:480px){.bd.dual b{font-size:13px}.hpv+.hpv{margin-left:4px}}
 .mini{height:5px;background:#1e293b;border-radius:4px;overflow:hidden}.mini i{display:block;height:100%;background:linear-gradient(90deg,#5eead4,#a78bfa);border-radius:4px;transition:width .6s}
 .row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
@@ -1893,6 +2063,8 @@ td.dim{color:var(--mut)}td.red{color:#fca5a5}
 .herotxt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
 .hhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .hhead .opline{font-size:24px}
+.hhead .opline.op2{font-size:16px;gap:7px}.opline.op2 .dot{width:9px;height:9px}
+.hpno{font-style:normal;font-size:.5em;font-weight:700;color:inherit;opacity:.75;margin:0 2px 0 0;letter-spacing:.05em}
 .plbl{fill:#cbd5e1;font-size:9px;font-weight:700}
 .ztxt{fill:#94a3b8;font-size:10px;font-weight:700}
 .ztxt.run{fill:#34d399}.ztxt.pause{fill:#fbbf24}

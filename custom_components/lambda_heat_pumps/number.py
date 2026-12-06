@@ -174,7 +174,9 @@ COCKPIT_SETTINGS: tuple[LambdaSettingDescription, ...] = tuple(
             "heating_limit_outside_temperature", 15.0, 5.0, 25.0, step=0.5
         ),
         _temperature_setting(
-            "hc_maximum_flow_temperature", 45.0, 25.0, 60.0, step=0.5
+            # Up to 70 °C: displays show values above 60 (68 °C reported). A
+            # copy for the cockpit only; nothing is written to the controller.
+            "hc_maximum_flow_temperature", 45.0, 25.0, 70.0, step=0.5
         ),
     )
 )

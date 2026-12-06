@@ -23,6 +23,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from types import MappingProxyType
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -275,9 +276,20 @@ class LambdaCoordinator(DataUpdateCoordinator[LambdaHeatPump]):
 
     def device_info(self, module: str | None, index: int | None) -> DeviceInfo:
         """The device a module's entities belong to, or the controller's."""
+        return DeviceInfo(**self.device_fields(module, index))
+
+    def device_fields(self, module: str | None, index: int | None) -> dict[str, Any]:
+        """What describes that device, as plain keyword arguments.
+
+        DeviceInfo is a TypedDict up to Home Assistant 2026.10 and a dataclass
+        from 2026.11, and 2026.12 warns about reading or writing the dataclass
+        like a dict (removed in 2027.12). Everything is therefore collected here
+        and passed to DeviceInfo, or to the registry, in one go - which reads
+        the same on both.
+        """
         entry = self.config_entry
         controller = (DOMAIN, entry.entry_id)
-        shared = {
+        fields: dict[str, Any] = {
             "manufacturer": "Lambda",
             "model": self.firmware_version,
             "sw_version": self.firmware_version,
@@ -285,12 +297,11 @@ class LambdaCoordinator(DataUpdateCoordinator[LambdaHeatPump]):
         }
         name = entry.data[CONF_NAME_PREFIX]
         if module is None:
-            return DeviceInfo(identifiers={controller}, name=name, **shared)
-        device_info = DeviceInfo(
+            return {**fields, "identifiers": {controller}, "name": name}
+        fields.update(
             # A four-part identifier, as the integration has always used.
             identifiers={(DOMAIN, entry.entry_id, module, index)},
             name=f"{name} - {_MODULE_NAMES[module]}{index}",
-            **shared,
         )
         # via_device (an identifiers-tuple) is deprecated in favour of
         # via_device_id (the registry's own UUID for the parent device) and
@@ -303,8 +314,8 @@ class LambdaCoordinator(DataUpdateCoordinator[LambdaHeatPump]):
             controller, entry.entry_id
         )
         if main_device is not None:
-            device_info["via_device_id"] = main_device.id
-        return device_info
+            fields["via_device_id"] = main_device.id
+        return fields
 
     async def _async_setup(self) -> None:
         """Probe the register map, then arm the fast poll and period rollovers."""

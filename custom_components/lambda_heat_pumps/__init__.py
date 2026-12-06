@@ -95,7 +95,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LambdaConfigEntry) -> bo
     # to exist before any of them — a platform that only creates modules would
     # otherwise be pointing its entities at a device that is not there yet.
     device_registry.async_get(hass).async_get_or_create(
-        config_entry_id=entry.entry_id, **coordinator.device_info(None, None)
+        config_entry_id=entry.entry_id, **coordinator.device_fields(None, None)
     )
 
     async_setup_services(hass)

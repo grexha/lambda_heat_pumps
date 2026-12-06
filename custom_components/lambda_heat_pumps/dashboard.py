@@ -166,6 +166,22 @@ _SLOTS: tuple[tuple[str, str, str | None, str], ...] = (
     ("p_hk_max", "number", "hc", "hc_maximum_flow_temperature_number"),
 )
 
+# A second heat pump: the cockpit draws it behind the first and shows its values
+# next to the first one's or behind a switch, in a slot with "2" appended. Only
+# there when the controller has one. Matches `LCC_HP2_KEYS` in the card.
+_HP2_SHOWN = (
+    "op", "err", "errnum", "heizstab", "rating", "vl", "rl", "heat", "power", "cop", "strom_hz",
+    "strom_ww", "strom_abt", "strom_kuehl", "strom_sb", "waerme_hz", "waerme_ww", "waerme_abt",
+    "waerme_kuehl", "starts_hz", "starts_ww", "starts_vd", "umschalt", "abtau_tag", "lz_hz",
+    "lz_ww", "lz_abt", "lz_hs", "e_in", "e_out", "hz_in", "hz_out", "ww_in", "ww_out",
+    "cnt_abtau",
+)
+_SECOND_HP_SLOTS: tuple[tuple[str, str, str], ...] = tuple(
+    (f"{slot}2", domain, key)
+    for slot, domain, module, key in _SLOTS
+    if module == "hp" and slot in _HP2_SHOWN
+)
+
 
 async def async_register_frontend(hass: HomeAssistant) -> None:
     """Serve the cards and load them into every browser, once per Home Assistant run.
@@ -220,7 +236,7 @@ def _unique_id(entry: LambdaConfigEntry, module: str | None, index: int, key: st
 
 # Slots added after 3.7.0. A dashboard written before does not list them; the
 # card looks them up itself (`LCC_LATE_KEYS` in the card).
-_LATE_SLOTS = ("starts_vd", "buf_soll")
+_LATE_SLOTS = ("starts_vd", "buf_soll", *(slot for slot, _domain, _key in _SECOND_HP_SLOTS))
 
 
 def resolve_entities(
@@ -235,6 +251,10 @@ def resolve_entities(
         entity_id = registry.async_get_entity_id(
             domain, DOMAIN, _unique_id(entry, module, index, key)
         )
+        if entity_id is not None:
+            resolved[slot] = entity_id
+    for slot, domain, key in _SECOND_HP_SLOTS:
+        entity_id = registry.async_get_entity_id(domain, DOMAIN, _unique_id(entry, "hp", 2, key))
         if entity_id is not None:
             resolved[slot] = entity_id
     # The older firmware's flow setpoint stands in for the newer one. Both read

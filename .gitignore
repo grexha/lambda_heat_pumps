@@ -13,6 +13,7 @@
 # The dashboard cards the integration serves (dashboard.py)
 !custom_components/lambda_heat_pumps/frontend/
 !custom_components/lambda_heat_pumps/frontend/*.js
+!custom_components/lambda_heat_pumps/frontend/*.webp
 
 # Tests im Root nicht ignorieren
 !tests/

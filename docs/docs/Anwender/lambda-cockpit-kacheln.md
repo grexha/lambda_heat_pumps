@@ -4,7 +4,7 @@ title: "Lambda Cockpit: die Kacheln"
 
 # Lambda Cockpit: die Kacheln
 
-*Zuletzt geändert am 29.11.2026*
+*Zuletzt geändert am 06.12.2026*
 
 Diese Seite erklärt jeden Teil des [Lambda Cockpits](lambda-cockpit.md). Das Symbol **?** oben an einer Kachel führt direkt zum passenden Abschnitt. Die kleinen **i** in den Kacheln klappen dagegen eine Kurzinfo direkt im Cockpit auf.
 
@@ -25,7 +25,7 @@ Die Bilder auf dieser Seite zeigen die dunkle Darstellung. Hell oder passend zu 
 - **AT berechnet:** die von der Lambda berechnete (gemittelte) Außentemperatur.
 - **AT ist:** die gemessene Lufttemperatur am Eingang der Wärmepumpe.
 
-**Die Grafik der Wärmepumpe:** Der Lüfter dreht, solange der Verdichter läuft, und umso schneller, je höher die Leistung ist. Steht der Verdichter, steht auch der Lüfter. Links darüber und darunter erscheinen PV-Leistung und Hausbatterie, wenn sie in der Karte eingetragen sind (siehe [Stromquelle und Netzentgelt](#stromquelle-und-netzentgelt)).
+**Die Grafik der Wärmepumpe:** Das Gerät leuchtet in der Farbe des Betriebszustands, z. B. orange beim Heizen, blau bei Warmwasser, eisblau beim Abtauen (alle Farben: [Lambda Cockpit technisch](../Entwickler/lambda-cockpit.md#farben-der-betriebsarten)). Der Lüfter dreht, solange der Verdichter läuft, und umso schneller, je höher die Leistung ist. Steht der Verdichter, steht auch der Lüfter. Bei einer zweiten Wärmepumpe steht diese versetzt dahinter, in ihrer eigenen Farbe. Links darüber und darunter erscheinen PV-Leistung und Hausbatterie, wenn sie in der Karte eingetragen sind (siehe [Stromquelle und Netzentgelt](#stromquelle-und-netzentgelt)).
 
 **Die Werte der Wärmepumpe:**
 
@@ -40,6 +40,8 @@ Die Bilder auf dieser Seite zeigen die dunkle Darstellung. Hell oder passend zu 
 | Laufzeit heute | Laufzeit des Verdichters seit Mitternacht; bei eingeschalteter PV-Überschuss-Steuerung steht hier stattdessen der **PV-Überschuss** |
 | Abtauungen, Umschaltungen | Abtauungen und Wechsel von Heizen zu Warmwasser seit Mitternacht |
 | Kompressorstarts heute | Starts des Verdichters seit Mitternacht. Zusammen mit der Laufzeit zeigt der Wert, wie stark die Wärmepumpe taktet |
+
+**Zwei Wärmepumpen:** Jede Kachel außer Soll-VL/Soll WW und PV-Überschuss zeigt beide Werte nebeneinander, links Wärmepumpe 1, rechts Wärmepumpe 2 (z. B. „VL 1 · 2“). Die Einheit steht nach dem zweiten Wert, die Laufzeit heute steht kurz als Stunden:Minuten.
 
 ## Brauchwasser
 

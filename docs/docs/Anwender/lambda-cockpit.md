@@ -4,7 +4,7 @@ title: "Lambda Cockpit"
 
 # Lambda Cockpit
 
-*Zuletzt geändert am 29.11.2026*
+*Zuletzt geändert am 06.12.2026*
 
 Ab Version 3.7.0 bringt die Integration ein fertiges Dashboard mit: das **Lambda Cockpit**. Es zeigt die Wärmepumpe auf einer Seite, mit animierter Außeneinheit, Warmwasser, Puffer und Heizkreis im Stil der Lambda-Regelung, Heizkurve mit Wärmefahrplan, Schaltpunkten, Laufzeiten, Energie und Jahresarbeitszahl. Dazu kommt eine Übersicht aller Entitäten der Integration, sortiert nach Modulen und mit einer Erklärung zu jedem Wert.
 
@@ -128,7 +128,7 @@ Die übrigen Einträge unter `entities:` hat die Integration beim Anlegen selbst
 
 ## Mehrere Wärmepumpen
 
-**Nicht unterstützt.** Das Cockpit zeigt Wärmepumpe 1, Boiler 1 und Puffer 1. Weitere Wärmepumpen, Boiler oder Puffer einer Anlage erscheinen nicht im Cockpit; ihre Entitäten stehen in der Übersicht **Alle Lambda-Entitäten**.
+**Teilweise.** Das Cockpit zeigt Wärmepumpe 1, Boiler 1 und Puffer 1. Hat die Anlage eine zweite Wärmepumpe, steht sie in der Grafik oben links versetzt hinter der ersten, in der Farbe ihres eigenen Betriebszustands und mit eigenem Lüfter. Ihr Betriebszustand steht oben neben dem der ersten („WP 1“, „WP 2“). Die Kacheln der Wärmepumpe im oberen Bereich (VL, RL, Verdichter, Abgabe, AZ, Aufnahme, Strom heute, AZ Tag, Laufzeit, Abtauungen, Umschaltungen, Kompressorstarts) zeigen dann beide Werte nebeneinander, beschriftet mit „1 · 2“. Fehlermeldung und Heizstab erscheinen je Wärmepumpe mit „WP 1“ bzw. „WP 2“. Die Kacheln **Laufzeiten heute**, **Energie heute** und **Effizienz** haben oben einen Umschalter **WP 1 | WP 2**; der Browser merkt sich die Wahl je Kachel. Brauchwasser, Heizkreise und Puffer gehören zur Anlage. Weitere Wärmepumpen, Boiler oder Puffer erscheinen nicht im Cockpit; ihre Entitäten stehen in der Übersicht **Alle Lambda-Entitäten**.
 
 Sind mehrere Lambda-Anlagen eingerichtet, gibt es trotzdem nur ein Dashboard „Lambda Cockpit“. Es zeigt die zuletzt eingerichtete Anlage.
 
