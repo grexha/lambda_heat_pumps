@@ -4,11 +4,25 @@ title: "Release 3.7"
 
 # Release 3.7
 
-*Zuletzt geändert am 29.11.2026*
+*Zuletzt geändert am 06.12.2026*
 
-**3.7.5 ist das aktuelle Release** (29.11.2026). Es zeigt die Vorlaufwerte direkt in der Heizkurve, bringt eine helle Darstellung des Cockpits und einen Schalter für den Wärmefahrplan. 3.7.4 (29.11.2026) korrigierte die Heizzyklen nach dem Abtauen, die Anzeige des PV-Überschusses bei der Kodierung `neg` und bringt im Cockpit einen Tab **Einstellungen**. Das Cockpit folgt jetzt den Optionen der Integration, ohne neu geschrieben zu werden. 3.7.1 (14.11.2026) erweiterte das Lambda Cockpit um mehrere Heizkreise, Kompressorstarts und eine Hilfe zu jeder Kachel. 3.7.0 (09.11.2026) brachte das **Lambda Cockpit** mit: ein fertiges Dashboard für die Wärmepumpe, das die Integration auf Wunsch selbst anlegt. Dazu kommen neue Sensoren für Laufzeiten und Umschaltungen sowie einige Korrekturen. Voraussetzung bleibt **Home Assistant 2026.9.0 oder neuer**.
+**3.7.6 ist das aktuelle Release** (06.12.2026). Das Cockpit zeigt ein Foto der Lambda in der Farbe des Betriebszustands und eine zweite Wärmepumpe; die Schaltpunkte des Heizkreises sind korrigiert, und die Warnungen von Home Assistant 2026.12 sind beseitigt. 3.7.5 (29.11.2026) zeigte die Vorlaufwerte direkt in der Heizkurve und brachte eine helle Darstellung des Cockpits und einen Schalter für den Wärmefahrplan. 3.7.4 (29.11.2026) korrigierte die Heizzyklen nach dem Abtauen, die Anzeige des PV-Überschusses bei der Kodierung `neg` und bringt im Cockpit einen Tab **Einstellungen**. Das Cockpit folgt jetzt den Optionen der Integration, ohne neu geschrieben zu werden. 3.7.1 (14.11.2026) erweiterte das Lambda Cockpit um mehrere Heizkreise, Kompressorstarts und eine Hilfe zu jeder Kachel. 3.7.0 (09.11.2026) brachte das **Lambda Cockpit** mit: ein fertiges Dashboard für die Wärmepumpe, das die Integration auf Wunsch selbst anlegt. Dazu kommen neue Sensoren für Laufzeiten und Umschaltungen sowie einige Korrekturen. Voraussetzung bleibt **Home Assistant 2026.9.0 oder neuer**.
 
 Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_heat_pumps/blob/main/CHANGELOG.md){:target="_blank" rel="noopener noreferrer"}. Wer von 2.x kommt, liest zuerst [Release 3.6](release-3-6.md).
+
+## Neu in 3.7.6
+
+- **Foto der Lambda im Cockpit:** Statt der Zeichnung zeigt der obere Bereich ein Foto der Wärmepumpe. Es leuchtet in der Farbe des Betriebszustands, z. B. orange beim Heizen, blau bei Warmwasser, eisblau beim Abtauen, rot bei einem Fehler. Hinter dem Gitter dreht der Lüfter, solange der Verdichter läuft. Alle Farben: [Lambda Cockpit (technisch)](../Entwickler/lambda-cockpit.md#farben-der-betriebsarten).
+- **Zweite Wärmepumpe im Cockpit:** Sie steht im Bild versetzt hinter der ersten, in ihrer eigenen Farbe. Ihr Betriebszustand, ihre Fehler und ihr Heizstab erscheinen oben mit „WP 2“. Die Kacheln der Wärmepumpe im oberen Bereich zeigen beide Werte nebeneinander („VL 1 · 2“). Laufzeiten heute, Energie heute und Effizienz haben einen Umschalter **WP 1 | WP 2**. Mit einer Wärmepumpe bleibt alles wie bisher. Details: [Mehrere Wärmepumpen](../Anwender/lambda-cockpit.md#mehrere-warmepumpen).
+- **Schaltpunkte:** Die Beschriftung unter jedem Balken steht in der Reihenfolge der Werte. Der Block des Heizkreises zeigt „läuft“ im Heiz- und Eco-Betrieb und ist als „geschätzt“ gekennzeichnet. Die Kopie der maximalen Vorlauftemperatur des Heizkreises nimmt Werte bis 70 °C.
+- **Home Assistant 2026.12:** Keine Abkündigungs-Warnungen der Integration mehr im Log. Die Integration läuft weiter ab Home Assistant 2026.9.
+
+!!! info "Nach dem Update"
+    1. **Home Assistant neu starten**, wie nach jedem Update der Integration.
+    2. **Im Browser die Seite einmal neu laden (F5).** Ein offener Tab behält sonst die alte Cockpit-Karte. Den Browser neu zu starten oder den Cache zu leeren ist nicht nötig: Nach dem Neustart lädt der Browser die Karte unter einer neuen Adresse.
+    3. **Companion-App:** Die App ganz schließen (auch aus der App-Übersicht) und neu öffnen. Zeigt sie danach noch das alte Cockpit, in den Einstellungen der App unter *Companion App* den Frontend-Cache zurücksetzen.
+
+    Das Dashboard „Lambda Cockpit“ muss nicht neu geschrieben werden. Ein vorhandenes Cockpit findet die Entitäten einer zweiten Wärmepumpe selbst. Wer sie fest im Dashboard haben möchte, ruft die Aktion `lambda_heat_pumps.generate_dashboard` auf; eigene Änderungen am Cockpit-Dashboard gehen dabei verloren.
 
 ## Neu in 3.7.5
 
@@ -96,6 +110,7 @@ Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_he
 
 | Version | Wichtigste Änderung |
 |---|---|
+| 3.7.6 | Foto der Lambda im Cockpit; zweite Wärmepumpe im Cockpit; Schaltpunkt Heizkreis korrigiert; keine Warnungen unter Home Assistant 2026.12 |
 | 3.7.5 | Vorlaufwerte in der Heizkurve (#156); Darstellung hell oder dunkel; Schalter Wärmefahrplan; Einstellungen wirken sofort |
 | 3.7.4 | Tab „Einstellungen“ (Puffer-Sollwert, Ausweichrechnung, Heizkörper/Fußbodenheizung); Cockpit folgt den Optionen; Heizzyklen nach Abtauen (#183); PV-Kodierung `neg` im Cockpit (#169); Soll-Vorlauf bei verwaistem Sensor |
 | 3.7.3 | Tageszähler gehen um Mitternacht auf 0 (#176); Puffer-Sollwert aus Register 3004 (#179); Attribut `modbus_register`; Versionsnummer (#173) |

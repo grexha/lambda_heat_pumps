@@ -7,7 +7,7 @@
 
 > **📚 Documentation**: A German documentation is currently being built at [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps)
 
-### [3.7.6] - unreleased
+### [3.7.6] - 2026-12-06
 
 **Home Assistant 2026.12:**
 - No more deprecation warnings in the log ("Detected that custom integration 'lambda_heat_pumps' calls `DeviceInfo.keys()`", "sets `DeviceInfo['via_device_id']`", "The deprecated alias UNDEFINED was used"). Home Assistant 2027.12 removes what they warn about; the integration no longer uses it and still runs from Home Assistant 2026.9.
@@ -585,7 +585,7 @@ This release contains significant changes to the Entity Registry and sensor nami
 
 > **📚 Dokumentation**: Eine deutsche Dokumentation wird derzeit unter [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps) aufgebaut
 
-### [3.7.6] - unveröffentlicht
+### [3.7.6] - 2026-12-06
 
 **Home Assistant 2026.12:**
 - Keine Abkündigungs-Warnungen mehr im Log („Detected that custom integration 'lambda_heat_pumps' calls `DeviceInfo.keys()`“, „sets `DeviceInfo['via_device_id']`“, „The deprecated alias UNDEFINED was used“). Home Assistant 2027.12 entfernt, wovor sie warnen; die Integration nutzt es nicht mehr und läuft weiter ab Home Assistant 2026.9.
