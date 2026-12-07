@@ -4,7 +4,7 @@ title: "Energie- und Wärmeverbrauchsberechnung"
 
 # Energie- und Wärmeverbrauchsberechnung
 
-*Zuletzt geändert am 18.10.2026*
+*Zuletzt geändert am 07.12.2026*
 
 Die Lambda Heat Pumps Integration bietet umfassende Sensoren für **Stromverbrauch** (elektrische Energie) und **Wärmeabgabe** (thermische Energie) – jeweils nach Betriebsart (Heizen, Warmwasser, Kühlen, Abtauen) und Zeitraum (Total, Täglich, Monatlich, Jährlich). Damit ist eine vollständige Analyse des Energie- und Wärmeflusses Ihrer Wärmepumpe möglich.
 
@@ -95,6 +95,8 @@ energy_consumption_offsets:
 
 Bei jeder Abfrage (Standard alle 30 Sekunden) liest die Integration die beiden Zählerstände (elektrisch und thermisch) und berechnet, um wie viel sie seit der letzten Abfrage gestiegen sind. Dieser Zuwachs wird der Betriebsart zugeordnet, in der die Wärmepumpe **gerade** ist (Heizen, Warmwasser, Kühlen, Abtauen, sonst Standby). Eine feinere Aufteilung bietet die Lambda nicht an.
 
+**Abtauen:** Beim Abtauen entzieht die Wärmepumpe dem Heizwasser Wärme. Die Zähler der Lambda bleiben dabei stehen, der Entzug wird also nirgends gezählt. `…_defrost_thermal_energy_…` enthält nur die Restwärme zu Beginn des Abtauens, `…_defrost_energy_…` den Strom beim Abtauen (vollständig nur mit externem Stromzähler). Was das für die COP-Werte heißt, steht unter [COP-Sensoren – Abtauen ist nicht enthalten](cop-sensoren.md#abtauen-ist-nicht-enthalten).
+
 ### Einheiten externer Zähler
 
 - **Wh**, **kWh** und **MWh** werden automatisch umgerechnet.
@@ -102,7 +104,8 @@ Bei jeder Abfrage (Standard alle 30 Sekunden) liest die Integration die beiden Z
 
 ### Schutzmechanismen
 
-- **Neustart:** Der erste Wert nach dem Start dient nur als Ausgangspunkt und wird nicht gezählt.
+- **Neustart:** Der erste Wert nach dem Start dient nur als Ausgangspunkt und wird nicht gezählt. Die Energie zwischen dem letzten Abruf vor dem Stopp und dem ersten danach fehlt also; bei einem Neustart von ein, zwei Minuten ist das wenig. Das ist bewusst so: Was die Wärmepumpe in der Pause gemacht hat (z. B. abgetaut oder Warmwasser nachgeladen), weiß die Integration nicht, und eine kleine Lücke ist besser als Energie in der falschen Betriebsart.
+- **Absturz oder Stromausfall:** Die Zähler holen ihren Stand nach dem Start aus dem Speicher von Home Assistant. Home Assistant schreibt ihn beim normalen Herunterfahren und sonst nur alle 15 Minuten. Nach einem Absturz fehlt deshalb alles, was seit der letzten Sicherung gezählt wurde (bis zu 15 Minuten), und dazu die Zeit, bis Home Assistant wieder läuft. Wer die Werte mit der Lambda abgleicht, sieht danach einen kleinen Versatz; er lässt sich mit einem [Offset](offsets.md) ausgleichen.
 - **Wechsel oder Ausfall des Zählers:** Fällt ein externer Zähler aus, zählt die Integration vorübergehend mit dem Zähler der Lambda weiter und wechselt zurück, sobald er wieder Werte liefert. Bei jedem Wechsel und nach jedem Ausfall (auch wenn die Lambda selbst nicht antwortet) gilt dieselbe Regel wie beim Start: Der erste Wert ist nur Ausgangspunkt, erst die zweite Differenz wird gezählt. Lieber fehlt etwas Verbrauch, als dass ein Sprung zwischen zwei Zählern in den Summen landet.
 - **Nullwert:** Ein Zählerstand von 0 (meldet die Lambda während des Hochfahrens) wird ignoriert.
 - **Rückwärtssprung oder unplausibler Sprung:** Fällt ein Zähler, oder steigt er um mehr als **100 kWh pro Abfrage** (z. B. nach einem Tausch der Wärmepumpe oder bei falscher Register-Reihenfolge), wird dieser Zuwachs verworfen statt gezählt.

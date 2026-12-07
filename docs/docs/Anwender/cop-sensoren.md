@@ -4,7 +4,7 @@ title: "COP-Sensoren (Leistungszahl)"
 
 # COP-Sensoren (Leistungszahl)
 
-*Zuletzt geändert am 17.10.2026*
+*Zuletzt geändert am 07.12.2026*
 
 Die Lambda Heat Pumps Integration bietet **COP-Sensoren** (Coefficient of Performance / Leistungszahl), die das Verhältnis von erzeugter Wärme zu eingesetztem Strom anzeigen. Diese Sensoren helfen Ihnen, die Effizienz Ihrer Wärmepumpe zu überwachen und zu analysieren.
 
@@ -29,7 +29,7 @@ Die Integration erstellt automatisch COP-Sensoren für folgende Betriebsarten:
 - **Warmwasser (Hot Water)**
 - **Kühlen (Cooling)**
 
-**Nicht für Defrost**: COP-Sensoren werden nicht für den Abtau-Modus erstellt, da dieser Modus primär der Wartung dient.
+**Nicht für Abtauen**: Für das Abtauen gibt es keinen COP-Sensor. Beim Abtauen liefert die Wärmepumpe keine Wärme, sie entzieht dem Heizwasser Wärme. Ein Verhältnis „Wärme ÷ Strom“ wäre dort negativ und keine Effizienz. Mehr dazu unter [Abtauen ist nicht enthalten](#abtauen-ist-nicht-enthalten).
 
 ### Zeiträume
 
@@ -78,6 +78,29 @@ Die COP-Sensoren aktualisieren sich automatisch, wenn sich die Quellsensoren (th
 1. **COP-Berechnung**: `COP = Thermische Energie / Elektrische Energie`
 2. **Division durch Null**: Solange in der Periode noch keine elektrische Energie erfasst wurde, zeigt der Sensor `unknown` (nicht `0.0`) – ein COP von 0 wäre eine falsche Effizienzaussage
 3. **Präzision**: 2 Dezimalstellen (z.B. 3.45)
+
+### Abtauen ist nicht enthalten
+
+Die COP-Sensoren zeigen die Effizienz **je Betriebsart**: die Wärme beim Heizen geteilt durch den Strom beim Heizen, entsprechend für Warmwasser und Kühlen. Das Abtauen ist darin nicht enthalten. Die Werte sind deshalb **keine Arbeitszahl** im Sinne einer Jahresarbeitszahl (JAZ) oder der VDI 4650, und sie liegen an Tagen mit Abtauungen etwas über der Arbeitszahl.
+
+Was beim Abtauen passiert:
+
+- **Wärmeentzug:** Die Wärmepumpe holt Wärme aus dem Heizwasser, um den Verdampfer abzutauen. Die Heizleistung (Register 1011) wird dabei negativ.
+- **Die Zähler der Lambda stehen still:** Der Wärmezähler (Register 1022) sinkt beim Abtauen nicht, er bleibt stehen. Die entzogene Wärme taucht deshalb in keinem Zähler auf, auch nicht in den Wärmezählern der Integration. Bei unserer EU08L blieb auch der Stromzähler der Lambda (Register 1020) beim Abtauen stehen.
+- **Strom beim Abtauen:** Er landet in `…_defrost_energy_…`, nicht im Heizen. Ein externer Stromzähler (`energy_consumption_sensors`, siehe [Energieverbrauchsberechnung](Energieverbrauchsberechnung.md)) misst ihn vollständig. Der Stromzähler der Lambda (Register 1020) zählte ihn bei unserer EU08L praktisch nicht.
+- **„Abtauwärme“ ist kein Entzug:** `…_defrost_thermal_energy_…` ist positiv. Es ist die Restwärme aus den ersten Sekunden nach dem Wechsel auf „Abtauen“, solange die Heizleistung noch positiv ist.
+- **Momentan-COP (Register 1013):** Beim Abtauen zeigt er hohe Werte (z. B. 10 bis 18). Er ist der Betrag aus Heizleistung und Leistungsaufnahme ohne Vorzeichen und ist beim Abtauen nicht aussagekräftig.
+
+**Größenordnung**, Beispiel einer EU08L an einem kalten, feuchten Tag mit 7 Abtauungen:
+
+| | Wert |
+|---|---|
+| Wärmeentzug durch Abtauen | 5,4 kWh (rund 6 % der Tageswärme) |
+| Strom beim Abtauen | 0,7 kWh |
+| COP des Tages aus den Zählern (alle Betriebsarten) | 3,63 |
+| COP des Tages einschließlich Abtauen (Entzug abgezogen) | 3,43 |
+
+An Tagen ohne Abtauung gibt es keinen Unterschied. Am größten ist er bei Außentemperaturen um 0 °C und hoher Luftfeuchte.
 
 ### Periodische Werte und Anzeige
 
@@ -160,6 +183,7 @@ severity:
 - **Außentemperatur**: Höhere Temperaturen = besserer COP
 - **Vorlauftemperatur**: Niedrigere Temperaturen = besserer COP
 - **Betriebsmodus**: Heizen vs. Kühlen vs. Warmwasser haben unterschiedliche COPs
+- **Abtauen**: Senkt die tatsächliche Arbeitszahl, ist in den COP-Sensoren aber nicht enthalten (siehe [Abtauen ist nicht enthalten](#abtauen-ist-nicht-enthalten))
 - **Systemzustand**: Verschmutzte Filter, defekte Komponenten reduzieren COP
 
 ## Häufige Probleme & Lösungen
