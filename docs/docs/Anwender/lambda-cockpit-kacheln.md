@@ -4,7 +4,7 @@ title: "Lambda Cockpit: die Kacheln"
 
 # Lambda Cockpit: die Kacheln
 
-*Zuletzt geändert am 06.12.2026*
+*Zuletzt geändert am 11.12.2026*
 
 Diese Seite erklärt jeden Teil des [Lambda Cockpits](lambda-cockpit.md). Das Symbol **?** oben an einer Kachel führt direkt zum passenden Abschnitt. Die kleinen **i** in den Kacheln klappen dagegen eine Kurzinfo direkt im Cockpit auf.
 
@@ -54,6 +54,9 @@ Läuft die Zirkulationspumpe oder lief sie vor kurzem, steht daneben „Zirku l�
 ## Puffer
 
 Der Pufferspeicher mit den Temperaturen oben und unten. Oben links steht das Puffer-Soll. Es kommt in dieser Reihenfolge: der Sensor, den Sie unter [Einstellungen](lambda-cockpit-einstellungen.md#puffer-sollwert) gewählt haben, sonst der Puffer-Sollwert, den die Lambda meldet (Register 3004). Nur wenn beides fehlt und die [Ausweichrechnung](lambda-cockpit-einstellungen.md#ausweichrechnung) eingeschaltet ist, rechnet das Cockpit aus dem höchsten Heizkreis-Sollwert plus dem **Solltemperaturoffset Heizbetrieb** (eine Kopie vom Display, siehe Hinweis oben). Ohne Wert zeigt die Kachel „–“.
+
+!!! tip "Puffer-Soll fehlt nach dem Update?"
+    Bis 3.7.2 hat das Cockpit das Puffer-Soll immer selbst ausgerechnet. Seit 3.7.3 zeigt es den Wert, den die Lambda meldet, und die Rechnung ist seit 3.7.4 standardmäßig aus. Meldet Ihre Lambda kein Puffer-Soll, schalten Sie in den [Einstellungen](lambda-cockpit-einstellungen.md#ausweichrechnung) die **Ausweichrechnung** ein oder wählen dort einen eigenen Sensor. Die Einstellung bleibt bei Updates des Dashboards erhalten.
 
 ## Heizkreis
 
