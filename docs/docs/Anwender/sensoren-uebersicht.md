@@ -4,7 +4,7 @@ title: "Alle Sensoren der Integration"
 
 # Alle Sensoren der Integration
 
-*Zuletzt geändert am 17.10.2026*
+*Zuletzt geändert am 11.12.2026*
 
 Diese Seite listet alle Sensoren auf, die die Lambda Heat Pumps Integration in Home Assistant erzeugt. Die Sensoren sind nach Gerät und Funktion gruppiert.
 
@@ -214,6 +214,17 @@ Bei mehreren Boilern: `boil1`, `boil2`, …
 | `sensor.eu08l_boil1_actual_circulation_temperature` | °C | Zirkulationstemperatur |
 | `sensor.eu08l_boil1_actual_circulation_pump_state` | – | Zirkulationspumpenstatus |
 | `sensor.eu08l_boil1_target_high_temperature` | °C | Solltemperatur oben |
+
+Zirkulationstemperatur und Zirkulationspumpenstatus liefert nicht jede Firmware. Fehlt das Register, bleibt der Sensor ohne Wert.
+
+**Schaltflächen** (ab 3.7.7, nur wenn die Firmware die Register ausliefert):
+
+| Schaltfläche | Register | Beschreibung |
+|--------|---------|--------------|
+| `button.eu08l_boil1_circulation_interval_start_button` | 2006 | **Zirkulationsintervall starten:** startet einmal ein Zirkulationsintervall |
+| `button.eu08l_boil1_hot_water_immediate_start_button` | 2007 | **Warmwasser sofort aufheizen:** startet sofort das Aufheizen des Warmwassers |
+
+Ein Druck schreibt den Wert 1 als Startanforderung, an den Einstellungen der Lambda ändert sich nichts. Mehr: [Lambda Cockpit: Brauchwasser](lambda-cockpit-kacheln.md#brauchwasser)
 
 > Warmwasser-Solltemperatur kann auch über die Climate-Entität gesteuert werden. Mehr: [Warmwasser Solltemperatur Steuerung](warmwasser-solltemperatur.md)
 

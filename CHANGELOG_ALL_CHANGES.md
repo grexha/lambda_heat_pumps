@@ -7,6 +7,20 @@
 
 > **📚 Documentation**: A German documentation is currently being built at [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps)
 
+### [3.7.7] - unreleased
+
+**Hot water: start circulation and hot water now:**
+- Two new buttons per boiler: "start circulation interval" (register 2006) and "hot water now" (register 2007). A press sends the start request to the Lambda; only the value 1 is written. The buttons exist only if the controller's firmware serves these registers, so older firmware gets none.
+- Lambda Cockpit: the hot water box shows the circulation state and the two start buttons.
+- If the controller answers these registers with a sentinel (no register, no sensor, no request), there is no button; if the sentinel appears later, the button is unavailable and the cockpit hides it. [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#brauchwasser)
+
+**Action `read_modbus_register`:**
+- A register the controller does not have is no longer an error in the log. The action answers `{"value": null, "served": false}`; a register it has comes back with `"served": true`. Other faults, such as no answer, still fail the action. [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/aktionen-modbus/)
+
+**Diagnostics and messages:**
+- The diagnostics download no longer contains the name of the controller entry or the entity ids of the chosen room thermometers and PV sensor; they show as `**REDACTED**`. Diagnostics often end up in public issues.
+- The repair message "Unknown firmware version" lists the steps and says what happens afterwards.
+
 ### [3.7.6] - 2026-12-06
 
 **Home Assistant 2026.12:**
@@ -584,6 +598,20 @@ This release contains significant changes to the Entity Registry and sensor nami
 <!-- lang:de -->
 
 > **📚 Dokumentation**: Eine deutsche Dokumentation wird derzeit unter [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps) aufgebaut
+
+### [3.7.7] - unveröffentlicht
+
+**Warmwasser: Zirkulation und Warmwasser sofort starten:**
+- Zwei neue Schaltflächen je Boiler: „Zirkulationsintervall starten“ (Register 2006) und „Warmwasser sofort“ (Register 2007). Ein Druck schickt die Startanforderung an die Lambda; geschrieben wird nur der Wert 1. Die Schaltflächen gibt es nur, wenn die Firmware der Steuerung diese Register ausliefert; ältere Firmware bekommt keine.
+- Lambda Cockpit: Der Warmwasser-Kasten zeigt den Zirkulationsstatus und die beiden Start-Schaltflächen.
+- Antwortet die Steuerung bei diesen Registern mit einem Sonderwert (kein Register, kein Fühler, keine Anforderung), gibt es keine Schaltfläche; kommt der Sonderwert später, ist sie nicht verfügbar und das Cockpit blendet sie aus. [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#brauchwasser)
+
+**Aktion `read_modbus_register`:**
+- Ein Register, das die Steuerung nicht hat, steht nicht mehr als Fehler im Log. Die Aktion antwortet mit `{"value": null, "served": false}`; ein vorhandenes Register kommt mit `"served": true`. Andere Störungen, etwa keine Antwort, brechen die Aktion weiter mit einem Fehler ab. [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/aktionen-modbus/)
+
+**Diagnose und Meldungen:**
+- Der Diagnose-Download enthält nicht mehr den Namen des Eintrags und die Entitäts-IDs der gewählten Raumthermometer und des PV-Sensors; sie stehen dort als `**REDACTED**`. Diagnosedateien landen oft in öffentlichen Issues.
+- Die Reparaturmeldung „Unbekannte Firmware-Version“ nennt die Schritte und sagt, was danach passiert.
 
 ### [3.7.6] - 2026-12-06
 

@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
-import yaml
 from homeassistant.config_entries import SOURCE_DHCP, SOURCE_USER, ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
 from homeassistant.core import HomeAssistant
@@ -142,21 +140,22 @@ async def test_an_unreadable_old_config_file_falls_back_to_the_firmware_order(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A migration should not fail the whole entry over an unreadable old file."""
-    with patch("yaml.safe_load", side_effect=yaml.YAMLError("broken")):
-        entry = MockConfigEntry(
-            domain=DOMAIN,
-            version=8,
-            data={
-                CONF_NAME: "EU08L",
-                CONF_HOST: HOST,
-                CONF_PORT: float(PORT),
-                CONF_SLAVE_ID: float(SLAVE_ID),
-            },
-            options={CONF_FIRMWARE_VERSION: "V0.0.8-3K"},
-        )
-        entry.add_to_hass(hass)
-        assert await hass.config_entries.async_setup(entry.entry_id)
-        await hass.async_block_till_done()
+    # Not YAML at all: the read fails the way an unreadable file does.
+    old_config_file.write_text("modbus: [int32_register_order\n")
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=8,
+        data={
+            CONF_NAME: "EU08L",
+            CONF_HOST: HOST,
+            CONF_PORT: float(PORT),
+            CONF_SLAVE_ID: float(SLAVE_ID),
+        },
+        options={CONF_FIRMWARE_VERSION: "V0.0.8-3K"},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
 
     # Nothing is pinned: the firmware's own order applies.
     assert CONF_INT32_REGISTER_ORDER not in entry.options

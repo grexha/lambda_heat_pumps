@@ -25,7 +25,7 @@ from homeassistant.core import (
 )
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.event import async_track_time_interval
-from modbus_connection import ModbusError
+from modbus_connection import IllegalDataAddressError, ModbusError
 
 from .const import (
     CONF_PV_POWER_SENSOR_ENTITY,
@@ -189,11 +189,17 @@ def async_setup_services(hass: HomeAssistant) -> None:
         address = call.data[ATTR_REGISTER_ADDRESS]
         try:
             registers = await coordinator.unit.read_holding_registers(address, 1)
+        except IllegalDataAddressError:
+            # The controller does not have this register: its firmware does not
+            # serve it. That is an answer, not a failure, so it is returned
+            # rather than raised (a raised error lands in the log as an ERROR).
+            _LOGGER.debug("Register %d is not served by this controller", address)
+            return {"value": None, "served": False}
         except ModbusError as err:
             raise HomeAssistantError(
                 f"Could not read register {address}: {err}"
             ) from err
-        return {"value": registers[0]}
+        return {"value": registers[0], "served": True}
 
     async def _write_register(call: ServiceCall) -> None:
         """Write one register, by address."""

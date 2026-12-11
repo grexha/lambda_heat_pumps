@@ -38,6 +38,7 @@ POLL = {
     (1022, 2),  # thermal counter
     (1024, 10),  # the undocumented refrigerant registers
     (2000, 6),  # boiler
+    (2006, 2),  # its start requests (circulation, hot water now)
     (2050, 1),
     (5000, 7),  # heating circuit
     (5007, 1),  # its flow-line setpoint, on its own
@@ -86,7 +87,7 @@ async def test_the_capacity_limits_are_not_in_the_full_poll(
     assert not [
         read for read in controller.reads if 1050 <= read[0] <= 1060
     ], "the capacity limits were read by the full poll"
-    assert len(controller.reads) == 12
+    assert len(controller.reads) == len(POLL)
 
     # They are read, just on their own poll, and one register at a time.
     controller.forget_reads()

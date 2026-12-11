@@ -60,6 +60,11 @@ from .coordinator import LambdaConfigEntry, LambdaCoordinator
 from .entity import LambdaEntity
 from .firmware import firmware_level, parse_firmware_versions
 
+# Every entity reads from the coordinator's poll, and the Modbus connection
+# serializes reads and writes itself, so Home Assistant need not hold entity
+# updates or actions back.
+PARALLEL_UPDATES = 0
+
 _KELVIN = "K"
 
 

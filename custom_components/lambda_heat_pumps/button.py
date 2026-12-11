@@ -5,6 +5,10 @@ hot-water heat-up right now. The controller takes a 1 as the start request and
 keeps nothing on the integration's side, so there is nothing to restore after a
 restart. Only the boiler carries them, and a button is only made where the
 controller serves the register, so an older firmware gets no button at all.
+
+A controller that answers for the register but reads a sentinel there (no
+register, nothing connected, no request) does not offer the request either: no
+button at setup, and an existing one goes unavailable while the sentinel lasts.
 """
 
 from __future__ import annotations
@@ -19,6 +23,11 @@ from modbus_connection import ModbusError
 
 from .coordinator import LambdaConfigEntry, LambdaCoordinator
 from .entity import LambdaEntity
+
+# Every entity reads from the coordinator's poll, and the Modbus connection
+# serializes reads and writes itself, so Home Assistant need not hold entity
+# updates or actions back.
+PARALLEL_UPDATES = 0
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -51,9 +60,14 @@ async def async_setup_entry(
     entities: list[ButtonEntity] = []
     for description in ACTIONS:
         for index in range(1, coordinator.counts["boil"] + 1):
-            if coordinator.component("boil", index).serves(description.field):
+            if _offers(coordinator.component("boil", index), description.field):
                 entities.append(LambdaActionButton(coordinator, description, index))
     async_add_entities(entities)
+
+
+def _offers(component, field: str) -> bool:
+    """Whether the controller serves the request and reads no sentinel there."""
+    return component.serves(field) and getattr(component, field) is not None
 
 
 class LambdaActionButton(LambdaEntity, ButtonEntity):
@@ -79,6 +93,13 @@ class LambdaActionButton(LambdaEntity, ButtonEntity):
         )
         self.entity_description = description
         self._attr_translation_key = description.key
+
+    @property
+    def available(self) -> bool:
+        """Unavailable while the controller reads a sentinel for the request."""
+        return super().available and _offers(
+            self.coordinator.component("boil", self._index), self.entity_description.field
+        )
 
     async def async_press(self) -> None:
         """Write the start request, then read the boiler back."""

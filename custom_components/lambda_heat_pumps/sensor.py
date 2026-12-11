@@ -95,6 +95,11 @@ from .entity import LambdaEntity
 from .firmware import firmware_level, serves
 from .lambda_modbus.enums import HeatingCircuitOperatingState, LambdaState
 
+# Every entity reads from the coordinator's poll, and the Modbus connection
+# serializes reads and writes itself, so Home Assistant need not hold entity
+# updates or actions back.
+PARALLEL_UPDATES = 0
+
 # --------------------------------------------------------------------------
 # Register sensors
 # --------------------------------------------------------------------------

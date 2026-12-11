@@ -4,7 +4,7 @@ title: "Lambda Cockpit: die Kacheln"
 
 # Lambda Cockpit: die Kacheln
 
-*Zuletzt geändert am 06.12.2026*
+*Zuletzt geändert am 11.12.2026*
 
 Diese Seite erklärt jeden Teil des [Lambda Cockpits](lambda-cockpit.md). Das Symbol **?** oben an einer Kachel führt direkt zum passenden Abschnitt. Die kleinen **i** in den Kacheln klappen dagegen eine Kurzinfo direkt im Cockpit auf.
 
@@ -51,9 +51,18 @@ Läuft die Zirkulationspumpe oder lief sie vor kurzem, steht daneben „Zirku l�
 
 **Solltemperatur:** stellt die Warmwasser-Temperatur der Lambda (wird in die Lambda geschrieben).
 
+**Zirkulation starten** und **WW jetzt aufheizen** (ab 3.7.7): Zwei Knöpfe unter dem Speicher. Ein Druck schickt eine einmalige Startanforderung an die Lambda: „Zirkulation starten“ startet ein Zirkulationsintervall (Register 2006), „WW jetzt aufheizen“ startet sofort das Aufheizen des Warmwassers (Register 2007). Geschrieben wird nur der Wert 1, an den Einstellungen der Lambda ändert sich nichts. Den Rest entscheidet die Lambda selbst, z. B. wie lange die Zirkulation läuft und bis zu welcher Temperatur sie aufheizt.
+
+Die Knöpfe gibt es nur, wenn die Firmware der Steuerung diese Register ausliefert. Antwortet die Steuerung dort nicht oder mit einem Sonderwert (kein Register, kein Fühler, keine Anforderung), legt die Integration die Knöpfe nicht an, und das Cockpit zeigt sie nicht. Kommt der Sonderwert erst später, sind die Knöpfe solange nicht verfügbar und verschwinden aus dem Cockpit. Dasselbe gilt für die Anzeige „Zirku“: Sie erscheint nur, wenn die Steuerung den Zustand der Zirkulationspumpe meldet (Register 2005).
+
+In Home Assistant heißen die beiden Schaltflächen **Zirkulationsintervall starten** und **Warmwasser sofort aufheizen** und gehören zum Gerät des Boilers. Sie lassen sich auch in Automationen nutzen (Aktion `button.press`), z. B. morgens vor dem Duschen.
+
 ## Puffer
 
 Der Pufferspeicher mit den Temperaturen oben und unten. Oben links steht das Puffer-Soll. Es kommt in dieser Reihenfolge: der Sensor, den Sie unter [Einstellungen](lambda-cockpit-einstellungen.md#puffer-sollwert) gewählt haben, sonst der Puffer-Sollwert, den die Lambda meldet (Register 3004). Nur wenn beides fehlt und die [Ausweichrechnung](lambda-cockpit-einstellungen.md#ausweichrechnung) eingeschaltet ist, rechnet das Cockpit aus dem höchsten Heizkreis-Sollwert plus dem **Solltemperaturoffset Heizbetrieb** (eine Kopie vom Display, siehe Hinweis oben). Ohne Wert zeigt die Kachel „–“.
+
+!!! tip "Puffer-Soll fehlt nach dem Update?"
+    Bis 3.7.2 hat das Cockpit das Puffer-Soll immer selbst ausgerechnet. Seit 3.7.3 zeigt es den Wert, den die Lambda meldet, und die Rechnung ist seit 3.7.4 standardmäßig aus. Meldet Ihre Lambda kein Puffer-Soll, schalten Sie in den [Einstellungen](lambda-cockpit-einstellungen.md#ausweichrechnung) die **Ausweichrechnung** ein oder wählen dort einen eigenen Sensor. Die Einstellung bleibt bei Updates des Dashboards erhalten.
 
 ## Heizkreis
 

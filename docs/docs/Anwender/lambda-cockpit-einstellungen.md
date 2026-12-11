@@ -4,7 +4,7 @@ title: "Lambda Cockpit: Einstellungen"
 
 # Lambda Cockpit: Einstellungen
 
-*Zuletzt geändert am 29.11.2026*
+*Zuletzt geändert am 11.12.2026*
 
 Der Tab **Einstellungen** im [Lambda Cockpit](lambda-cockpit.md) (Schaltfläche *Einstellungen* im Bereich *Aktionen*) enthält Einstellungen, die das Cockpit selbst betreffen: Puffer-Sollwert, Darstellung (hell oder dunkel), Wärmefahrplan und Heizkörper oder Fußbodenheizung. Sie werden in Home Assistant gespeichert und bleiben beim Neustart und bei einer Aktualisierung des Dashboards erhalten. Die Erklärungen einzelner Kacheln stehen auf [Lambda Cockpit: die Kacheln](lambda-cockpit-kacheln.md).
 
@@ -36,6 +36,19 @@ Das Ergebnis wird nur angezeigt, wenn es zwischen 0 und 90 °C liegt. Sonst blei
 
 !!! note "Die Ausweichrechnung ist eine Näherung"
     Sie nimmt an, dass der Puffer genau so viel über dem Heizkreis-Sollwert liegt, wie der Offset angibt. Ob das bei Ihrer Anlage stimmt, prüfen Sie am Display. Stimmt der Wert der Lambda, brauchen Sie die Ausweichrechnung nicht.
+
+## Welche Entitäten das Puffer-Soll braucht
+
+Steht oben links im Puffer „–“, prüfen Sie unter **Einstellungen → Entitäten**, ob diese Entitäten da sind und einen Zahlenwert haben (`<name>` ist der Name Ihrer Lambda, z. B. `eu08l`):
+
+| Quelle | Entität | Hinweis |
+|---|---|---|
+| Ausgewählter Sensor | der Sensor unter *Puffer-Sollwert* | Hat Vorrang, solange er eine Zahl liefert. |
+| Wert der Lambda | `sensor.<name>_buff1_buffer_temperature_high_setpoint` | Register 3004. Gibt es nur mit Puffermodul. Steht er auf „Unbekannt“ oder „Nicht verfügbar“, meldet Ihre Lambda keinen Wert; dann hilft die Ausweichrechnung. |
+| Ausweichrechnung: Heizkreis-Sollwert | `sensor.<name>_hc1_target_temp_flow_line` | Register 5007, Soll-Vorlauf. Bei Firmware V0.0.3-3K und V0.0.4-3K nimmt das Cockpit stattdessen `sensor.<name>_hc1_flow_line_temperature_setpoint`. Bei mehreren Heizkreisen zählt der höchste. |
+| Ausweichrechnung: Puffer-Offset | `number.<name>_buff1_buffer_setpoint_offset_number` | *Solltemperaturoffset Heizbetrieb*. Entsteht nur mit der Cockpit-Option der Integration. Fehlt sie, rechnet das Cockpit mit 1 K. |
+
+Auch mit eingeschalteter Ausweichrechnung bleibt die Anzeige leer, solange der Heizkreis keine Wärme anfordert, z. B. im Sommer oder im Standby. Die Lambda meldet dann als Soll-Vorlauf 0, und ohne Heizkreis-Sollwert gibt es nichts zu rechnen.
 
 ## Darstellung
 

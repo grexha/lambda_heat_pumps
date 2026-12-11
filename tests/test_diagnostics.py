@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from homeassistant.components.diagnostics import REDACTED
 from homeassistant.core import HomeAssistant
@@ -10,10 +12,16 @@ from pytest_homeassistant.components.diagnostics import (
     get_diagnostics_for_config_entry,
 )
 
-from custom_components.lambda_heat_pumps.const import CONF_HOST
+from custom_components.lambda_heat_pumps.const import (
+    CONF_HOST,
+    CONF_NAME_PREFIX,
+    CONF_PV_POWER_SENSOR_ENTITY,
+    CONF_ROOM_TEMPERATURE_ENTITY,
+    CONF_ROOM_THERMOSTAT_CONTROL,
+)
 
 from .conftest import Controller
-from .test_init import setup_entry
+from .test_init import HOST, setup_entry
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
 
@@ -88,6 +96,39 @@ async def test_the_host_is_redacted(
     diagnostics = await _diagnostics(hass, entry, hass_client)
 
     assert diagnostics["entry"]["data"][CONF_HOST] == REDACTED
+
+
+async def test_names_and_rooms_do_not_go_in_the_download(
+    hass: HomeAssistant, controller: Controller, hass_client
+) -> None:
+    """Nothing that names the user, their rooms or their devices is in the dump.
+
+    Diagnostics get pasted into public issues. The controller's name is often a
+    place or a person, and the thermometer and PV sensor ids carry room and
+    device names.
+    """
+    entry = await setup_entry(
+        hass,
+        controller,
+        legacy=True,
+        options={
+            CONF_ROOM_THERMOSTAT_CONTROL: True,
+            CONF_ROOM_TEMPERATURE_ENTITY.format(1): "sensor.kinderzimmer_anna_temperatur",
+            CONF_PV_POWER_SENSOR_ENTITY: "sensor.wechselrichter_hausdach_leistung",
+        },
+    )
+    diagnostics = await _diagnostics(hass, entry, hass_client)
+    dump = json.dumps(diagnostics)
+
+    for private in (HOST, "EU08L", "eu08l", "kinderzimmer", "anna", "hausdach"):
+        assert private not in dump, f"{private!r} is in the diagnostics download"
+    assert diagnostics["entry"]["data"][CONF_NAME_PREFIX] == REDACTED
+    options = diagnostics["entry"]["options"]
+    assert options[CONF_ROOM_TEMPERATURE_ENTITY.format(1)] == REDACTED
+    assert options[CONF_PV_POWER_SENSOR_ENTITY] == REDACTED
+    # What helps debugging stays: whether the feature is on.
+    assert options[CONF_ROOM_THERMOSTAT_CONTROL] is True
+
 
 async def test_the_dump_still_carries_the_capacity_limits(
     hass: HomeAssistant, controller: Controller, hass_client

@@ -10,7 +10,7 @@
 // the card YAML; a slot without an entity hides what depends on it.
 // =====================================================================
 
-const LCC_VERSION = "3.7.6";
+const LCC_VERSION = "3.7.7";
 
 // The heat pump values the cockpit shows. A second heat pump has a twin slot
 // for each, with "2" appended (vl2, power2, …).
@@ -913,7 +913,9 @@ class LambdaCockpitCard extends HTMLElement {
     const state = this._has("ww_zirk_pump")
       ? `<div class="zirkst" data-ent="${lccEsc(this._id("ww_zirk_pump"))}"><span>🔁 ${L("circ")}</span><b class="${zk.mode}">${txt}</b></div>`
       : "";
-    const btn = (label, key) => this._has(key)
+    // Only where the button exists and the controller offers the request now.
+    const offered = (key) => { const s = this._st(key); return !!s && s.state !== "unavailable"; };
+    const btn = (label, key) => offered(key)
       ? `<button class="wwbtn" data-act="press" data-ent="${lccEsc(this._id(key))}">${label}</button>`
       : "";
     const buttons = btn(`▶ ${L("circ_start")}`, "ww_zirk_start") + btn(`🔥 ${L("ww_now")}`, "ww_manual");

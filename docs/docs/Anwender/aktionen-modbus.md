@@ -4,7 +4,7 @@ title: "Aktionen (read / write Modbus register)"
 
 # Aktionen (read / write Modbus register)
 
-*Zuletzt geändert am 17.10.2026*
+*Zuletzt geändert am 11.12.2026*
 
 Die Lambda Heat Pumps Integration bietet Aktionen zum direkten Lesen und Schreiben von Modbus-Registern. Diese Funktionen sind nützlich für Automatisierungen, erweiterte Konfigurationen, Fehlerbehebung oder spezielle Anwendungsfälle.
 
@@ -25,6 +25,8 @@ Liest einen Wert aus einem Modbus-Register.
 **Rückgabewert:**
 
 Die Aktion liefert ihre Antwort als **Antwortdaten** zurück: `value` ist der **Rohwert** des Registers (0–65535), ohne Skalierung. Ein Temperaturregister mit Skalierung 0,1 liefert also z. B. `482` für 48,2 °C, und ein negativer Wert erscheint im Zweierkomplement (z. B. `65535` für −1) – es gibt **keinen** Sensor, der den zuletzt gelesenen Wert automatisch speichert. In Automatisierungen fangen Sie die Antwort mit `response_variable` ab:
+
+`served` sagt, ob die Lambda das Register hat (ab 3.7.7). Gibt es das Register auf Ihrer Firmware nicht, kommt `{"value": null, "served": false}` zurück. Das ist kein Fehler, sondern die Antwort der Lambda: Sie meldet, dass sie diese Adresse nicht kennt. Andere Störungen, etwa keine Antwort der Lambda, brechen die Aktion weiterhin mit einem Fehler ab.
 
 **Beispiel:**
 ```yaml

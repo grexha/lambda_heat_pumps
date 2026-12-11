@@ -4,11 +4,17 @@ title: "Release 3.7"
 
 # Release 3.7
 
-*Zuletzt geändert am 06.12.2026*
+*Zuletzt geändert am 11.12.2026*
 
 **3.7.6 ist das aktuelle Release** (06.12.2026). Das Cockpit zeigt ein Foto der Lambda in der Farbe des Betriebszustands und eine zweite Wärmepumpe; die Schaltpunkte des Heizkreises sind korrigiert, und die Warnungen von Home Assistant 2026.12 sind beseitigt. 3.7.5 (29.11.2026) zeigte die Vorlaufwerte direkt in der Heizkurve und brachte eine helle Darstellung des Cockpits und einen Schalter für den Wärmefahrplan. 3.7.4 (29.11.2026) korrigierte die Heizzyklen nach dem Abtauen, die Anzeige des PV-Überschusses bei der Kodierung `neg` und bringt im Cockpit einen Tab **Einstellungen**. Das Cockpit folgt jetzt den Optionen der Integration, ohne neu geschrieben zu werden. 3.7.1 (14.11.2026) erweiterte das Lambda Cockpit um mehrere Heizkreise, Kompressorstarts und eine Hilfe zu jeder Kachel. 3.7.0 (09.11.2026) brachte das **Lambda Cockpit** mit: ein fertiges Dashboard für die Wärmepumpe, das die Integration auf Wunsch selbst anlegt. Dazu kommen neue Sensoren für Laufzeiten und Umschaltungen sowie einige Korrekturen. Voraussetzung bleibt **Home Assistant 2026.9.0 oder neuer**.
 
 Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_heat_pumps/blob/main/CHANGELOG.md){:target="_blank" rel="noopener noreferrer"}. Wer von 2.x kommt, liest zuerst [Release 3.6](release-3-6.md).
+
+## Neu in 3.7.7 (noch nicht veröffentlicht)
+
+- **Zirkulation und Warmwasser sofort starten:** Je Boiler zwei neue Schaltflächen, **Zirkulationsintervall starten** (Register 2006) und **Warmwasser sofort aufheizen** (Register 2007). Ein Druck schickt eine einmalige Startanforderung an die Lambda; geschrieben wird nur der Wert 1. Im Cockpit stehen sie als **Zirkulation starten** und **WW jetzt aufheizen** unter dem Warmwasserspeicher, dazu der Zustand der Zirkulationspumpe. Details: [Brauchwasser](../Anwender/lambda-cockpit-kacheln.md#brauchwasser).
+- **Nur wenn die Steuerung es kann:** Die Schaltflächen gibt es nur, wenn die Firmware die Register ausliefert. Antwortet die Steuerung dort mit einem Sonderwert, legt die Integration sie nicht an; kommt der Sonderwert später, sind sie nicht verfügbar. Ältere Firmware bekommt keine Schaltflächen und sieht im Cockpit nichts davon.
+- **Aktion `read_modbus_register`:** Fragt man ein Register ab, das die Lambda nicht hat, steht kein Fehler mehr im Log. Die Antwort ist `{"value": null, "served": false}`. Details: [Aktionen](../Anwender/aktionen-modbus.md#read_modbus_register).
 
 ## Neu in 3.7.6
 
@@ -110,6 +116,7 @@ Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_he
 
 | Version | Wichtigste Änderung |
 |---|---|
+| 3.7.7 (noch nicht veröffentlicht) | Zirkulation und Warmwasser sofort starten (Register 2006/2007), nur wenn die Firmware sie ausliefert |
 | 3.7.6 | Foto der Lambda im Cockpit; zweite Wärmepumpe im Cockpit; Schaltpunkt Heizkreis korrigiert; keine Warnungen unter Home Assistant 2026.12 |
 | 3.7.5 | Vorlaufwerte in der Heizkurve (#156); Darstellung hell oder dunkel; Schalter Wärmefahrplan; Einstellungen wirken sofort |
 | 3.7.4 | Tab „Einstellungen“ (Puffer-Sollwert, Ausweichrechnung, Heizkörper/Fußbodenheizung); Cockpit folgt den Optionen; Heizzyklen nach Abtauen (#183); PV-Kodierung `neg` im Cockpit (#169); Soll-Vorlauf bei verwaistem Sensor |
