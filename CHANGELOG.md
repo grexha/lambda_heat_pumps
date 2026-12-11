@@ -23,6 +23,15 @@
 - The diagnostics download no longer contains the name of the controller entry or the entity ids of the chosen room thermometers and PV sensor; they show as `**REDACTED**`. Diagnostics often end up in public issues.
 - The repair message "Unknown firmware version" lists the steps and says what happens afterwards.
 
+**Documentation (German):**
+- Cockpit settings: which entities the buffer setpoint needs, and why it can stay empty with the fallback calculation switched on (no heat demand). [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-einstellungen/#welche-entitaten-das-puffer-soll-braucht)
+- Sensor overview: the two new buttons with entity id and register. [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/sensoren-uebersicht/#warmwasserspeicher-boiler)
+- Card "All Lambda entities": explanation texts for the two buttons.
+
+**Internal:**
+- `PARALLEL_UPDATES` set in every platform (same behaviour as before) and a `quality_scale.yaml` with the state of each rule of the Home Assistant quality scale.
+- Tests: 254 green. Config file tests use a broken YAML file instead of patching `yaml.safe_load` globally.
+
 ### [3.7.6] - 2026-12-06
 
 **Home Assistant 2026.12:**
@@ -131,6 +140,15 @@
 **Diagnose und Meldungen:**
 - Der Diagnose-Download enthält nicht mehr den Namen des Eintrags und die Entitäts-IDs der gewählten Raumthermometer und des PV-Sensors; sie stehen dort als `**REDACTED**`. Diagnosedateien landen oft in öffentlichen Issues.
 - Die Reparaturmeldung „Unbekannte Firmware-Version“ nennt die Schritte und sagt, was danach passiert.
+
+**Dokumentation:**
+- Cockpit-Einstellungen: welche Entitäten das Puffer-Soll braucht und warum es trotz Ausweichrechnung leer bleiben kann (kein Wärmebedarf). [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-einstellungen/#welche-entitaten-das-puffer-soll-braucht)
+- Sensoren-Übersicht: die beiden neuen Schaltflächen mit Entitäts-ID und Register. [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/sensoren-uebersicht/#warmwasserspeicher-boiler)
+- Karte „Alle Lambda-Entitäten“: Erklärtexte für die beiden Schaltflächen.
+
+**Intern:**
+- `PARALLEL_UPDATES` in jeder Plattform gesetzt (Verhalten wie bisher) und eine `quality_scale.yaml` mit dem Stand jeder Regel der Home-Assistant-Qualitätsskala.
+- Tests: 254 grün. Die Tests zur Konfigurationsdatei nutzen eine kaputte YAML-Datei statt `yaml.safe_load` global zu patchen.
 
 ### [3.7.6] - 2026-12-06
 

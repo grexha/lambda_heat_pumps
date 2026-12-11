@@ -15,6 +15,15 @@ Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_he
 - **Zirkulation und Warmwasser sofort starten:** Je Boiler zwei neue Schaltflächen, **Zirkulationsintervall starten** (Register 2006) und **Warmwasser sofort aufheizen** (Register 2007). Ein Druck schickt eine einmalige Startanforderung an die Lambda; geschrieben wird nur der Wert 1. Im Cockpit stehen sie als **Zirkulation starten** und **WW jetzt aufheizen** unter dem Warmwasserspeicher, dazu der Zustand der Zirkulationspumpe. Details: [Brauchwasser](../Anwender/lambda-cockpit-kacheln.md#brauchwasser).
 - **Nur wenn die Steuerung es kann:** Die Schaltflächen gibt es nur, wenn die Firmware die Register ausliefert. Antwortet die Steuerung dort mit einem Sonderwert, legt die Integration sie nicht an; kommt der Sonderwert später, sind sie nicht verfügbar. Ältere Firmware bekommt keine Schaltflächen und sieht im Cockpit nichts davon.
 - **Aktion `read_modbus_register`:** Fragt man ein Register ab, das die Lambda nicht hat, steht kein Fehler mehr im Log. Die Antwort ist `{"value": null, "served": false}`. Details: [Aktionen](../Anwender/aktionen-modbus.md#read_modbus_register).
+- **Diagnose ohne Namen:** Der Diagnose-Download enthält nicht mehr den Namen des Eintrags und die Entitäts-IDs der gewählten Raumthermometer und des PV-Sensors; sie stehen dort als `**REDACTED**`. Diagnosedateien landen oft in öffentlichen Issues. Registerwerte, Module und Zähler bleiben für die Fehlersuche drin.
+- **Meldung „Unbekannte Firmware-Version“:** nennt die Schritte nummeriert und sagt, was danach passiert.
+- **Doku:** [Welche Entitäten das Puffer-Soll braucht](../Anwender/lambda-cockpit-einstellungen.md#welche-entitaten-das-puffer-soll-braucht), mit dem Hinweis, warum es ohne Wärmebedarf leer bleibt. Die beiden Schaltflächen stehen in der [Sensoren-Übersicht](../Anwender/sensoren-uebersicht.md#warmwasserspeicher-boiler) und haben in der Karte „Alle Lambda-Entitäten“ einen Erklärtext.
+
+!!! info "Nach dem Update"
+    1. **Home Assistant neu starten**, wie nach jedem Update der Integration.
+    2. **Im Browser die Seite einmal neu laden (F5).** In der Companion-App die App ganz schließen und neu öffnen.
+
+    Das Dashboard „Lambda Cockpit“ muss nicht neu geschrieben werden. Ein vorhandenes Cockpit findet die beiden Schaltflächen selbst, sobald die Steuerung sie anbietet.
 
 ## Neu in 3.7.6
 
@@ -116,7 +125,7 @@ Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_he
 
 | Version | Wichtigste Änderung |
 |---|---|
-| 3.7.7 (noch nicht veröffentlicht) | Zirkulation und Warmwasser sofort starten (Register 2006/2007), nur wenn die Firmware sie ausliefert |
+| 3.7.7 (noch nicht veröffentlicht) | Zirkulation und Warmwasser sofort starten (Register 2006/2007), nur wenn die Firmware sie ausliefert; Diagnose ohne Namen; `read_modbus_register` ohne Fehler bei fehlendem Register |
 | 3.7.6 | Foto der Lambda im Cockpit; zweite Wärmepumpe im Cockpit; Schaltpunkt Heizkreis korrigiert; keine Warnungen unter Home Assistant 2026.12 |
 | 3.7.5 | Vorlaufwerte in der Heizkurve (#156); Darstellung hell oder dunkel; Schalter Wärmefahrplan; Einstellungen wirken sofort |
 | 3.7.4 | Tab „Einstellungen“ (Puffer-Sollwert, Ausweichrechnung, Heizkörper/Fußbodenheizung); Cockpit folgt den Optionen; Heizzyklen nach Abtauen (#183); PV-Kodierung `neg` im Cockpit (#169); Soll-Vorlauf bei verwaistem Sensor |
