@@ -16,7 +16,7 @@ Die Integration bringt ein fertiges Dashboard mit, das sich mit einem Schalter i
 
 - **Cockpit:** Betriebszustand mit animierter Außeneinheit, Vorlauf/Rücklauf, Verdichter, Leistung und Arbeitszahl, Kompressorstarts heute, Warmwasser, Puffer und Heizkreis im Stil der Lambda-Regelung, Heizkurve mit Außentemperatur laut Wärmefahrplan, aktuelle Schaltpunkte, Laufzeiten, Energie heute und Jahresarbeitszahl.
 - **Bedienung direkt im Cockpit:** Warmwasser-Solltemperatur, Heizkurven-Offset, Raum-Soll und maximale Puffertemperatur.
-- **Zirkulation und Warmwasser sofort starten (ab 3.8.0):** zwei Schaltflächen je Boiler (Register 2006 und 2007), auch im Cockpit. Nur wenn die Firmware der Steuerung diese Register ausliefert.
+- **Zirkulation und Warmwasser sofort starten (ab 3.8.0):** zwei Schaltflächen je Boiler (Register 2006 und 2007), auch im Cockpit. Nur mit dem neuen Display der Lambda und einer aktuellen Firmware, die diese Register ausliefert.
 - **Mehrere Heizkreise (ab 3.7.1):** Kachel Heizbetrieb je Heizkreis auf der Hauptseite und ein Reiter je Heizkreis mit Heizkurve, Schaltpunkt und Grenzwerten; dazu die Karte **Lambda Heizkreis** für eigene Dashboards.
 - **Hilfe zu jeder Kachel (ab 3.7.1):** Das **?** öffnet die Erklärung auf der Seite [Lambda Cockpit: die Kacheln](lambda-cockpit-kacheln.md).
 - **Entitäten-Übersicht:** alle Entitäten der Integration nach Modulen sortiert, mit Suche und Erklärung zu jedem Wert.

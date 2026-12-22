@@ -6,7 +6,7 @@ title: "Release 3.8"
 
 *Zuletzt geändert am 22.12.2026*
 
-**3.8.0 ist das aktuelle Release** (22.12.2026). Es bringt Schaltflächen, mit denen sich die Zirkulation und das Aufheizen des Warmwassers sofort starten lassen. Im Cockpit zeigt ein Pumpensymbol, ob die Zirkulationspumpe läuft. Dazu kommen Korrekturen bei der Außentemperatur und am Solarmodul. Voraussetzung bleibt **Home Assistant 2026.9.0 oder neuer**.
+**3.8.0 ist das aktuelle Release** (22.12.2026). Es bringt Schaltflächen, mit denen sich die Zirkulation und das Aufheizen des Warmwassers sofort starten lassen, sichtbar mit dem neuen Display der Lambda und einer aktuellen Firmware. Im Cockpit zeigt ein Pumpensymbol, ob die Zirkulationspumpe läuft. Dazu kommen Korrekturen bei der Außentemperatur und am Solarmodul. Voraussetzung bleibt **Home Assistant 2026.9.0 oder neuer**.
 
 Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_heat_pumps/blob/main/CHANGELOG.md){:target="_blank" rel="noopener noreferrer"}. Die Releases davor stehen unter [Release 3.7](release-3-7.md).
 
@@ -22,7 +22,7 @@ Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_he
 ### Warmwasser
 
 - **Zirkulation und Warmwasser sofort starten:** Je Boiler gibt es zwei neue Schaltflächen, **Zirkulationsintervall starten** (Register 2006) und **Warmwasser sofort aufheizen** (Register 2007). Ein Druck schickt eine einmalige Startanforderung an die Lambda, geschrieben wird nur der Wert 1. Im Cockpit stehen sie als **Zirkulation starten** und **WW jetzt aufheizen** über dem Warmwasserspeicher. Details: [Brauchwasser](../Anwender/lambda-cockpit-kacheln.md#brauchwasser).
-- **Nur wenn die Steuerung es kann:** Die Schaltflächen gibt es nur, wenn die Firmware die Register ausliefert. Antwortet die Steuerung dort mit einem Sonderwert, legt die Integration sie nicht an. Kommt der Sonderwert erst später, sind sie nicht verfügbar. Ältere Firmware bekommt keine Schaltflächen und sieht im Cockpit nichts davon.
+- **Nur mit neuem Display und neuer Firmware:** Die Schaltflächen gibt es nur mit dem neuen Display der Lambda und einer aktuellen Firmware, die die Register ausliefert. Antwortet die Steuerung dort mit einem Sonderwert, legt die Integration sie nicht an. Kommt der Sonderwert erst später, sind sie nicht verfügbar. Alle anderen Steuerungen bekommen keine Schaltflächen und sehen im Cockpit nichts davon.
 - **Zirkulationspumpe im Cockpit:** Ein Pumpensymbol am Warmwasserspeicher zeigt die Zirkulationspumpe, grün, solange sie läuft. „Zirku vor … min“ steht nur da, wenn das Cockpit das Ende des Laufs selbst gesehen hat. Nach einem Neustart oder dem Neuladen der Seite fehlt die Angabe, statt eine falsche Zeit zu zeigen. Meldet die Steuerung keine Zirkulationspumpe, gibt es weder Symbol noch Text.
 
 ### Sensoren
@@ -47,7 +47,7 @@ Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_he
     2. **Im Browser die Seite einmal neu laden (F5).** In der Companion-App die App ganz schließen und neu öffnen.
     3. **Nur mit Solarmodul:** die Schritte aus dem Kasten **Breaking Changes** oben erledigen.
 
-    Das Dashboard „Lambda Cockpit“ muss nicht neu geschrieben werden. Ein vorhandenes Cockpit findet die beiden Schaltflächen selbst, sobald die Steuerung sie anbietet.
+    Das Dashboard „Lambda Cockpit“ muss nicht neu geschrieben werden. Ein vorhandenes Cockpit findet die beiden Schaltflächen selbst, sobald die Steuerung sie anbietet (neues Display, aktuelle Firmware).
 
 ## Versionen 3.8
 
