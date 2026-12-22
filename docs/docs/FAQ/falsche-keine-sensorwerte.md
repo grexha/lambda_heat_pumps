@@ -4,7 +4,7 @@ title: "FAQ – Falsche / keine Sensorwerte"
 
 # Falsche oder keine Sensorwerte
 
-*Zuletzt geändert am 27.11.2026*
+*Zuletzt geändert am 22.12.2026*
 
 Hier finden Sie die häufigsten Ursachen und Lösungen, wenn Sensoren **falsche Werte** anzeigen oder **gar keine Werte** liefern.
 
@@ -106,8 +106,9 @@ Lambda-Protokoll für einen von außen eingespeisten Außenwert gedacht.
 - `0xF448` und `0x8000` werden bei Messwerten immer als „unbekannt“ angezeigt.
   `0xFFFF` wird seit Version 3.5.2 bei den betroffenen Registern
   (Außentemperatur, Puffer- und Heizkreis-Anforderungen) ebenfalls herausgefiltert.
-- Die Außentemperatur `ambient_temperature` wird ab Firmware V0.0.10-3K nicht mehr
-  angelegt. Nutzen Sie stattdessen **`ambient_temperature_calculated`** (Register
-  0004): Das ist die Außentemperatur, mit der die Lambda rechnet.
+- Die Außentemperatur `ambient_temperature` wird bei Firmware V1.0.2-3K bis
+  V1.0.8-3K nicht angelegt (von 3.6 bis 3.7.6 schon ab V0.0.10-3K nicht). Nutzen
+  Sie dort **`ambient_temperature_calculated`** (Register 0004): Das ist die
+  Außentemperatur, mit der die Lambda rechnet.
 - Anforderungsregister sind ab Version 3.6 bei neuen Installationen standardmäßig
   deaktiviert, weil sie nur bei einer aktiven Anforderung einen Wert haben.

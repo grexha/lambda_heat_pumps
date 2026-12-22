@@ -2,11 +2,12 @@
 title: "Releases"
 ---
 
-*Zuletzt geändert am 06.12.2026*
+*Zuletzt geändert am 22.12.2026*
 
 Übersicht der Release-Dokumentation.
 
-- [Release 3.7](release-3-7.md) (aktuelles Release 3.7.6)
+- [Release 3.8](release-3-8.md) (aktuelles Release 3.8.0)
+- [Release 3.7](release-3-7.md)
 - [Release 3.6](release-3-6.md) (enthält 3.5.x)
 - [Release 2.6.0](release-2-6-0.md)
 - [Release 2.5.0](release-2-5-0.md)

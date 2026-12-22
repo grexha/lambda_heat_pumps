@@ -58,7 +58,7 @@ from .ranges import (
     base_address,
     module_ranges,
 )
-from .solar import Solar, SolarLowFirst
+from .solar import Solar
 
 if TYPE_CHECKING:
     from modbus_connection import ModbusUnit, WordOrder
@@ -159,14 +159,13 @@ class LambdaHeatPump:
     async def async_setup(self) -> None:
         """Probe the controller and build each module from what it serves."""
         heat_pump_class = HeatPump if self._word_order == "big" else HeatPumpLowFirst
-        solar_class = Solar if self._word_order == "big" else SolarLowFirst
 
         self.ambient = await self._build(Ambient, 0, AMBIENT_RANGES)
         self.e_manager = await self._build(EManager, 0, E_MANAGER_RANGES)
         self.heat_pumps = await self._build_all(heat_pump_class, "hp")
         self.boilers = await self._build_all(Boiler, "boil")
         self.buffers = await self._build_all(Buffer, "buff")
-        self.solar_modules = await self._build_all(solar_class, "sol")
+        self.solar_modules = await self._build_all(Solar, "sol")
         self.heating_circuits = await self._build_all(HeatingCircuit, "hc")
         self.capacity_limits = await self._build_all(
             HeatPumpCapacityLimits, "hp", HP_CAPACITY_RANGES

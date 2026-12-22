@@ -40,9 +40,9 @@ _HP_RANGES: tuple[Range, ...] = (
 # its own poll: eleven requests for settings an installer changes, against five
 # for everything a heat pump measures.
 HP_CAPACITY_RANGES: tuple[Range, ...] = tuple((n, n) for n in range(50, 61))
-_BOIL_RANGES: tuple[Range, ...] = ((0, 5), (50, 50))
+_BOIL_RANGES: tuple[Range, ...] = ((0, 5), (6, 7), (50, 50))  # 6-7: start requests
 _BUFF_RANGES: tuple[Range, ...] = ((0, 9), (50, 50))
-_SOL_RANGES: tuple[Range, ...] = ((0, 4), (5, 6), (50, 51))  # 5-6 is energy_total
+_SOL_RANGES: tuple[Range, ...] = ((0, 4), (50, 51))
 _HC_RANGES: tuple[Range, ...] = (
     (0, 6),
     (7, 7),  # flow-line setpoint — only answered on its own

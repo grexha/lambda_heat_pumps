@@ -94,14 +94,11 @@
       "collector_temperature": {
         "name": "Collector Temperature"
       },
-      "energy_total": {
-        "name": "Energy Total"
-      },
       "maximum_buffer_temp": {
         "name": "Maximum Buffer Temperature"
       },
       "power_current": {
-        "name": "Current Power"
+        "name": "Storage 2 Temperature"
       },
       "request_flow_line_temp_setpoint": {
         "name": "Request Flow Setpoint"
@@ -113,7 +110,7 @@
         "name": "Request Return Setpoint"
       },
       "storage_temperature": {
-        "name": "Storage Temperature"
+        "name": "Storage 1 Temperature"
       },
       "error_state": {
         "name": "Error State"
@@ -260,7 +257,7 @@
         "name": "Maximum Temperature"
       },
       "maximum_buffer_temperature": {
-        "name": "Maximum Temperature"
+        "name": "Maximum Storage Temperature"
       },
       "buffer_changeover_temperature": {
         "name": "Changeover Temperature"
@@ -604,6 +601,14 @@
         "name": "Hot Water"
       }
     },
+    "button": {
+      "circulation_interval_start_button": {
+        "name": "Start circulation interval"
+      },
+      "hot_water_immediate_start_button": {
+        "name": "Heat hot water now"
+      }
+    },
     "number": {
       "heating_curve_cold_outside_temp": {
         "name": "Cold Point -22°C"
@@ -705,7 +710,7 @@
   "issues": {
     "unknown_firmware": {
       "title": "Unknown firmware version on {name}",
-      "description": "The firmware version {firmware} brought over from an older version of the integration is not known. {name} now uses {fallback}, which decides which sensors are created and how the 32-bit counters are read.\n\nOpen the integration, choose **Reconfigure** and select the firmware shown on the heat pump display (status line of the heat pump page)."
+      "description": "The firmware version {firmware} brought over from an older version of the integration is not known. {name} now uses {fallback}, which decides which sensors are created and how the 32-bit counters are read.\n\n1. Open the integration and choose **Reconfigure**.\n2. Select the firmware shown on the heat pump display (status line of the heat pump page) and save.\n\nThe integration then reloads with that firmware and creates the sensors it has. This message disappears."
     },
     "register_order": {
       "title": "Check the 32-bit register order of {name}",

@@ -10,7 +10,7 @@
 // the card YAML; a slot without an entity hides what depends on it.
 // =====================================================================
 
-const LCC_VERSION = "3.7.6";
+const LCC_VERSION = "3.8.0";
 
 // The heat pump values the cockpit shows. A second heat pump has a twin slot
 // for each, with "2" appended (vl2, power2, …).
@@ -28,7 +28,7 @@ const lccHp2 = (key) => key + "2";
 const LCC_SLOTS = [
   "op", "hpstate", "err", "errnum", "heizstab", "vl", "rl", "flow", "rating", "heat", "power", "cop",
   "at", "at1h", "atcalc", "pv_surplus", "ww_top", "ww_low", "ww_set", "ww_state", "ww_zirk",
-  "ww_zirk_pump", "ww_climate", "ww_pv_offset", "buf_top", "buf_low", "buf_max", "buf_state", "buf_soll",
+  "ww_zirk_pump", "ww_climate", "ww_pv_offset", "ww_zirk_start", "ww_manual", "buf_top", "buf_low", "buf_max", "buf_state", "buf_soll",
   "buf_pv_offset", "hc_vl", "hc_rl", "hc_soll", "hc_state", "offset", "pv_offset", "room", "room_set",
   "raum_soll", "curve_m22", "curve_0", "curve_p22", "curve_calc", "wfp_at", "strom_hz", "strom_ww",
   "strom_abt", "strom_kuehl", "strom_sb", "waerme_hz", "waerme_ww", "waerme_abt", "waerme_kuehl",
@@ -54,6 +54,7 @@ const LCC_TEXT = {
     heating_rod: "Heizstab", hot_water: "Brauchwasser", buffer: "Puffer", floor: "Heizkreis",
     setpoint: "Solltemperatur", pv_increase: "PV-Erhöhung", room_setpoint: "Raum-Soll",
     circ: "Zirku", circ_runs: "läuft", ago: "vor {0} min",
+    circ_start: "Zirkulation starten", ww_now: "WW jetzt aufheizen",
     src_now: "STROMQUELLE AKTUELL", hp_idle: "WP ruht", storage: "Speicher", grid: "Netz",
     tariff_title: "NETZENTGELT-FENSTER", tariff_left: "Noch {0} in dieser Tarifzone",
     actions: "AKTIONEN",
@@ -63,6 +64,7 @@ const LCC_TEXT = {
     buf_fallback_info: "Rechnet den Sollwert aus Heizkreis-Sollwert und Puffer-Offset. Nur für Fälle ohne Wert der Steuerung; nur innerhalb 0 bis 90 °C.",
     look_title: "Darstellung", look_label: "Farben", look_auto: "Automatisch (wie Home Assistant)", look_light: "Hell", look_dark: "Dunkel (Standard)",
     look_info: "Automatisch folgt dem Design von Home Assistant und damit, wenn dort eingestellt, dem Gerät. Gilt für Cockpit, Heizkreis- und Entitäten-Karte.",
+    xmas_label: "Weihnachtsmütze vom 24. bis 26. Dezember",
     wfp_title: "Wärmefahrplan", wfp_label: "Wärmefahrplan ist in der Lambda aktiviert",
     wfp_info: "Nur für die Anzeige: Der Wärmefahrplan wird an der Lambda ein- und ausgeschaltet, nicht hier. Aus blendet das Cockpit alles zum Wärmefahrplan aus (AT Wärmefahrplan, grüne Linie in der Heizkurve).",
     circuit_type_title: "Heizkörper oder Fußbodenheizung", circuit: "Heizkreis", type_floor: "Fußbodenheizung", type_radiator: "Heizkörper",
@@ -113,6 +115,7 @@ const LCC_TEXT = {
     heating_rod: "Heating rod", hot_water: "Hot water", buffer: "Buffer", floor: "Heating circuit",
     setpoint: "Setpoint", pv_increase: "PV increase", room_setpoint: "Room setpoint",
     circ: "Circ.", circ_runs: "running", ago: "{0} min ago",
+    circ_start: "Start circulation", ww_now: "Heat water now",
     src_now: "POWER SOURCE NOW", hp_idle: "HP idle", storage: "Battery", grid: "Grid",
     tariff_title: "GRID TARIFF WINDOWS", tariff_left: "{0} left in this tariff zone",
     actions: "ACTIONS",
@@ -122,6 +125,7 @@ const LCC_TEXT = {
     buf_fallback_info: "Works out the setpoint from the heating circuit setpoint and the buffer offset. Only when the controller has no value; only within 0 to 90 °C.",
     look_title: "Appearance", look_label: "Colours", look_auto: "Automatic (as Home Assistant)", look_light: "Light", look_dark: "Dark (default)",
     look_info: "Automatic follows the Home Assistant theme and with it, if set there, the device. Applies to the cockpit, heating circuit and entities cards.",
+    xmas_label: "Santa hat from 24 to 26 December",
     wfp_title: "Heating schedule", wfp_label: "Heating schedule is enabled on the Lambda",
     wfp_info: "Display only: the heating schedule is switched on and off on the Lambda, not here. Off, the cockpit leaves out everything about it (OT schedule, green line in the heating curve).",
     circuit_type_title: "Radiators or underfloor heating", circuit: "Heating circuit", type_floor: "Underfloor heating", type_radiator: "Radiators",
@@ -190,7 +194,7 @@ const LCC_KWH_PER = { wh: 1e-3, kwh: 1, mwh: 1e3, gwh: 1e6 };
 
 // Slots added after 3.7.0. A dashboard written before does not list them, so
 // the card looks them up itself.
-const LCC_LATE_KEYS = ["starts_vd", "buf_soll", ...LCC_HP2_KEYS.map(lccHp2)];
+const LCC_LATE_KEYS = ["starts_vd", "buf_soll", ...LCC_HP2_KEYS.map(lccHp2), "ww_zirk_start", "ww_manual"];
 
 // The slots that belong to one heating circuit; a further circuit brings its own.
 const LCC_HC_KEYS = [
@@ -263,6 +267,19 @@ function lccFmt(v, d = 1) {
 function lccClamp(v, a, b) {
   return Math.min(b, Math.max(a, v));
 }
+// 24 to 26 December, every year.
+function lccXmas(d = new Date()) {
+  return d.getMonth() === 11 && d.getDate() >= 24 && d.getDate() <= 26;
+}
+// A Santa hat, tilted onto the unit's top right corner (box units, see _unit).
+// Tilted far enough that it stays inside the box, which clips it.
+const LCC_XMAS_HAT = `
+  <g transform="translate(108 15) rotate(30) scale(.8)">
+    <path d="M-17 0 C-13 -16 0 -27 12 -26 C22 -25 28 -16 30 -6 C24 -13 18 -16 13 -14 C16 -8 17 -3 17 0 Z"
+      fill="#d62828" stroke="#8b1414" stroke-width=".8"/>
+    <circle cx="30" cy="-5" r="4.5" fill="#f8fafc" stroke="#cbd5e1" stroke-width=".6"/>
+    <rect x="-20" y="-4" width="40" height="8" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width=".6"/>
+  </g>`;
 function lccDur(ms) {
   if (!(ms >= 0)) return "";
   const m = Math.floor(ms / 60000);
@@ -460,6 +477,8 @@ class LambdaCockpitCard extends HTMLElement {
       ww_low: s("_boil1_actual_low_temperature"), ww_set: s("_boil1_target_high_temperature"),
       ww_state: s("_boil1_operating_state"), ww_zirk_pump: s("_boil1_actual_circulation_pump_state"),
       ww_climate: find("climate", "_boil1_hot_water"), buf_top: s("_buff1_actual_high_temperature"), buf_soll: s("_buff1_buffer_temperature_high_setpoint"),
+      ww_zirk_start: find("button", "_boil1_circulation_interval_start_button"),
+      ww_manual: find("button", "_boil1_hot_water_immediate_start_button"),
       buf_low: s("_buff1_actual_low_temperature"), buf_state: s("_buff1_operating_state"),
       buf_max: n("_buff1_maximum_buffer_temp_number"), hc_vl: s(hc + "flow_line_temperature"),
       hc_rl: s(hc + "return_line_temperature"), hc_soll: s(hc + "target_temp_flow_line"),
@@ -764,6 +783,11 @@ class LambdaCockpitCard extends HTMLElement {
     } else if (act === "settings-popup") {
       this._popup = "settings";
       this._render();
+    } else if (act === "press") {
+      // A start request: the integration's button writes it to the controller.
+      if (!ent || !this._hass.states[ent]) return;
+      this._hass.callService("button", "press", { entity_id: ent });
+      this._flash(el);
     } else if (act === "popup") {
       this._popup = "functions";
       this._render();
@@ -853,6 +877,11 @@ class LambdaCockpitCard extends HTMLElement {
     return !this._settings || this._settings.heat_schedule !== false;
   }
 
+  // Whether the Santa hat may show (cockpit setting, on by default).
+  _xmasHatOn() {
+    return !this._settings || this._settings.xmas_hat !== false;
+  }
+
   _ctl(label, valTxt, attrs, ent) {
     return `<div class="cstep"><span>${label}</span>
       <button ${attrs} data-dir="-1" data-ent="${lccEsc(ent)}">−</button>
@@ -886,13 +915,38 @@ class LambdaCockpitCard extends HTMLElement {
     return Number.isNaN(t) ? this._n("ww_set") : t;
   }
 
-  // Circulation pump: running, or ended within the last half hour
+  // Circulation pump: running, or ended within the last half hour. `known` is
+  // false where no pump is reported (unknown, unavailable, absent). A run has
+  // only just ended when this card saw the pump on before it went off; a pump
+  // found off (after a restart, a reload of the page) says nothing about when.
   _zirkInfo() {
     const s = this._st("ww_zirk_pump");
-    if (!s) return { mode: "idle" };
-    if (/^(on|1)$/i.test(String(s.state).trim())) return { mode: "run" };
-    const ago = Date.now() - new Date(s.last_changed).getTime();
-    return ago < LCC_CIRC_RECENT_MS ? { mode: "pause", ago } : { mode: "idle" };
+    if (!s) return { mode: "idle", known: false };
+    const state = String(s.state).trim();
+    if (/^(on|1)$/i.test(state)) {
+      this._zirkSeenOn = true;
+      return { mode: "run", known: true };
+    }
+    if (!/^(off|0)$/i.test(state)) return { mode: "idle", known: false };
+    if (this._zirkSeenOn) {
+      this._zirkSeenOn = false;
+      this._zirkEnd = new Date(s.last_changed).getTime();
+    }
+    const ago = this._zirkEnd ? Date.now() - this._zirkEnd : Infinity;
+    return ago < LCC_CIRC_RECENT_MS ? { mode: "pause", ago, known: true } : { mode: "idle", known: true };
+  }
+
+  // The two start requests of the hot water. The circulation pump's state is
+  // drawn next to the tank. A start request is shown only where the
+  // integration offers its button.
+  _wwActions() {
+    // Only where the button exists and the controller offers the request now.
+    const offered = (key) => { const s = this._st(key); return !!s && s.state !== "unavailable"; };
+    const btn = (label, key) => offered(key)
+      ? `<button class="wwbtn" data-act="press" data-ent="${lccEsc(this._id(key))}">${label}</button>`
+      : "";
+    const buttons = btn(`▶ ${L("circ_start")}`, "ww_zirk_start") + btn(`🔥 ${L("ww_now")}`, "ww_manual");
+    return buttons ? `<div class="wwact"><div class="wwbtns">${buttons}</div></div>` : "";
   }
 
   _flash(el) {
@@ -944,6 +998,7 @@ class LambdaCockpitCard extends HTMLElement {
         </g>
       </g>
       <circle cx="108" cy="121" r="2.2" fill="${col}" class="pulse"/>
+      ${id === "1" && this._xmasHatOn() && lccXmas() ? LCC_XMAS_HAT : ""}
       ${op.mode === "defrost" ? `<text x="${fx}" y="${fy + 8}" text-anchor="middle" font-size="24" class="spin-slow">❄️</text>` : ""}`;
   }
 
@@ -1025,6 +1080,7 @@ class LambdaCockpitCard extends HTMLElement {
     const ww = !showWw ? "" : `
       <div class="ctrl" data-ent="${lccEsc(this._id("ww_top"))}">
         <div class="cbar"><span class="cval">◀ ${lccFmt(this._wwBase(), 1)}°</span>${st(wwState, wwRun)}</div>
+        ${this._wwActions()}
         <div class="cimg"><svg viewBox="0 0 200 150">
           <defs><linearGradient id="cww" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef4444"/><stop offset=".55" stop-color="#a855f7"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs>
           <path d="M100 14 V4 H150" class="pr"/>
@@ -1033,8 +1089,8 @@ class LambdaCockpitCard extends HTMLElement {
           <path d="M14 40 H70" class="pr"/>${pump(40, 40, wwRun)}
           <path d="M100 134 V146 H150" class="pb"/>
           <path d="M14 116 H70" class="pb"/>
-          <circle cx="134" cy="74" r="3" fill="#f8fafc"/>
-          ${zTxt ? `<text x="140" y="71" class="ztxt">${L("circ")}</text><text x="140" y="83" class="ztxt ${zk.mode}">${zTxt}</text>` : ""}
+          ${zk.known ? `<path d="M130 74 H172" class="pr"/>${pump(152, 74, zk.mode === "run")}<text x="140" y="94" class="ztxt">${L("circ")}</text>` : ""}
+          ${zTxt ? `<text x="140" y="106" class="ztxt ${zk.mode}">${zTxt}</text>` : ""}
           ${this._has("ww_low")
             ? this._box(74, 24, 52, 22, wwTop) + this._box(74, 104, 52, 22, this._n("ww_low"))
             : this._box(74, 62, 52, 22, wwTop)}
@@ -1207,6 +1263,7 @@ class LambdaCockpitCard extends HTMLElement {
           <div class="ph">🎨 ${L("look_title")}</div>
           <div class="srow"><span>${L("look_label")}</span><select data-setting="appearance">${opt("dark", L("look_dark"), (s.appearance || "dark") === "dark")}${opt("light", L("look_light"), s.appearance === "light")}${opt("auto", L("look_auto"), s.appearance === "auto")}</select></div>
           <div class="hint">${L("look_info")}</div>
+          <label class="chk"><input type="checkbox" data-setting="xmas_hat" ${this._xmasHatOn() ? "checked" : ""}> ${L("xmas_label")}</label>
         </div>
         <div class="panel">
           <div class="ph">🗓️ ${L("wfp_title")}</div>
@@ -2079,6 +2136,9 @@ td.dim{color:var(--mut)}td.red{color:#fca5a5}
 .cstep{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#232b36;border-top:1px solid #2a3a50}
 .cstep span{font-size:12px;color:var(--mut);margin-right:auto}
 .cstep button{width:30px;height:30px;border-radius:50%;border:1px solid #27406b;background:#183057;color:var(--txt);font-size:18px;cursor:pointer}
+.wwact{display:grid;gap:6px;padding:6px 10px;background:#232b36;border-bottom:1px solid #2a3a50}
+.wwbtns{display:flex;flex-wrap:wrap;gap:6px}
+.wwbtn{flex:1 1 auto;padding:7px 10px;border-radius:10px;border:1px solid #27406b;background:#183057;color:var(--txt);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .cstep b{font-size:17px;min-width:50px;text-align:center}
 .ctrl:hover{transform:translateY(-2px)}
 .cbar{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:linear-gradient(180deg,#2f7196,#1d4f6e)}

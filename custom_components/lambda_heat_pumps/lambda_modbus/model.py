@@ -94,3 +94,11 @@ class LambdaComponent(Component):
         if declared.count > 1:
             return f"{first}-{first + declared.count - 1}"
         return str(first)
+
+    def serves(self, field: str) -> bool:
+        """Whether this controller answers for the field, so it can be written.
+
+        A field the controller does not serve is dropped from the read plan at
+        setup and cannot be written either; a control for it is not offered.
+        """
+        return field in self._register_fields

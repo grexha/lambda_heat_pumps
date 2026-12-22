@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.util import dt as dt_util
 import pytest
-from modbus_connection import ModbusTimeoutError
+from modbus_connection import IllegalDataAddressError, ModbusTimeoutError
 from pytest_homeassistant.common import async_fire_time_changed
 
 from custom_components.lambda_heat_pumps.const import (
@@ -273,7 +273,26 @@ async def test_reading_a_register(hass: HomeAssistant, controller: Controller) -
         return_response=True,
     )
 
-    assert result == {"value": 431}
+    assert result == {"value": 431, "served": True}
+
+
+async def test_reading_a_register_the_controller_does_not_have(
+    hass: HomeAssistant, controller: Controller, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A register the firmware does not serve is an answer, not an error."""
+    entry = await setup_entry(hass, controller)
+    entry.runtime_data.unit.fail_read(2006, IllegalDataAddressError(None))
+
+    result = await hass.services.async_call(
+        DOMAIN,
+        SERVICE_READ_MODBUS_REGISTER,
+        {ATTR_REGISTER_ADDRESS: 2006},
+        blocking=True,
+        return_response=True,
+    )
+
+    assert result == {"value": None, "served": False}
+    assert "ERROR" not in caplog.text
 
 
 async def test_writing_a_register(hass: HomeAssistant, controller: Controller) -> None:

@@ -94,14 +94,11 @@
       "collector_temperature": {
         "name": "Kollektortemperatur"
       },
-      "energy_total": {
-        "name": "Energie Gesamt"
-      },
       "maximum_buffer_temp": {
         "name": "Max Puffer Temperatur"
       },
       "power_current": {
-        "name": "Aktuelle Leistung"
+        "name": "Temperatur Speicher 2"
       },
       "request_flow_line_temp_setpoint": {
         "name": "Anforderung Vorlauf Sollwert"
@@ -113,7 +110,7 @@
         "name": "Anforderung Rücklauf Sollwert"
       },
       "storage_temperature": {
-        "name": "Speichertemperatur"
+        "name": "Temperatur Speicher 1"
       },
       "error_state": {
         "name": "Fehlerstatus"
@@ -260,7 +257,7 @@
         "name": "Max Temperatur"
       },
       "maximum_buffer_temperature": {
-        "name": "Max Temperatur"
+        "name": "Max. Speichertemperatur"
       },
       "buffer_changeover_temperature": {
         "name": "Umschalttemperatur"
@@ -604,6 +601,14 @@
         "name": "Warmwasser"
       }
     },
+    "button": {
+      "circulation_interval_start_button": {
+        "name": "Zirkulationsintervall starten"
+      },
+      "hot_water_immediate_start_button": {
+        "name": "Warmwasser sofort aufheizen"
+      }
+    },
     "number": {
       "heating_curve_cold_outside_temp": {
         "name": "Heizkurve-22°C"
@@ -705,7 +710,7 @@
   "issues": {
     "unknown_firmware": {
       "title": "Unbekannte Firmware-Version bei {name}",
-      "description": "Die aus einer älteren Version der Integration übernommene Firmware-Version {firmware} ist nicht bekannt. {name} verwendet jetzt {fallback}. Davon hängt ab, welche Sensoren angelegt werden und wie die 32-Bit-Zähler gelesen werden.\n\nÖffne die Integration, wähle **Neu konfigurieren** und stelle die Firmware ein, die das Display der Wärmepumpe anzeigt (Statuszeile der WP-Seite)."
+      "description": "Die aus einer älteren Version der Integration übernommene Firmware-Version {firmware} ist nicht bekannt. {name} verwendet jetzt {fallback}. Davon hängt ab, welche Sensoren angelegt werden und wie die 32-Bit-Zähler gelesen werden.\n\n1. Öffne die Integration und wähle **Neu konfigurieren**.\n2. Stelle die Firmware ein, die das Display der Wärmepumpe anzeigt (Statuszeile der WP-Seite), und speichere.\n\nDie Integration lädt danach mit dieser Firmware neu und legt die Sensoren an, die es dort gibt. Diese Meldung verschwindet."
     },
     "register_order": {
       "title": "32-Bit-Registerreihenfolge von {name} prüfen",

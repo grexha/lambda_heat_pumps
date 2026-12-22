@@ -4,7 +4,7 @@ title: "Features (Technische Übersicht)"
 
 # Features – Technische Übersicht
 
-*Zuletzt geändert am 17.10.2026*
+*Zuletzt geändert am 22.12.2026*
 
 **Stand:** Release 3.5.7 (Rewrite auf [`modbus-connection`](https://github.com/home-assistant-libs/modbus-connection)/`tmodbus`, Branch `3.5`; Hintergrund zum Rewrite: [Issue #99](https://github.com/grexha/lambda_heat_pumps/issues/99))
 
@@ -137,8 +137,8 @@ def serves(description, level: int) -> bool:
 ```
 
 ```python
-# sensor.py – Beispiel: Außentemperatur nur bis einschließlich Firmware 7 lesbar
-_temperature("ambient_temperature", firmware_versions=("1-7",)),
+# sensor.py – Beispiel: Außentemperatur nicht bei V1.0.2-3K bis V1.0.8-3K (Stufe 9 bis 12)
+_not_on_the_new_controller(_temperature("ambient_temperature")),  # firmware_versions=("1-8", "13")
 ```
 
 `firmware_level(entry)` löst den in den Config-Flow-Optionen gewählten

@@ -4,7 +4,7 @@ title: "Lambda Cockpit: die Kacheln"
 
 # Lambda Cockpit: die Kacheln
 
-*Zuletzt geändert am 11.12.2026*
+*Zuletzt geändert am 22.12.2026*
 
 Diese Seite erklärt jeden Teil des [Lambda Cockpits](lambda-cockpit.md). Das Symbol **?** oben an einer Kachel führt direkt zum passenden Abschnitt. Die kleinen **i** in den Kacheln klappen dagegen eine Kurzinfo direkt im Cockpit auf.
 
@@ -47,9 +47,15 @@ Die Bilder auf dieser Seite zeigen die dunkle Darstellung. Hell oder passend zu 
 
 Der Warmwasserspeicher. Oben links steht die eingestellte Solltemperatur, oben rechts der Zustand (z. B. „STBY“, „Heizen“). Im Speicher stehen die Temperaturen am oberen und am unteren Fühler; ohne unteren Fühler nur die obere in der Mitte.
 
-Läuft die Zirkulationspumpe oder lief sie vor kurzem, steht daneben „Zirku läuft“ bzw. „vor … min“.
+**Zirkulation:** Rechts am Speicher sitzt ein Pumpensymbol für die Zirkulationspumpe, grün, solange sie läuft, sonst grau. Darunter steht „Zirku“ und, während sie läuft, „läuft“. Nach einem Lauf steht dort eine halbe Stunde lang „vor … min“, aber nur, wenn das Cockpit das Ende des Laufs selbst gesehen hat. Nach einem Neustart von Home Assistant oder dem Neuladen der Seite weiß das Cockpit nicht, wann die Pumpe zuletzt lief, und lässt die Angabe weg. Meldet die Steuerung keine Zirkulationspumpe (Zustand „unbekannt“), gibt es weder Symbol noch Text.
 
 **Solltemperatur:** stellt die Warmwasser-Temperatur der Lambda (wird in die Lambda geschrieben).
+
+**Zirkulation starten** und **WW jetzt aufheizen** (ab 3.8.0): Zwei Knöpfe über dem Speicher. Ein Druck schickt eine einmalige Startanforderung an die Lambda: „Zirkulation starten“ startet ein Zirkulationsintervall (Register 2006), „WW jetzt aufheizen“ startet sofort das Aufheizen des Warmwassers (Register 2007). Geschrieben wird nur der Wert 1, an den Einstellungen der Lambda ändert sich nichts. Den Rest entscheidet die Lambda selbst, z. B. wie lange die Zirkulation läuft und bis zu welcher Temperatur sie aufheizt.
+
+Die Knöpfe gibt es nur, wenn die Firmware der Steuerung diese Register ausliefert. Antwortet die Steuerung dort nicht oder mit einem Sonderwert (kein Register, kein Fühler, keine Anforderung), legt die Integration die Knöpfe nicht an, und das Cockpit zeigt sie nicht. Kommt der Sonderwert erst später, sind die Knöpfe solange nicht verfügbar und verschwinden aus dem Cockpit. Dasselbe gilt für Pumpensymbol und Anzeige „Zirku“: Sie erscheinen nur, wenn die Steuerung den Zustand der Zirkulationspumpe meldet (Register 2005).
+
+In Home Assistant heißen die beiden Schaltflächen **Zirkulationsintervall starten** und **Warmwasser sofort aufheizen** und gehören zum Gerät des Boilers. Sie lassen sich auch in Automationen nutzen (Aktion `button.press`), z. B. morgens vor dem Duschen.
 
 ## Puffer
 
@@ -183,7 +189,7 @@ Beide Kacheln sind optional und erscheinen nur, wenn die Angaben in der Karten-Y
 **Funktionen & Zähler** öffnet ein Fenster mit:
 
 - **Zähler:** Abtauungen heute und gesamt, Laufzeit seit dem Start bzw. Stillstand seit.
-- **Alle Lambda-Entitäten:** die Übersicht aller Entitäten der Integration mit Erklärung und Suche.
+- **Alle Lambda-Entitäten:** die Übersicht aller Entitäten der Integration mit Erklärung und Suche. Bei Werten, die die Integration aus der Lambda liest, steht unter der Entitäts-ID das Register, z. B. „Reg. 1022-1023“ für einen 32-Bit-Wert. Die Suche findet auch die Registernummer.
 - **Funktionen der Integration:** ob PV-Überschuss an Lambda und Raumtemperatur an Lambda eingeschaltet sind. Geschaltet werden sie unter **Einstellungen** → **Geräte & Dienste** → Lambda → **Konfigurieren**.
 
 ## Karte Lambda Heizkreis

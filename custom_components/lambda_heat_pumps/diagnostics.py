@@ -15,13 +15,23 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.core import HomeAssistant
 from modbus_connection import ModbusExceptionError
 
-from .const import CONF_HOST
+from .const import CONF_HOST, CONF_NAME_PREFIX
 from .coordinator import LambdaConfigEntry
 from .lambda_modbus.ranges import readable_ranges
 
-# The host is the one thing here that identifies where the user lives on their
-# network; everything else describes the appliance.
-TO_REDACT = {CONF_HOST}
+# What says who or where the user is: the host on their network and the name
+# they gave the controller (often a place or a person). Everything else in the
+# entry describes the appliance.
+TO_REDACT = {CONF_HOST, CONF_NAME_PREFIX}
+
+
+def _entity_options(options: dict[str, Any]) -> set[str]:
+    """The options that hold another entity's id, e.g. a room's thermometer.
+
+    Those ids carry room and device names (``sensor.bedroom_temperature``), so
+    they are redacted; whether one is set is still visible.
+    """
+    return {key for key in options if key.endswith("_entity") or "_entity_" in key}
 
 
 async def async_get_config_entry_diagnostics(
@@ -33,7 +43,9 @@ async def async_get_config_entry_diagnostics(
     return {
         "entry": {
             "data": async_redact_data(dict(entry.data), TO_REDACT),
-            "options": dict(entry.options),
+            "options": async_redact_data(
+                dict(entry.options), _entity_options(entry.options)
+            ),
         },
         "detected_modules": coordinator.counts,
         # What the last poll made of the controller, so a module that is not

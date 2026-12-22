@@ -9,6 +9,45 @@
 
 > **📚 Documentation**: A German documentation is currently being built at [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps)
 
+### [3.8.0] - 2026-12-22
+
+#### ⚠️ Breaking Changes (only with a solar module)
+
+- `…sol1_power_current` (register 4004) changes from kW/power to °C/temperature. It is the temperature of storage 2. The entity id stays the same, so nothing looks broken at first. Check automations and templates that use it: a `numeric_state` threshold or a calculation in kW gives wrong results from now on.
+- `…sol1_energy_total` (registers 4005-4006) is no longer created. Remove it from the energy dashboard, automations and cards, then delete the entity.
+- Home Assistant stops the long-term statistics of `…sol1_power_current` until you decide what to do with the old values. It does **not** show this under Repairs, but under **Settings → Tools → Statistics** ("The unit has changed"). Click **Fix** in the sensor's row, keep the first choice ("Update the unit of the historic statistic values from 'kW' to '°C', without converting.") and confirm. The numbers always were °C.
+
+**Hot water: start circulation and hot water now:**
+- Two new buttons per boiler: "start circulation interval" (register 2006) and "hot water now" (register 2007). A press sends the start request to the Lambda; only the value 1 is written. The buttons exist only if the controller's firmware serves these registers, so older firmware gets none.
+- Lambda Cockpit: the two start buttons stand above the hot water tank. A pump symbol at the tank shows the circulation pump, green while it runs. "Circ. … min ago" appears only when the cockpit saw the run end, not after a restart of Home Assistant or a reload of the page. Without a pump reported by the controller there is neither symbol nor text.
+- If the controller answers these registers with a sentinel (no register, no sensor, no request), there is no button; if the sentinel appears later, the button is unavailable and the cockpit hides it. [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#brauchwasser)
+
+**Action `read_modbus_register`:**
+- A register the controller does not have is no longer an error in the log. The action answers `{"value": null, "served": false}`; a register it has comes back with `"served": true`. Other faults, such as no answer, still fail the action. [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/aktionen-modbus/)
+
+**Diagnostics and messages:**
+- The diagnostics download no longer contains the name of the controller entry or the entity ids of the chosen room thermometers and PV sensor; they show as `**REDACTED**`. Diagnostics often end up in public issues.
+- The repair message "Unknown firmware version" lists the steps and says what happens afterwards.
+
+**Lambda Cockpit:**
+- From 24 to 26 December the heat pump in the picture wears a Santa hat. With two heat pumps only the front one wears it. It can be switched off in the Settings tab under *Appearance* (on by default).
+
+**Sensors:**
+- Outside temperature (`ambient_temperature`, register 2) is created again from firmware V0.0.10-3K on. Only V1.0.2-3K to V1.0.8-3K leave it out: without a value fed in, that controller reports -30.0 °C there.
+- Solar: register 4004 is the temperature of storage 2 in °C, as Lambda's Modbus protocol says, not a power in kW. The entity `…sol1_power_current` keeps its id. Home Assistant reports the change of unit under **Settings → Tools → Statistics** (not under Repairs): click **Fix** and keep the first choice, which updates the unit of the old values without converting them; they always were °C. `…sol1_energy_total` (registers 4005-4006) is not in the protocol; it is no longer created and can be deleted, also from the energy dashboard if it is there. New names: "Storage 1 Temperature", "Storage 2 Temperature", "Maximum Storage Temperature". [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/sensoren-uebersicht/#solarmodul-solar)
+
+**Card "All Lambda entities":**
+- Below the entity id it shows the register the value is read from ("Reg. 1022-1023"); the search finds register numbers too.
+
+**Documentation (German):**
+- Cockpit settings: which entities the buffer setpoint needs, and why it can stay empty with the fallback calculation switched on (no heat demand). [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-einstellungen/#welche-entitaten-das-puffer-soll-braucht)
+- Sensor overview: the two new buttons with entity id and register. [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/sensoren-uebersicht/#warmwasserspeicher-boiler)
+- Card "All Lambda entities": explanation texts for the two buttons.
+
+**Internal:**
+- `PARALLEL_UPDATES` set in every platform (same behaviour as before) and a `quality_scale.yaml` with the state of each rule of the Home Assistant quality scale.
+- Tests: 262 green. Config file tests use a broken YAML file instead of patching `yaml.safe_load` globally.
+
 ### [3.7.6] - 2026-12-06
 
 **Home Assistant 2026.12:**
@@ -103,6 +142,45 @@
 <!-- lang:de -->
 
 > **📚 Dokumentation**: Eine deutsche Dokumentation wird derzeit unter [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps) aufgebaut
+
+### [3.8.0] - 2026-12-22
+
+#### ⚠️ Breaking Changes (nur mit Solarmodul)
+
+- `…sol1_power_current` (Register 4004) wechselt von kW/Leistung auf °C/Temperatur. Es ist die Temperatur von Speicher 2. Die Entitäts-ID bleibt gleich, deshalb fällt zunächst nichts auf. Prüfen Sie Automationen und Templates, die den Sensor nutzen: Ein Schwellwert (`numeric_state`) oder eine Rechnung in kW liefert ab jetzt falsche Ergebnisse.
+- `…sol1_energy_total` (Register 4005–4006) wird nicht mehr angelegt. Entfernen Sie ihn aus dem Energie-Dashboard, aus Automationen und Karten und löschen Sie danach die Entität.
+- Home Assistant hält die Langzeitstatistik von `…sol1_power_current` an, bis Sie entscheiden, was mit den alten Werten geschieht. Die Meldung steht **nicht** unter Reparaturen, sondern unter **Einstellungen → Werkzeuge → Statistik** („Die Maßeinheit hat sich geändert“). Klicken Sie in der Zeile des Sensors auf **Beheben**, behalten Sie die erste Auswahl („Die Maßeinheit der historischen statistischen Werte von „kW“ auf „°C“ aktualisieren, ohne Konvertierung.“) und bestätigen Sie. Die Zahlen waren schon immer °C.
+
+**Warmwasser: Zirkulation und Warmwasser sofort starten:**
+- Zwei neue Schaltflächen je Boiler: „Zirkulationsintervall starten“ (Register 2006) und „Warmwasser sofort“ (Register 2007). Ein Druck schickt die Startanforderung an die Lambda; geschrieben wird nur der Wert 1. Die Schaltflächen gibt es nur, wenn die Firmware der Steuerung diese Register ausliefert; ältere Firmware bekommt keine.
+- Lambda Cockpit: Die beiden Start-Schaltflächen stehen über dem Warmwasserspeicher. Ein Pumpensymbol am Speicher zeigt die Zirkulationspumpe, grün, solange sie läuft. „Zirku vor … min“ erscheint nur, wenn das Cockpit das Ende des Laufs selbst gesehen hat, nicht nach einem Neustart von Home Assistant oder dem Neuladen der Seite. Meldet die Steuerung keine Zirkulationspumpe, gibt es weder Symbol noch Text.
+- Antwortet die Steuerung bei diesen Registern mit einem Sonderwert (kein Register, kein Fühler, keine Anforderung), gibt es keine Schaltfläche; kommt der Sonderwert später, ist sie nicht verfügbar und das Cockpit blendet sie aus. [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#brauchwasser)
+
+**Aktion `read_modbus_register`:**
+- Ein Register, das die Steuerung nicht hat, steht nicht mehr als Fehler im Log. Die Aktion antwortet mit `{"value": null, "served": false}`; ein vorhandenes Register kommt mit `"served": true`. Andere Störungen, etwa keine Antwort, brechen die Aktion weiter mit einem Fehler ab. [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/aktionen-modbus/)
+
+**Diagnose und Meldungen:**
+- Der Diagnose-Download enthält nicht mehr den Namen des Eintrags und die Entitäts-IDs der gewählten Raumthermometer und des PV-Sensors; sie stehen dort als `**REDACTED**`. Diagnosedateien landen oft in öffentlichen Issues.
+- Die Reparaturmeldung „Unbekannte Firmware-Version“ nennt die Schritte und sagt, was danach passiert.
+
+**Lambda Cockpit:**
+- Vom 24. bis 26. Dezember trägt die Wärmepumpe im Bild eine Weihnachtsmütze, bei zwei Wärmepumpen nur die vordere. Sie lässt sich im Tab Einstellungen unter *Darstellung* abschalten (standardmäßig an).
+
+**Sensoren:**
+- Die Außentemperatur (`ambient_temperature`, Register 2) wird ab Firmware V0.0.10-3K wieder angelegt. Nur V1.0.2-3K bis V1.0.8-3K lassen sie weg: Ohne eingespeisten Wert meldet diese Steuerung dort −30,0 °C.
+- Solar: Register 4004 ist die Temperatur von Speicher 2 in °C, wie im Modbus-Protokoll der Lambda, nicht eine Leistung in kW. Die Entität `…sol1_power_current` behält ihre ID. Home Assistant meldet den Wechsel der Einheit unter **Einstellungen → Werkzeuge → Statistik** (nicht unter Reparaturen): Klicken Sie auf **Beheben** und behalten Sie die erste Auswahl, „Die Maßeinheit der historischen statistischen Werte von „kW“ auf „°C“ aktualisieren, ohne Konvertierung.“ Die Zahlen waren schon immer °C. `…sol1_energy_total` (Register 4005–4006) steht nicht im Protokoll; er wird nicht mehr angelegt und kann gelöscht werden, auch im Energie-Dashboard, falls er dort steht. Neue Namen: „Temperatur Speicher 1“, „Temperatur Speicher 2“, „Max. Speichertemperatur“. [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/sensoren-uebersicht/#solarmodul-solar)
+
+**Karte „Alle Lambda-Entitäten“:**
+- Unter der Entitäts-ID steht das Register, aus dem der Wert gelesen wird („Reg. 1022-1023“); die Suche findet auch Registernummern.
+
+**Dokumentation:**
+- Cockpit-Einstellungen: welche Entitäten das Puffer-Soll braucht und warum es trotz Ausweichrechnung leer bleiben kann (kein Wärmebedarf). [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-einstellungen/#welche-entitaten-das-puffer-soll-braucht)
+- Sensoren-Übersicht: die beiden neuen Schaltflächen mit Entitäts-ID und Register. [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/sensoren-uebersicht/#warmwasserspeicher-boiler)
+- Karte „Alle Lambda-Entitäten“: Erklärtexte für die beiden Schaltflächen.
+
+**Intern:**
+- `PARALLEL_UPDATES` in jeder Plattform gesetzt (Verhalten wie bisher) und eine `quality_scale.yaml` mit dem Stand jeder Regel der Home-Assistant-Qualitätsskala.
+- Tests: 262 grün. Die Tests zur Konfigurationsdatei nutzen eine kaputte YAML-Datei statt `yaml.safe_load` global zu patchen.
 
 ### [3.7.6] - 2026-12-06
 

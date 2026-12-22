@@ -4,7 +4,7 @@ title: "Firmware-Einstellung – technische Auswirkungen"
 
 # Firmware-Einstellung – technische Auswirkungen
 
-*Zuletzt geändert am 06.09.2026*
+*Zuletzt geändert am 22.12.2026*
 
 **Stand:** Release 3.5.2 (Rewrite auf [`modbus-connection`](https://github.com/home-assistant-libs/modbus-connection)/`tmodbus`, Branch `3.5`; Hintergrund zum Rewrite: [Issue #99](https://github.com/grexha/lambda_heat_pumps/issues/99))
 
@@ -74,10 +74,10 @@ def serves(description, level: int) -> bool:
 ```
 
 Ein Sensor ganz ohne Deklaration gilt für jede Firmware. Beispiel für eine
-Ausnahme (Außentemperatur nur bis einschließlich Firmware 7 lesbar):
+Ausnahme (Außentemperatur nicht bei V1.0.2-3K bis V1.0.8-3K, Stufe 9 bis 12):
 
 ```python
-_temperature("ambient_temperature", firmware_versions=("1-7",)),
+_not_on_the_new_controller(_temperature("ambient_temperature")),  # firmware_versions=("1-8", "13")
 ```
 
 ## Wo gefiltert wird

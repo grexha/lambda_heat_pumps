@@ -40,6 +40,11 @@ from .const import (
 from .coordinator import LambdaConfigEntry, LambdaCoordinator
 from .entity import LambdaEntity
 
+# Every entity reads from the coordinator's poll, and the Modbus connection
+# serializes reads and writes itself, so Home Assistant need not hold entity
+# updates or actions back.
+PARALLEL_UPDATES = 0
+
 
 @dataclass(frozen=True, kw_only=True)
 class LambdaClimateDescription(ClimateEntityDescription):

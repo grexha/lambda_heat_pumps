@@ -5,7 +5,7 @@
 // Card:  type: custom:lambda-entities-card
 // Options: config_entry (only that controller), back_path (the back button).
 // =====================================================================
-const LEC_VERSION = "3.7.6";
+const LEC_VERSION = "3.8.0";
 
 const LEC_T = {
   de: {
@@ -76,6 +76,8 @@ const LEC_INFO = {
   actual_circulation_temperature: ["Zirkulationstemperatur.", "Circulation temperature."],
   actual_circulation_pump_state: ["Zirkulationspumpe an/aus.", "Circulation pump on/off."],
   target_high_temperature: ["Eingestellte Warmwasser-Solltemperatur (Register 2050).", "Configured hot water setpoint (register 2050)."],
+  circulation_interval_start_button: ["Startet einmal ein Zirkulationsintervall (schreibt 1 in Register 2006). Wie lange es läuft, entscheidet die Lambda. Nur vorhanden, wenn die Firmware das Register ausliefert.", "Starts one circulation interval (writes 1 to register 2006). The Lambda decides how long it runs. Only there if the firmware serves the register."],
+  hot_water_immediate_start_button: ["Startet sofort das Aufheizen des Warmwassers (schreibt 1 in Register 2007). Bis zu welcher Temperatur, entscheidet die Lambda. Nur vorhanden, wenn die Firmware das Register ausliefert.", "Starts heating the hot water now (writes 1 to register 2007). The Lambda decides the target temperature. Only there if the firmware serves the register."],
   maximum_buffer_temp: ["Maximale Puffertemperatur (Register 3050).", "Maximum buffer temperature (register 3050)."],
   target_temp_flow_line: ["Soll-Vorlauf des Heizkreises aus der Heizkurve inkl. Offset und PV (Register 5007). Grundlage für die Außentemperatur des Wärmefahrplans.", "Flow setpoint of the circuit from the heating curve incl. offset and PV (register 5007). Basis of the heating schedule outside temperature."],
   set_flow_line_offset_temperature: ["Heizkurven-Offset (Register 5050).", "Heating curve offset (register 5050)."],
@@ -203,9 +205,14 @@ class LambdaEntitiesCard extends HTMLElement {
   _name(id, st) {
     return (st && st.attributes.friendly_name) || id;
   }
+  // The controller register a value comes from ("1022-1023" for a 32-bit one);
+  // only the integration's sensors carry it.
+  _reg(st) {
+    return (st && st.attributes.modbus_register) || "";
+  }
   _match(id, st) {
     if (!this._q) return true;
-    return `${id} ${this._name(id, st)}`.toLowerCase().includes(this._q);
+    return `${id} ${this._name(id, st)} ${this._reg(st)}`.toLowerCase().includes(this._q);
   }
   _infoText(key, kind) {
     const k = /hysteresis|spread|limit_outside|maximum_flow|dhw_maximum|setpoint_offset/.test(key) ? "dhw_switch_on_hysteresis" : key;
@@ -218,7 +225,7 @@ class LambdaEntitiesCard extends HTMLElement {
     const open = this._info[id];
     return `<div class="row">
       <div class="r1">
-        <div class="nm" data-ent="${lecEsc(id)}"><b>${lecEsc(this._name(id, st))}</b><em>${lecEsc(id)}</em></div>
+        <div class="nm" data-ent="${lecEsc(id)}"><b>${lecEsc(this._name(id, st))}</b><em>${lecEsc(id)}${this._reg(st) ? ` · Reg. ${lecEsc(this._reg(st))}` : ""}</em></div>
         <div class="vl" data-ent="${lecEsc(id)}">${st ? lecVal(st) : `<small>${LT("s_disabled")}</small>`}</div>
         <span class="ib ${open ? "on" : ""}" data-act="i" data-k="${lecEsc(id)}">i</span>
       </div>

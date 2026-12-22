@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from unittest.mock import patch
 
-import yaml
 from homeassistant.core import HomeAssistant, State
 import pytest
 from pytest_homeassistant.common import mock_restore_cache_with_extra_data
@@ -170,14 +168,13 @@ async def test_a_file_that_is_not_a_mapping_is_ignored(
     assert "should describe sections" in caplog.text
 
 
-async def test_a_file_that_cannot_be_read_is_ignored(
+async def test_a_file_that_is_not_yaml_is_ignored(
     hass: HomeAssistant, controller: Controller, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """A read failure (permissions, a symlink loop, ...) costs nothing either."""
-    write_config(hass, "cycling_offsets:\n  hp1:\n    heating_cycling_total: 5\n")
+    """A file that is not YAML at all costs nothing either."""
+    write_config(hass, "cycling_offsets: [hp1\n  heating_cycling_total: 5\n")
 
-    with patch("yaml.safe_load", side_effect=yaml.YAMLError("broken")):
-        await setup_entry(hass, controller, legacy=True)
+    await setup_entry(hass, controller, legacy=True)
 
     assert state_of(hass, "eu08l_hp1_heating_cycling_total") == "0"
     assert "Could not read" in caplog.text
