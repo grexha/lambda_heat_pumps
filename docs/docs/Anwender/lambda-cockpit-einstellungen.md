@@ -4,9 +4,9 @@ title: "Lambda Cockpit: Einstellungen"
 
 # Lambda Cockpit: Einstellungen
 
-*Zuletzt geändert am 29.11.2026*
+*Zuletzt geändert am 22.12.2026*
 
-Der Tab **Einstellungen** im [Lambda Cockpit](lambda-cockpit.md) (Schaltfläche *Einstellungen* im Bereich *Aktionen*) enthält Einstellungen, die das Cockpit selbst betreffen: Puffer-Sollwert, Darstellung (hell oder dunkel), Wärmefahrplan und Heizkörper oder Fußbodenheizung. Sie werden in Home Assistant gespeichert und bleiben beim Neustart und bei einer Aktualisierung des Dashboards erhalten. Die Erklärungen einzelner Kacheln stehen auf [Lambda Cockpit: die Kacheln](lambda-cockpit-kacheln.md).
+Der Tab **Einstellungen** im [Lambda Cockpit](lambda-cockpit.md) (Schaltfläche *Einstellungen* im Bereich *Aktionen*) enthält Einstellungen, die das Cockpit selbst betreffen: Puffer-Sollwert, Darstellung (hell oder dunkel, Weihnachtsmütze), Wärmefahrplan und Heizkörper oder Fußbodenheizung. Sie werden in Home Assistant gespeichert und bleiben beim Neustart und bei einer Aktualisierung des Dashboards erhalten. Die Erklärungen einzelner Kacheln stehen auf [Lambda Cockpit: die Kacheln](lambda-cockpit-kacheln.md).
 
 Das Symbol **?** oben im Fenster führt direkt zu dieser Seite.
 
@@ -48,6 +48,10 @@ Unter **Darstellung → Farben** wählen Sie, wie das Cockpit aussieht:
 | **Automatisch (wie Home Assistant)** | Das Cockpit ist hell, wenn Home Assistant hell ist, und dunkel, wenn es dunkel ist. Ist Home Assistant auf „Automatisch“ gestellt, folgt das Cockpit damit auch dem Gerät, z. B. dem Hell- oder Dunkelmodus des Handys. |
 
 Die Einstellung gilt für das Cockpit, die Heizkreis-Reiter und die Entitäten-Übersicht und wirkt sofort.
+
+### Weihnachtsmütze
+
+Vom 24. bis 26. Dezember trägt die Wärmepumpe im Bild des Cockpits eine Weihnachtsmütze, bei zwei Wärmepumpen nur die vordere. Der Schalter **Weihnachtsmütze vom 24. bis 26. Dezember** unter **Darstellung** ist standardmäßig an. Ausgeschaltet bleibt die Mütze weg. Das Datum richtet sich nach der Uhr des Geräts, auf dem das Cockpit angezeigt wird.
 
 ## Wärmefahrplan
 

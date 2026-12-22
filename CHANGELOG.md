@@ -9,6 +9,11 @@
 
 > **📚 Documentation**: A German documentation is currently being built at [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps)
 
+### [3.7.7] - unreleased
+
+**Lambda Cockpit:**
+- From 24 to 26 December the heat pump in the picture wears a Santa hat. With two heat pumps only the front one wears it. It can be switched off in the Settings tab under *Appearance* (on by default).
+
 ### [3.7.6] - 2026-12-06
 
 **Home Assistant 2026.12:**
@@ -103,6 +108,11 @@
 <!-- lang:de -->
 
 > **📚 Dokumentation**: Eine deutsche Dokumentation wird derzeit unter [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps) aufgebaut
+
+### [3.7.7] - unveröffentlicht
+
+**Lambda Cockpit:**
+- Vom 24. bis 26. Dezember trägt die Wärmepumpe im Bild eine Weihnachtsmütze, bei zwei Wärmepumpen nur die vordere. Sie lässt sich im Tab Einstellungen unter *Darstellung* abschalten (standardmäßig an).
 
 ### [3.7.6] - 2026-12-06
 
