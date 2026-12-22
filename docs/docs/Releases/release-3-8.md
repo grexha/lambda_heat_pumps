@@ -6,7 +6,7 @@ title: "Release 3.8"
 
 *Zuletzt geändert am 22.12.2026*
 
-**3.8.0 ist das aktuelle Release** (22.12.2026). Es bringt Schaltflächen, mit denen sich die Zirkulation und das Aufheizen des Warmwassers sofort starten lassen. Im Cockpit zeigt ein Pumpensymbol, ob die Zirkulationspumpe läuft. Dazu kommen Korrekturen bei der Außentemperatur und am Solarmodul. Voraussetzung bleibt **Home Assistant 2026.9.0 oder neuer**.
+**3.8.0 ist das aktuelle Release** (22.12.2026). Im Cockpit zeigt ein Pumpensymbol, ob die Zirkulationspumpe läuft. Dazu kommen Korrekturen bei der Außentemperatur und am Solarmodul. Voraussetzung bleibt **Home Assistant 2026.9.0 oder neuer**.
 
 Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_heat_pumps/blob/main/CHANGELOG.md){:target="_blank" rel="noopener noreferrer"}. Die Releases davor stehen unter [Release 3.7](release-3-7.md).
 
