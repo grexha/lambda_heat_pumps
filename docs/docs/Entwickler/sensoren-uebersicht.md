@@ -43,7 +43,7 @@ für einen extern eingespeisten Außenwert. Ohne Einspeisung liefert die neue
 Steuerung dort −3000 (`0xF448`) oder den Rohwert −300 (= −30,0 °C, kein
 Sonderwert, #100/#107). Das Sensor-Template ist deshalb bei Firmware 9 bis 12
 (V1.0.2-3K bis V1.0.8-3K) nicht aktiv (`firmware_versions=("1-8", "13")` in
-`sensor.py`, seit 3.7.7; vorher nur 1 bis 7). V0.0.10-3K liefert dort die
+`sensor.py`, seit 3.8.0; vorher nur 1 bis 7). V0.0.10-3K liefert dort die
 gemessene Außentemperatur (#152). Als Außentemperatur der Regelung dient
 `ambient_temperature_calculated` (Register 0004).
 

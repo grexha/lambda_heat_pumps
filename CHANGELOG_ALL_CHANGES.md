@@ -7,11 +7,17 @@
 
 > **📚 Documentation**: A German documentation is currently being built at [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps)
 
-### [3.7.7] - unreleased
+### [3.8.0] - 2026-12-22
+
+#### ⚠️ Breaking Changes (only with a solar module)
+
+- `…sol1_power_current` (register 4004) changes from kW/power to °C/temperature. It is the temperature of storage 2. The entity id stays the same, so nothing looks broken at first. Check automations and templates that use it: a `numeric_state` threshold or a calculation in kW gives wrong results from now on.
+- `…sol1_energy_total` (registers 4005-4006) is no longer created. Remove it from the energy dashboard, automations and cards, then delete the entity.
+- Home Assistant stops the long-term statistics of `…sol1_power_current` until you decide what to do with the old values. It does **not** show this under Repairs, but under **Settings → Tools → Statistics** ("The unit has changed"). Click **Fix** in the sensor's row, keep the first choice ("Update the unit of the historic statistic values from 'kW' to '°C', without converting.") and confirm. The numbers always were °C.
 
 **Hot water: start circulation and hot water now:**
 - Two new buttons per boiler: "start circulation interval" (register 2006) and "hot water now" (register 2007). A press sends the start request to the Lambda; only the value 1 is written. The buttons exist only if the controller's firmware serves these registers, so older firmware gets none.
-- Lambda Cockpit: the hot water box shows the circulation state and the two start buttons.
+- Lambda Cockpit: the two start buttons stand above the hot water tank. A pump symbol at the tank shows the circulation pump, green while it runs. "Circ. … min ago" appears only when the cockpit saw the run end, not after a restart of Home Assistant or a reload of the page. Without a pump reported by the controller there is neither symbol nor text.
 - If the controller answers these registers with a sentinel (no register, no sensor, no request), there is no button; if the sentinel appears later, the button is unavailable and the cockpit hides it. [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#brauchwasser)
 
 **Action `read_modbus_register`:**
@@ -618,11 +624,17 @@ This release contains significant changes to the Entity Registry and sensor nami
 
 > **📚 Dokumentation**: Eine deutsche Dokumentation wird derzeit unter [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps) aufgebaut
 
-### [3.7.7] - unveröffentlicht
+### [3.8.0] - 2026-12-22
+
+#### ⚠️ Breaking Changes (nur mit Solarmodul)
+
+- `…sol1_power_current` (Register 4004) wechselt von kW/Leistung auf °C/Temperatur. Es ist die Temperatur von Speicher 2. Die Entitäts-ID bleibt gleich, deshalb fällt zunächst nichts auf. Prüfen Sie Automationen und Templates, die den Sensor nutzen: Ein Schwellwert (`numeric_state`) oder eine Rechnung in kW liefert ab jetzt falsche Ergebnisse.
+- `…sol1_energy_total` (Register 4005–4006) wird nicht mehr angelegt. Entfernen Sie ihn aus dem Energie-Dashboard, aus Automationen und Karten und löschen Sie danach die Entität.
+- Home Assistant hält die Langzeitstatistik von `…sol1_power_current` an, bis Sie entscheiden, was mit den alten Werten geschieht. Die Meldung steht **nicht** unter Reparaturen, sondern unter **Einstellungen → Werkzeuge → Statistik** („Die Maßeinheit hat sich geändert“). Klicken Sie in der Zeile des Sensors auf **Beheben**, behalten Sie die erste Auswahl („Die Maßeinheit der historischen statistischen Werte von „kW“ auf „°C“ aktualisieren, ohne Konvertierung.“) und bestätigen Sie. Die Zahlen waren schon immer °C.
 
 **Warmwasser: Zirkulation und Warmwasser sofort starten:**
 - Zwei neue Schaltflächen je Boiler: „Zirkulationsintervall starten“ (Register 2006) und „Warmwasser sofort“ (Register 2007). Ein Druck schickt die Startanforderung an die Lambda; geschrieben wird nur der Wert 1. Die Schaltflächen gibt es nur, wenn die Firmware der Steuerung diese Register ausliefert; ältere Firmware bekommt keine.
-- Lambda Cockpit: Der Warmwasser-Kasten zeigt den Zirkulationsstatus und die beiden Start-Schaltflächen.
+- Lambda Cockpit: Die beiden Start-Schaltflächen stehen über dem Warmwasserspeicher. Ein Pumpensymbol am Speicher zeigt die Zirkulationspumpe, grün, solange sie läuft. „Zirku vor … min“ erscheint nur, wenn das Cockpit das Ende des Laufs selbst gesehen hat, nicht nach einem Neustart von Home Assistant oder dem Neuladen der Seite. Meldet die Steuerung keine Zirkulationspumpe, gibt es weder Symbol noch Text.
 - Antwortet die Steuerung bei diesen Registern mit einem Sonderwert (kein Register, kein Fühler, keine Anforderung), gibt es keine Schaltfläche; kommt der Sonderwert später, ist sie nicht verfügbar und das Cockpit blendet sie aus. [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#brauchwasser)
 
 **Aktion `read_modbus_register`:**

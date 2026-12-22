@@ -10,7 +10,7 @@
 // the card YAML; a slot without an entity hides what depends on it.
 // =====================================================================
 
-const LCC_VERSION = "3.7.7";
+const LCC_VERSION = "3.8.0";
 
 // The heat pump values the cockpit shows. A second heat pump has a twin slot
 // for each, with "2" appended (vl2, power2, …).
@@ -53,7 +53,7 @@ const LCC_TEXT = {
     pv_surplus: "PV-Überschuss", none: "kein", defrosts: "Abtauungen", runtime_today: "Laufzeit heute", compressor_starts: "Kompressorstarts heute",
     heating_rod: "Heizstab", hot_water: "Brauchwasser", buffer: "Puffer", floor: "Heizkreis",
     setpoint: "Solltemperatur", pv_increase: "PV-Erhöhung", room_setpoint: "Raum-Soll",
-    circ: "Zirku", circ_runs: "läuft", circ_off: "aus", ago: "vor {0} min",
+    circ: "Zirku", circ_runs: "läuft", ago: "vor {0} min",
     circ_start: "Zirkulation starten", ww_now: "WW jetzt aufheizen",
     src_now: "STROMQUELLE AKTUELL", hp_idle: "WP ruht", storage: "Speicher", grid: "Netz",
     tariff_title: "NETZENTGELT-FENSTER", tariff_left: "Noch {0} in dieser Tarifzone",
@@ -114,7 +114,7 @@ const LCC_TEXT = {
     pv_surplus: "PV surplus", none: "none", defrosts: "Defrosts", runtime_today: "Runtime today", compressor_starts: "Compressor starts today",
     heating_rod: "Heating rod", hot_water: "Hot water", buffer: "Buffer", floor: "Heating circuit",
     setpoint: "Setpoint", pv_increase: "PV increase", room_setpoint: "Room setpoint",
-    circ: "Circ.", circ_runs: "running", circ_off: "off", ago: "{0} min ago",
+    circ: "Circ.", circ_runs: "running", ago: "{0} min ago",
     circ_start: "Start circulation", ww_now: "Heat water now",
     src_now: "POWER SOURCE NOW", hp_idle: "HP idle", storage: "Battery", grid: "Grid",
     tariff_title: "GRID TARIFF WINDOWS", tariff_left: "{0} left in this tariff zone",
@@ -915,32 +915,38 @@ class LambdaCockpitCard extends HTMLElement {
     return Number.isNaN(t) ? this._n("ww_set") : t;
   }
 
-  // Circulation pump: running, or ended within the last half hour
+  // Circulation pump: running, or ended within the last half hour. `known` is
+  // false where no pump is reported (unknown, unavailable, absent). A run has
+  // only just ended when this card saw the pump on before it went off; a pump
+  // found off (after a restart, a reload of the page) says nothing about when.
   _zirkInfo() {
     const s = this._st("ww_zirk_pump");
-    if (!s) return { mode: "idle" };
-    if (/^(on|1)$/i.test(String(s.state).trim())) return { mode: "run" };
-    const ago = Date.now() - new Date(s.last_changed).getTime();
-    return ago < LCC_CIRC_RECENT_MS ? { mode: "pause", ago } : { mode: "idle" };
+    if (!s) return { mode: "idle", known: false };
+    const state = String(s.state).trim();
+    if (/^(on|1)$/i.test(state)) {
+      this._zirkSeenOn = true;
+      return { mode: "run", known: true };
+    }
+    if (!/^(off|0)$/i.test(state)) return { mode: "idle", known: false };
+    if (this._zirkSeenOn) {
+      this._zirkSeenOn = false;
+      this._zirkEnd = new Date(s.last_changed).getTime();
+    }
+    const ago = this._zirkEnd ? Date.now() - this._zirkEnd : Infinity;
+    return ago < LCC_CIRC_RECENT_MS ? { mode: "pause", ago, known: true } : { mode: "idle", known: true };
   }
 
-  // The circulation pump's state, and the two start requests of the hot water.
-  // A start request is shown only where the integration offers its button.
+  // The two start requests of the hot water. The circulation pump's state is
+  // drawn next to the tank. A start request is shown only where the
+  // integration offers its button.
   _wwActions() {
-    const zk = this._zirkInfo();
-    const txt = zk.mode === "run" ? L("circ_runs")
-      : zk.mode === "pause" ? L("ago", Math.round(zk.ago / 60000)) : L("circ_off");
-    const state = this._has("ww_zirk_pump")
-      ? `<div class="zirkst" data-ent="${lccEsc(this._id("ww_zirk_pump"))}"><span>🔁 ${L("circ")}</span><b class="${zk.mode}">${txt}</b></div>`
-      : "";
     // Only where the button exists and the controller offers the request now.
     const offered = (key) => { const s = this._st(key); return !!s && s.state !== "unavailable"; };
     const btn = (label, key) => offered(key)
       ? `<button class="wwbtn" data-act="press" data-ent="${lccEsc(this._id(key))}">${label}</button>`
       : "";
     const buttons = btn(`▶ ${L("circ_start")}`, "ww_zirk_start") + btn(`🔥 ${L("ww_now")}`, "ww_manual");
-    if (!state && !buttons) return "";
-    return `<div class="wwact">${state}${buttons ? `<div class="wwbtns">${buttons}</div>` : ""}</div>`;
+    return buttons ? `<div class="wwact"><div class="wwbtns">${buttons}</div></div>` : "";
   }
 
   _flash(el) {
@@ -1074,6 +1080,7 @@ class LambdaCockpitCard extends HTMLElement {
     const ww = !showWw ? "" : `
       <div class="ctrl" data-ent="${lccEsc(this._id("ww_top"))}">
         <div class="cbar"><span class="cval">◀ ${lccFmt(this._wwBase(), 1)}°</span>${st(wwState, wwRun)}</div>
+        ${this._wwActions()}
         <div class="cimg"><svg viewBox="0 0 200 150">
           <defs><linearGradient id="cww" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef4444"/><stop offset=".55" stop-color="#a855f7"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs>
           <path d="M100 14 V4 H150" class="pr"/>
@@ -1082,8 +1089,8 @@ class LambdaCockpitCard extends HTMLElement {
           <path d="M14 40 H70" class="pr"/>${pump(40, 40, wwRun)}
           <path d="M100 134 V146 H150" class="pb"/>
           <path d="M14 116 H70" class="pb"/>
-          <circle cx="134" cy="74" r="3" fill="#f8fafc"/>
-          ${zTxt ? `<text x="140" y="71" class="ztxt">${L("circ")}</text><text x="140" y="83" class="ztxt ${zk.mode}">${zTxt}</text>` : ""}
+          ${zk.known ? `<path d="M130 74 H172" class="pr"/>${pump(152, 74, zk.mode === "run")}<text x="140" y="94" class="ztxt">${L("circ")}</text>` : ""}
+          ${zTxt ? `<text x="140" y="106" class="ztxt ${zk.mode}">${zTxt}</text>` : ""}
           ${this._has("ww_low")
             ? this._box(74, 24, 52, 22, wwTop) + this._box(74, 104, 52, 22, this._n("ww_low"))
             : this._box(74, 62, 52, 22, wwTop)}
@@ -1092,7 +1099,6 @@ class LambdaCockpitCard extends HTMLElement {
           ? this._ctl(`🌡️ ${L("setpoint")}`, `${lccFmt(this._pendVal(this._id("ww_climate")), 0)}°`, 'data-act="clim"', this._id("ww_climate"))
           : ""}
         ${this._numCtl(`☀️ ${L("pv_increase")}`, "ww_pv_offset", "K", 0.5)}
-        ${this._wwActions()}
         <div class="cfoot">${L("hot_water")}${this._help("brauchwasser")}</div>
       </div>`;
     const buf = !showBuf ? "" : `
@@ -2130,10 +2136,7 @@ td.dim{color:var(--mut)}td.red{color:#fca5a5}
 .cstep{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#232b36;border-top:1px solid #2a3a50}
 .cstep span{font-size:12px;color:var(--mut);margin-right:auto}
 .cstep button{width:30px;height:30px;border-radius:50%;border:1px solid #27406b;background:#183057;color:var(--txt);font-size:18px;cursor:pointer}
-.wwact{display:grid;gap:6px;padding:6px 10px;background:#232b36;border-top:1px solid #2a3a50}
-.zirkst{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut)}
-.zirkst b{font-size:13px;color:var(--txt)}
-.zirkst b.run{color:#f97316}
+.wwact{display:grid;gap:6px;padding:6px 10px;background:#232b36;border-bottom:1px solid #2a3a50}
 .wwbtns{display:flex;flex-wrap:wrap;gap:6px}
 .wwbtn{flex:1 1 auto;padding:7px 10px;border-radius:10px;border:1px solid #27406b;background:#183057;color:var(--txt);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .cstep b{font-size:17px;min-width:50px;text-align:center}

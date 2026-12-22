@@ -217,7 +217,7 @@ Bei mehreren Boilern: `boil1`, `boil2`, …
 
 Zirkulationstemperatur und Zirkulationspumpenstatus liefert nicht jede Firmware. Fehlt das Register, bleibt der Sensor ohne Wert.
 
-**Schaltflächen** (ab 3.7.7, nur wenn die Firmware die Register ausliefert):
+**Schaltflächen** (ab 3.8.0, nur wenn die Firmware die Register ausliefert):
 
 | Schaltfläche | Register | Beschreibung |
 |--------|---------|--------------|
