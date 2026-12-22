@@ -35,7 +35,7 @@
 - Solar: register 4004 is the temperature of storage 2 in °C, as Lambda's Modbus protocol says, not a power in kW. The entity `…sol1_power_current` keeps its id. Home Assistant reports the change of unit under **Settings → Tools → Statistics** (not under Repairs): click **Fix** and keep the first choice, which updates the unit of the old values without converting them; they always were °C. `…sol1_energy_total` (registers 4005-4006) is not in the protocol; it is no longer created and can be deleted, also from the energy dashboard if it is there. New names: "Storage 1 Temperature", "Storage 2 Temperature", "Maximum Storage Temperature". [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/sensoren-uebersicht/#solarmodul-solar)
 
 **Card "All Lambda entities":**
-- Below the entity id it shows the register the value is read from ("Reg. 1022-1023"); the search finds register numbers too.
+- Below the entity id it shows the register the value is read from ("Reg. 1022-1023"); the search finds register numbers too. To open it: Lambda Cockpit → **Functions & counters** → **All Lambda entities**.
 
 **Documentation (German):**
 - Cockpit settings: which entities the buffer setpoint needs, and why it can stay empty with the fallback calculation switched on (no heat demand). [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-einstellungen/#welche-entitaten-das-puffer-soll-braucht)
@@ -652,7 +652,7 @@ This release contains significant changes to the Entity Registry and sensor nami
 - Solar: Register 4004 ist die Temperatur von Speicher 2 in °C, wie im Modbus-Protokoll der Lambda, nicht eine Leistung in kW. Die Entität `…sol1_power_current` behält ihre ID. Home Assistant meldet den Wechsel der Einheit unter **Einstellungen → Werkzeuge → Statistik** (nicht unter Reparaturen): Klicken Sie auf **Beheben** und behalten Sie die erste Auswahl, „Die Maßeinheit der historischen statistischen Werte von „kW“ auf „°C“ aktualisieren, ohne Konvertierung.“ Die Zahlen waren schon immer °C. `…sol1_energy_total` (Register 4005–4006) steht nicht im Protokoll; er wird nicht mehr angelegt und kann gelöscht werden, auch im Energie-Dashboard, falls er dort steht. Neue Namen: „Temperatur Speicher 1“, „Temperatur Speicher 2“, „Max. Speichertemperatur“. [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/sensoren-uebersicht/#solarmodul-solar)
 
 **Karte „Alle Lambda-Entitäten“:**
-- Unter der Entitäts-ID steht das Register, aus dem der Wert gelesen wird („Reg. 1022-1023“); die Suche findet auch Registernummern.
+- Unter der Entitäts-ID steht das Register, aus dem der Wert gelesen wird („Reg. 1022-1023“); die Suche findet auch Registernummern. Aufruf: Lambda Cockpit → **Funktionen & Zähler** → **Alle Lambda-Entitäten**.
 
 **Dokumentation:**
 - Cockpit-Einstellungen: welche Entitäten das Puffer-Soll braucht und warum es trotz Ausweichrechnung leer bleiben kann (kein Wärmebedarf). [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-einstellungen/#welche-entitaten-das-puffer-soll-braucht)

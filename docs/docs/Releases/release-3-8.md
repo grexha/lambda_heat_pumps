@@ -33,7 +33,7 @@ Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_he
 ### Cockpit und Karten
 
 - **Weihnachtsmütze:** Vom 24. bis 26. Dezember trägt die Wärmepumpe im Bild eine Weihnachtsmütze, bei zwei Wärmepumpen nur die vordere. Abschalten lässt sie sich im Tab Einstellungen unter *Darstellung*. Details: [Weihnachtsmütze](../Anwender/lambda-cockpit-einstellungen.md#weihnachtsmutze).
-- **Karte „Alle Lambda-Entitäten“:** Unter der Entitäts-ID steht das Register, aus dem der Wert kommt („Reg. 1022-1023“). Die Suche findet auch Registernummern.
+- **Karte „Alle Lambda-Entitäten“:** Unter der Entitäts-ID steht das Register, aus dem der Wert kommt („Reg. 1022-1023“). Die Suche findet auch Registernummern. Aufruf: im Cockpit **Funktionen & Zähler** öffnen, dort **Alle Lambda-Entitäten**. Details: [Aktionen](../Anwender/lambda-cockpit-kacheln.md#aktionen).
 
 ### Weitere Änderungen
 
