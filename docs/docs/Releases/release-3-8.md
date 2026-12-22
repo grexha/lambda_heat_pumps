@@ -6,7 +6,7 @@ title: "Release 3.8"
 
 *Zuletzt geändert am 22.12.2026*
 
-**3.8.0 ist das aktuelle Release** (22.12.2026). Im Cockpit zeigt ein Pumpensymbol, ob die Zirkulationspumpe läuft. Dazu kommen Korrekturen bei der Außentemperatur und am Solarmodul. Voraussetzung bleibt **Home Assistant 2026.9.0 oder neuer**.
+**3.8.0 ist das aktuelle Release** (22.12.2026). Es bringt Korrekturen bei der Außentemperatur und am Solarmodul und zeigt in der Karte „Alle Lambda-Entitäten“ die Registernummern. Voraussetzung bleibt **Home Assistant 2026.9.0 oder neuer**.
 
 Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_heat_pumps/blob/main/CHANGELOG.md){:target="_blank" rel="noopener noreferrer"}. Die Releases davor stehen unter [Release 3.7](release-3-7.md).
 
@@ -18,12 +18,6 @@ Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_he
     - **Statistik freigeben:** Home Assistant hält die Langzeitstatistik von `…sol1_power_current` an. Die Meldung steht **nicht** unter Reparaturen, sondern unter **Einstellungen → Werkzeuge → Statistik** („Die Maßeinheit hat sich geändert“). In der Zeile des Sensors auf **Beheben** klicken, die erste Auswahl behalten („Die Maßeinheit der historischen statistischen Werte von „kW“ auf „°C“ aktualisieren, ohne Konvertierung.“) und bestätigen. Die Zahlen waren schon immer °C.
 
 ## Neu in 3.8.0
-
-### Warmwasser
-
-- **Zirkulation und Warmwasser sofort starten:** Je Boiler gibt es zwei neue Schaltflächen, **Zirkulationsintervall starten** (Register 2006) und **Warmwasser sofort aufheizen** (Register 2007). Ein Druck schickt eine einmalige Startanforderung an die Lambda, geschrieben wird nur der Wert 1. Im Cockpit stehen sie als **Zirkulation starten** und **WW jetzt aufheizen** über dem Warmwasserspeicher. Details: [Brauchwasser](../Anwender/lambda-cockpit-kacheln.md#brauchwasser).
-- **Nur mit neuem Display und neuer Firmware:** Die Schaltflächen gibt es nur mit dem neuen Display der Lambda und einer aktuellen Firmware, die die Register ausliefert. Antwortet die Steuerung dort mit einem Sonderwert, legt die Integration sie nicht an. Kommt der Sonderwert erst später, sind sie nicht verfügbar. Alle anderen Steuerungen bekommen keine Schaltflächen und sehen im Cockpit nichts davon.
-- **Zirkulationspumpe im Cockpit:** Ein Pumpensymbol am Warmwasserspeicher zeigt die Zirkulationspumpe, grün, solange sie läuft. „Zirku vor … min“ steht nur da, wenn das Cockpit das Ende des Laufs selbst gesehen hat. Nach einem Neustart oder dem Neuladen der Seite fehlt die Angabe, statt eine falsche Zeit zu zeigen. Meldet die Steuerung keine Zirkulationspumpe, gibt es weder Symbol noch Text.
 
 ### Sensoren
 
@@ -40,17 +34,17 @@ Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_he
 - **Aktion `read_modbus_register`:** Fragt man ein Register ab, das die Lambda nicht hat, steht kein Fehler mehr im Log. Die Antwort ist `{"value": null, "served": false}`. Details: [Aktionen](../Anwender/aktionen-modbus.md#read_modbus_register).
 - **Diagnose ohne Namen:** Der Diagnose-Download enthält nicht mehr den Namen des Eintrags und die Entitäts-IDs der gewählten Raumthermometer und des PV-Sensors. Sie stehen dort als `**REDACTED**`, denn Diagnosedateien landen oft in öffentlichen Issues. Registerwerte, Module und Zähler bleiben für die Fehlersuche drin.
 - **Meldung „Unbekannte Firmware-Version“:** nennt die Schritte nummeriert und sagt, was danach passiert.
-- **Doku:** [Welche Entitäten das Puffer-Soll braucht](../Anwender/lambda-cockpit-einstellungen.md#welche-entitaten-das-puffer-soll-braucht), mit dem Hinweis, warum es ohne Wärmebedarf leer bleibt. Die beiden Schaltflächen stehen in der [Sensoren-Übersicht](../Anwender/sensoren-uebersicht.md#warmwasserspeicher-boiler) und haben in der Karte „Alle Lambda-Entitäten“ einen Erklärtext.
+- **Doku:** [Welche Entitäten das Puffer-Soll braucht](../Anwender/lambda-cockpit-einstellungen.md#welche-entitaten-das-puffer-soll-braucht), mit dem Hinweis, warum es ohne Wärmebedarf leer bleibt.
 
 !!! info "Nach dem Update"
     1. **Home Assistant neu starten**, wie nach jedem Update der Integration.
     2. **Im Browser die Seite einmal neu laden (F5).** In der Companion-App die App ganz schließen und neu öffnen.
     3. **Nur mit Solarmodul:** die Schritte aus dem Kasten **Breaking Changes** oben erledigen.
 
-    Das Dashboard „Lambda Cockpit“ muss nicht neu geschrieben werden. Ein vorhandenes Cockpit findet die beiden Schaltflächen selbst, sobald die Steuerung sie anbietet (neues Display, aktuelle Firmware).
+    Das Dashboard „Lambda Cockpit“ muss nicht neu geschrieben werden.
 
 ## Versionen 3.8
 
 | Version | Wichtigste Änderung |
 |---|---|
-| 3.8.0 | Zirkulation und Warmwasser sofort starten (Register 2006/2007); Pumpensymbol für die Zirkulation im Cockpit; Außentemperatur ab V0.0.10-3K; Solar-Register 4004 als Temperatur Speicher 2; Registernummer in der Entitäten-Karte; Weihnachtsmütze; Diagnose ohne Namen |
+| 3.8.0 | Außentemperatur ab V0.0.10-3K; Solar-Register 4004 als Temperatur Speicher 2; Registernummer in der Entitäten-Karte; Weihnachtsmütze; Diagnose ohne Namen |
