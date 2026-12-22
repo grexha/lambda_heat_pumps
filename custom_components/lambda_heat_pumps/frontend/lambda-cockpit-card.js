@@ -64,6 +64,7 @@ const LCC_TEXT = {
     buf_fallback_info: "Rechnet den Sollwert aus Heizkreis-Sollwert und Puffer-Offset. Nur für Fälle ohne Wert der Steuerung; nur innerhalb 0 bis 90 °C.",
     look_title: "Darstellung", look_label: "Farben", look_auto: "Automatisch (wie Home Assistant)", look_light: "Hell", look_dark: "Dunkel (Standard)",
     look_info: "Automatisch folgt dem Design von Home Assistant und damit, wenn dort eingestellt, dem Gerät. Gilt für Cockpit, Heizkreis- und Entitäten-Karte.",
+    xmas_label: "Weihnachtsmütze vom 24. bis 26. Dezember",
     wfp_title: "Wärmefahrplan", wfp_label: "Wärmefahrplan ist in der Lambda aktiviert",
     wfp_info: "Nur für die Anzeige: Der Wärmefahrplan wird an der Lambda ein- und ausgeschaltet, nicht hier. Aus blendet das Cockpit alles zum Wärmefahrplan aus (AT Wärmefahrplan, grüne Linie in der Heizkurve).",
     circuit_type_title: "Heizkörper oder Fußbodenheizung", circuit: "Heizkreis", type_floor: "Fußbodenheizung", type_radiator: "Heizkörper",
@@ -124,6 +125,7 @@ const LCC_TEXT = {
     buf_fallback_info: "Works out the setpoint from the heating circuit setpoint and the buffer offset. Only when the controller has no value; only within 0 to 90 °C.",
     look_title: "Appearance", look_label: "Colours", look_auto: "Automatic (as Home Assistant)", look_light: "Light", look_dark: "Dark (default)",
     look_info: "Automatic follows the Home Assistant theme and with it, if set there, the device. Applies to the cockpit, heating circuit and entities cards.",
+    xmas_label: "Santa hat from 24 to 26 December",
     wfp_title: "Heating schedule", wfp_label: "Heating schedule is enabled on the Lambda",
     wfp_info: "Display only: the heating schedule is switched on and off on the Lambda, not here. Off, the cockpit leaves out everything about it (OT schedule, green line in the heating curve).",
     circuit_type_title: "Radiators or underfloor heating", circuit: "Heating circuit", type_floor: "Underfloor heating", type_radiator: "Radiators",
@@ -265,6 +267,19 @@ function lccFmt(v, d = 1) {
 function lccClamp(v, a, b) {
   return Math.min(b, Math.max(a, v));
 }
+// 24 to 26 December, every year.
+function lccXmas(d = new Date()) {
+  return d.getMonth() === 11 && d.getDate() >= 24 && d.getDate() <= 26;
+}
+// A Santa hat, tilted onto the unit's top right corner (box units, see _unit).
+// Tilted far enough that it stays inside the box, which clips it.
+const LCC_XMAS_HAT = `
+  <g transform="translate(108 15) rotate(30) scale(.8)">
+    <path d="M-17 0 C-13 -16 0 -27 12 -26 C22 -25 28 -16 30 -6 C24 -13 18 -16 13 -14 C16 -8 17 -3 17 0 Z"
+      fill="#d62828" stroke="#8b1414" stroke-width=".8"/>
+    <circle cx="30" cy="-5" r="4.5" fill="#f8fafc" stroke="#cbd5e1" stroke-width=".6"/>
+    <rect x="-20" y="-4" width="40" height="8" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width=".6"/>
+  </g>`;
 function lccDur(ms) {
   if (!(ms >= 0)) return "";
   const m = Math.floor(ms / 60000);
@@ -862,6 +877,11 @@ class LambdaCockpitCard extends HTMLElement {
     return !this._settings || this._settings.heat_schedule !== false;
   }
 
+  // Whether the Santa hat may show (cockpit setting, on by default).
+  _xmasHatOn() {
+    return !this._settings || this._settings.xmas_hat !== false;
+  }
+
   _ctl(label, valTxt, attrs, ent) {
     return `<div class="cstep"><span>${label}</span>
       <button ${attrs} data-dir="-1" data-ent="${lccEsc(ent)}">−</button>
@@ -972,6 +992,7 @@ class LambdaCockpitCard extends HTMLElement {
         </g>
       </g>
       <circle cx="108" cy="121" r="2.2" fill="${col}" class="pulse"/>
+      ${id === "1" && this._xmasHatOn() && lccXmas() ? LCC_XMAS_HAT : ""}
       ${op.mode === "defrost" ? `<text x="${fx}" y="${fy + 8}" text-anchor="middle" font-size="24" class="spin-slow">❄️</text>` : ""}`;
   }
 
@@ -1236,6 +1257,7 @@ class LambdaCockpitCard extends HTMLElement {
           <div class="ph">🎨 ${L("look_title")}</div>
           <div class="srow"><span>${L("look_label")}</span><select data-setting="appearance">${opt("dark", L("look_dark"), (s.appearance || "dark") === "dark")}${opt("light", L("look_light"), s.appearance === "light")}${opt("auto", L("look_auto"), s.appearance === "auto")}</select></div>
           <div class="hint">${L("look_info")}</div>
+          <label class="chk"><input type="checkbox" data-setting="xmas_hat" ${this._xmasHatOn() ? "checked" : ""}> ${L("xmas_label")}</label>
         </div>
         <div class="panel">
           <div class="ph">🗓️ ${L("wfp_title")}</div>

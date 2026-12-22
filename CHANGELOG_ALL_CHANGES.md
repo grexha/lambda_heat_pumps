@@ -21,6 +21,9 @@
 - The diagnostics download no longer contains the name of the controller entry or the entity ids of the chosen room thermometers and PV sensor; they show as `**REDACTED**`. Diagnostics often end up in public issues.
 - The repair message "Unknown firmware version" lists the steps and says what happens afterwards.
 
+**Lambda Cockpit:**
+- From 24 to 26 December the heat pump in the picture wears a Santa hat. With two heat pumps only the front one wears it. It can be switched off in the Settings tab under *Appearance* (on by default).
+
 **Documentation (German):**
 - Cockpit settings: which entities the buffer setpoint needs, and why it can stay empty with the fallback calculation switched on (no heat demand). [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-einstellungen/#welche-entitaten-das-puffer-soll-braucht)
 - Sensor overview: the two new buttons with entity id and register. [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/sensoren-uebersicht/#warmwasserspeicher-boiler)
@@ -621,6 +624,9 @@ This release contains significant changes to the Entity Registry and sensor nami
 **Diagnose und Meldungen:**
 - Der Diagnose-Download enthält nicht mehr den Namen des Eintrags und die Entitäts-IDs der gewählten Raumthermometer und des PV-Sensors; sie stehen dort als `**REDACTED**`. Diagnosedateien landen oft in öffentlichen Issues.
 - Die Reparaturmeldung „Unbekannte Firmware-Version“ nennt die Schritte und sagt, was danach passiert.
+
+**Lambda Cockpit:**
+- Vom 24. bis 26. Dezember trägt die Wärmepumpe im Bild eine Weihnachtsmütze, bei zwei Wärmepumpen nur die vordere. Sie lässt sich im Tab Einstellungen unter *Darstellung* abschalten (standardmäßig an).
 
 **Dokumentation:**
 - Cockpit-Einstellungen: welche Entitäten das Puffer-Soll braucht und warum es trotz Ausweichrechnung leer bleiben kann (kein Wärmebedarf). [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-einstellungen/#welche-entitaten-das-puffer-soll-braucht)

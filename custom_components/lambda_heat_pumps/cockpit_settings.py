@@ -16,6 +16,8 @@ Keys:
   ``light``, or ``auto`` (follow Home Assistant, and with it the device).
 - ``heat_schedule``: whether the controller's heating schedule (Wärmefahrplan)
   is in use (on by default). Off, the cockpit leaves out everything about it.
+- ``xmas_hat``: whether the heat pump wears a Santa hat from 24 to 26 December
+  (on by default).
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ BUFFER_FALLBACK = "buffer_fallback"
 HEATING_TYPE_PREFIX = "heating_type_"
 HEATING_TYPES = ("floor", "radiator")
 HEAT_SCHEDULE = "heat_schedule"
+XMAS_HAT = "xmas_hat"
 APPEARANCE = "appearance"
 APPEARANCES = ("auto", "light", "dark")
 
@@ -54,7 +57,13 @@ def _store(hass: HomeAssistant) -> Store[dict[str, Any]]:
 async def async_load(hass: HomeAssistant) -> dict[str, Any]:
     """The settings as stored, with the defaults filled in."""
     stored = await _store(hass).async_load() or {}
-    return {BUFFER_SENSOR: None, BUFFER_FALLBACK: False, HEAT_SCHEDULE: True, APPEARANCE: "dark"} | stored
+    return {
+        BUFFER_SENSOR: None,
+        BUFFER_FALLBACK: False,
+        HEAT_SCHEDULE: True,
+        XMAS_HAT: True,
+        APPEARANCE: "dark",
+    } | stored
 
 
 def _check(key: str, value: Any) -> Any:
@@ -65,7 +74,7 @@ def _check(key: str, value: Any) -> Any:
         if not isinstance(value, str) or not value.startswith("sensor."):
             raise ValueError("buffer_setpoint_sensor must be a sensor entity")
         return value
-    if key in (BUFFER_FALLBACK, HEAT_SCHEDULE):
+    if key in (BUFFER_FALLBACK, HEAT_SCHEDULE, XMAS_HAT):
         if not isinstance(value, bool):
             raise ValueError(f"{key} must be true or false")
         return value
