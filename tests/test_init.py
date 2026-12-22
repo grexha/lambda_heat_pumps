@@ -247,6 +247,80 @@ async def test_the_new_controller_does_not_get_its_empty_registers(
     )
 
 
+@pytest.mark.parametrize(
+    ("firmware", "served"),
+    [
+        ("V0.0.8-3K", True),
+        ("V0.0.10-3K", True),
+        ("V1.0.2-3K", False),
+        ("V1.0.8-3K", False),
+        ("V1.1.0-3K", True),
+    ],
+)
+async def test_the_outside_temperature_from_v0_0_10_on(
+    hass: HomeAssistant, controller: Controller, firmware: str, served: bool
+) -> None:
+    """Register 2 holds the outside temperature on V0.0.10-3K too (#152).
+
+    Only the V1.0.x controller is left out: without a value fed in, it reports
+    -300 (-30.0 °C) there, which is not a sentinel.
+    """
+    data = entry_data(legacy=True) | {CONF_FIRMWARE_VERSION: firmware}
+    entry = MockConfigEntry(domain=DOMAIN, version=ENTRY_VERSION, data=data)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    found = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, "eu08l_ambient_temperature"
+    )
+    assert bool(found) is served
+    if served:
+        assert state_of(hass, "eu08l_ambient_temperature") == "4.2"
+
+
+async def test_an_outside_temperature_the_controller_does_not_have_reads_unknown(
+    hass: HomeAssistant, controller: Controller
+) -> None:
+    """A controller without the value answers 0x8000, which is no reading."""
+    controller.registers[2] = 0x8000
+    data = entry_data(legacy=True) | {CONF_FIRMWARE_VERSION: "V0.0.10-3K"}
+    entry = MockConfigEntry(domain=DOMAIN, version=ENTRY_VERSION, data=data)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert state_of(hass, "eu08l_ambient_temperature") == "unknown"
+
+
+async def test_solar_register_4_is_the_second_storage_temperature(
+    hass: HomeAssistant, controller: Controller
+) -> None:
+    """Register 4 of a solar module is storage 2's temperature, not a power.
+
+    Lambda's Modbus protocol (v1.2, 3.6) has it as "Temperatur Speicher 2" in
+    0.1 °C, and nothing at 5-6. The key stays `power_current`, so ids, history
+    and user names are kept.
+    """
+    controller.install(4000)
+    controller.refuse(4100)  # no second solar module
+    controller.registers[4003] = 451
+    controller.registers[4004] = 417
+    entry = await setup_entry(hass, controller, legacy=True)
+    registry = er.async_get(hass)
+
+    assert entry.runtime_data.counts["sol"] == 1
+    storage_2 = hass.states.get(
+        registry.async_get_entity_id("sensor", DOMAIN, "eu08l_sol1_power_current")
+    )
+    assert storage_2.state == "41.7"
+    assert storage_2.attributes["unit_of_measurement"] == "°C"
+    assert storage_2.attributes["device_class"] == "temperature"
+    assert state_of(hass, "eu08l_sol1_storage_temperature") == "45.1"
+    assert not registry.async_get_entity_id("sensor", DOMAIN, "eu08l_sol1_energy_total")
+    assert not [read for read in controller.reads if 4005 <= read[0] <= 4006]
+
+
 async def test_a_power_of_minus_32768_w_reads_unknown(
     hass: HomeAssistant, controller: Controller
 ) -> None:
@@ -324,14 +398,14 @@ async def test_a_register_its_firmware_withdrew_is_not_modelled(
     """
     registry = er.async_get(hass)
 
-    # V0.0.8-3K is version 6, inside the register's 1-7 range.
+    # V0.0.8-3K is version 6, outside the V1.0.x range it is left out on.
     entry = await setup_entry(hass, controller, legacy=True)
     assert state_of(hass, "eu08l_ambient_temperature") == "4.2"
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
 
-    # V1.1.0-3K is version 13, past it.
-    data = entry_data(legacy=True) | {CONF_FIRMWARE_VERSION: "V1.1.0-3K"}
+    # V1.0.8-3K is version 12, inside it.
+    data = entry_data(legacy=True) | {CONF_FIRMWARE_VERSION: "V1.0.8-3K"}
     newer = MockConfigEntry(domain=DOMAIN, version=ENTRY_VERSION, data=data)
     newer.add_to_hass(hass)
     assert await hass.config_entries.async_setup(newer.entry_id)

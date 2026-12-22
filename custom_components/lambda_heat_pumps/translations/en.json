@@ -94,14 +94,11 @@
       "collector_temperature": {
         "name": "Collector Temperature"
       },
-      "energy_total": {
-        "name": "Energy Total"
-      },
       "maximum_buffer_temp": {
         "name": "Maximum Buffer Temperature"
       },
       "power_current": {
-        "name": "Current Power"
+        "name": "Storage 2 Temperature"
       },
       "request_flow_line_temp_setpoint": {
         "name": "Request Flow Setpoint"
@@ -113,7 +110,7 @@
         "name": "Request Return Setpoint"
       },
       "storage_temperature": {
-        "name": "Storage Temperature"
+        "name": "Storage 1 Temperature"
       },
       "error_state": {
         "name": "Error State"
@@ -260,7 +257,7 @@
         "name": "Maximum Temperature"
       },
       "maximum_buffer_temperature": {
-        "name": "Maximum Temperature"
+        "name": "Maximum Storage Temperature"
       },
       "buffer_changeover_temperature": {
         "name": "Changeover Temperature"

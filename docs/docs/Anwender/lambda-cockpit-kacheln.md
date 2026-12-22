@@ -4,7 +4,7 @@ title: "Lambda Cockpit: die Kacheln"
 
 # Lambda Cockpit: die Kacheln
 
-*Zuletzt geändert am 11.12.2026*
+*Zuletzt geändert am 22.12.2026*
 
 Diese Seite erklärt jeden Teil des [Lambda Cockpits](lambda-cockpit.md). Das Symbol **?** oben an einer Kachel führt direkt zum passenden Abschnitt. Die kleinen **i** in den Kacheln klappen dagegen eine Kurzinfo direkt im Cockpit auf.
 
@@ -189,7 +189,7 @@ Beide Kacheln sind optional und erscheinen nur, wenn die Angaben in der Karten-Y
 **Funktionen & Zähler** öffnet ein Fenster mit:
 
 - **Zähler:** Abtauungen heute und gesamt, Laufzeit seit dem Start bzw. Stillstand seit.
-- **Alle Lambda-Entitäten:** die Übersicht aller Entitäten der Integration mit Erklärung und Suche.
+- **Alle Lambda-Entitäten:** die Übersicht aller Entitäten der Integration mit Erklärung und Suche. Bei Werten, die die Integration aus der Lambda liest, steht unter der Entitäts-ID das Register, z. B. „Reg. 1022-1023“ für einen 32-Bit-Wert. Die Suche findet auch die Registernummer.
 - **Funktionen der Integration:** ob PV-Überschuss an Lambda und Raumtemperatur an Lambda eingeschaltet sind. Geschaltet werden sie unter **Einstellungen** → **Geräte & Dienste** → Lambda → **Konfigurieren**.
 
 ## Karte Lambda Heizkreis

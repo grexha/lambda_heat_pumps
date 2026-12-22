@@ -4,7 +4,7 @@ title: "Alle Sensoren der Integration"
 
 # Alle Sensoren der Integration
 
-*Zuletzt geändert am 11.12.2026*
+*Zuletzt geändert am 22.12.2026*
 
 Diese Seite listet alle Sensoren auf, die die Lambda Heat Pumps Integration in Home Assistant erzeugt. Die Sensoren sind nach Gerät und Funktion gruppiert.
 
@@ -22,7 +22,7 @@ Diese Sensoren liefern allgemeine Umgebungsdaten und den Status des Energiemanag
 
 | Sensor | Einheit | Beschreibung |
 |--------|---------|--------------|
-| `sensor.eu08l_ambient_temperature` | °C | Aktuelle Außentemperatur (derzeit nur bis Firmware V0.0.9-3K) |
+| `sensor.eu08l_ambient_temperature` | °C | Aktuelle Außentemperatur (nicht bei Firmware V1.0.2-3K bis V1.0.8-3K) |
 | `sensor.eu08l_ambient_temperature_1h` | °C | Außentemperatur (Stundenmittel) |
 | `sensor.eu08l_ambient_temperature_calculated` | °C | Berechnete Außentemperatur |
 
@@ -259,11 +259,13 @@ Bei mehreren Solarmodulen: `sol1`, `sol2`.
 | `sensor.eu08l_sol1_operating_state` | – | Betriebszustand |
 | `sensor.eu08l_sol1_error_number` | – | Fehlercode |
 | `sensor.eu08l_sol1_collector_temperature` | °C | Kollektortemperatur |
-| `sensor.eu08l_sol1_storage_temperature` | °C | Speichertemperatur |
-| `sensor.eu08l_sol1_power_current` | kW | Aktuelle Solarleistung |
-| `sensor.eu08l_sol1_energy_total` | kWh | Gesamtertrag |
-| `sensor.eu08l_sol1_maximum_buffer_temperature` | °C | Maximale Puffertemperatur |
-| `sensor.eu08l_sol1_buffer_changeover_temperature` | °C | Puffer-Umschalttemperatur |
+| `sensor.eu08l_sol1_storage_temperature` | °C | Temperatur Speicher 1 |
+| `sensor.eu08l_sol1_power_current` | °C | Temperatur Speicher 2 (Register 4004; der Name der Entität stammt aus früheren Versionen) |
+| `sensor.eu08l_sol1_maximum_buffer_temperature` | °C | Maximale Speichertemperatur |
+| `sensor.eu08l_sol1_buffer_changeover_temperature` | °C | Umschalttemperatur auf Speicher 2 |
+
+!!! note "Bis Version 3.7.6"
+    `sol1_power_current` wurde als Leistung in kW angezeigt, Register 4004 ist laut Lambda-Protokoll aber die Temperatur von Speicher 2. Die Zahlen waren schon immer °C. Home Assistant meldet den Wechsel der Einheit nach dem Update unter **Einstellungen → Werkzeuge → Statistik**, nicht unter Reparaturen. Klicken Sie in der Zeile des Sensors auf **Beheben** und behalten Sie die erste Auswahl, „Die Maßeinheit der historischen statistischen Werte von „kW“ auf „°C“ aktualisieren, ohne Konvertierung.“ Den Sensor `sol1_energy_total` (Register 4005–4006) gibt es laut Lambda-Protokoll nicht. Er wird nicht mehr angelegt und kann gelöscht werden; steht er im Energie-Dashboard, entfernen Sie ihn dort.
 
 ---
 
@@ -327,7 +329,7 @@ Nach einem Update von 2.x können `climate`-Entitäten noch eine `sensor.`-ID tr
 | Wärmepumpe (HP) | 42 (31 + 11 Konfigurationsparameter) | 78 | 120 |
 | Boiler | 7 | 0 | 7 |
 | Pufferspeicher | 11 | 0 | 11 |
-| Solarmodul | 8 | 0 | 8 |
+| Solarmodul | 7 | 0 | 7 |
 | Heizkreis | 11 (je nach Firmware einer der beiden Vorlauf-Sollwerte) | 1 | 12 |
 
 Von den 78 berechneten Sensoren pro Wärmepumpe sind standardmäßig 18 aktiviert (die Total-Zähler, die drei Total-COPs und der Lifetime-COP); der Rest lässt sich bei Bedarf in der Entity-Registry aktivieren.

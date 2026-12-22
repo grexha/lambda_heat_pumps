@@ -94,14 +94,11 @@
       "collector_temperature": {
         "name": "Kollektortemperatur"
       },
-      "energy_total": {
-        "name": "Energie Gesamt"
-      },
       "maximum_buffer_temp": {
         "name": "Max Puffer Temperatur"
       },
       "power_current": {
-        "name": "Aktuelle Leistung"
+        "name": "Temperatur Speicher 2"
       },
       "request_flow_line_temp_setpoint": {
         "name": "Anforderung Vorlauf Sollwert"
@@ -113,7 +110,7 @@
         "name": "Anforderung Rücklauf Sollwert"
       },
       "storage_temperature": {
-        "name": "Speichertemperatur"
+        "name": "Temperatur Speicher 1"
       },
       "error_state": {
         "name": "Fehlerstatus"
@@ -260,7 +257,7 @@
         "name": "Max Temperatur"
       },
       "maximum_buffer_temperature": {
-        "name": "Max Temperatur"
+        "name": "Max. Speichertemperatur"
       },
       "buffer_changeover_temperature": {
         "name": "Umschalttemperatur"

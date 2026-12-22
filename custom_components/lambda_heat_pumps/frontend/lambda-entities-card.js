@@ -205,9 +205,14 @@ class LambdaEntitiesCard extends HTMLElement {
   _name(id, st) {
     return (st && st.attributes.friendly_name) || id;
   }
+  // The controller register a value comes from ("1022-1023" for a 32-bit one);
+  // only the integration's sensors carry it.
+  _reg(st) {
+    return (st && st.attributes.modbus_register) || "";
+  }
   _match(id, st) {
     if (!this._q) return true;
-    return `${id} ${this._name(id, st)}`.toLowerCase().includes(this._q);
+    return `${id} ${this._name(id, st)} ${this._reg(st)}`.toLowerCase().includes(this._q);
   }
   _infoText(key, kind) {
     const k = /hysteresis|spread|limit_outside|maximum_flow|dhw_maximum|setpoint_offset/.test(key) ? "dhw_switch_on_hysteresis" : key;
@@ -220,7 +225,7 @@ class LambdaEntitiesCard extends HTMLElement {
     const open = this._info[id];
     return `<div class="row">
       <div class="r1">
-        <div class="nm" data-ent="${lecEsc(id)}"><b>${lecEsc(this._name(id, st))}</b><em>${lecEsc(id)}</em></div>
+        <div class="nm" data-ent="${lecEsc(id)}"><b>${lecEsc(this._name(id, st))}</b><em>${lecEsc(id)}${this._reg(st) ? ` · Reg. ${lecEsc(this._reg(st))}` : ""}</em></div>
         <div class="vl" data-ent="${lecEsc(id)}">${st ? lecVal(st) : `<small>${LT("s_disabled")}</small>`}</div>
         <span class="ib ${open ? "on" : ""}" data-act="i" data-k="${lecEsc(id)}">i</span>
       </div>

@@ -4,7 +4,7 @@ title: "Sensoren-Übersicht - Technische Dokumentation"
 
 # Sensoren-Übersicht - Technische Dokumentation
 
-*Zuletzt geändert am 12.09.2026*
+*Zuletzt geändert am 22.12.2026*
 
 **Stand:** Release 3.5.2 (Rewrite auf [`modbus-connection`](https://github.com/home-assistant-libs/modbus-connection)/`tmodbus`, Branch `3.5`; Hintergrund zum Rewrite: [Issue #99](https://github.com/grexha/lambda_heat_pumps/issues/99))
 
@@ -29,7 +29,7 @@ Home-Assistant-Metadaten (State Class, Device Class) aus `sensor.py`.
 |-----------|-----------|----------|-------|-------------|--------------|------|
 | `eu08l_ambient_error_number` | `ambient_error_number` | 0 | 1 | - | - | Ambient Error Number |
 | `eu08l_ambient_operating_state` | `ambient_operating_state` | 1 | 1 | - | enum | Ambient Operating State |
-| `eu08l_ambient_temperature` | `ambient_temperature` | 2 | 0.1 | measurement | temperature | Ambient Temperature — **nur Firmware 1–7** |
+| `eu08l_ambient_temperature` | `ambient_temperature` | 2 | 0.1 | measurement | temperature | Ambient Temperature — **nicht Firmware 9–12** |
 | `eu08l_ambient_temperature_1h` | `ambient_temperature_1h` | 3 | 0.1 | measurement | temperature | Ambient Temperature 1h |
 | `eu08l_ambient_temperature_calculated` | `ambient_temperature_calculated` | 4 | 0.1 | measurement | temperature | Ambient Temperature Calculated |
 | `eu08l_emgr_error_number` | `emgr_error_number` | 100 | 1 | - | - | E-Manager Error Number |
@@ -41,8 +41,10 @@ Home-Assistant-Metadaten (State Class, Device Class) aus `sensor.py`.
 `ambient_temperature` (Register 0002) ist laut Lambda-Protokoll ein Schreibregister
 für einen extern eingespeisten Außenwert. Ohne Einspeisung liefert die neue
 Steuerung dort −3000 (`0xF448`) oder den Rohwert −300 (= −30,0 °C, kein
-Sonderwert, #100/#107). Das Sensor-Template ist deshalb ab Firmware 8 nicht mehr
-aktiv (`firmware_versions=("1-7",)` in `sensor.py`); als Außentemperatur dient
+Sonderwert, #100/#107). Das Sensor-Template ist deshalb bei Firmware 9 bis 12
+(V1.0.2-3K bis V1.0.8-3K) nicht aktiv (`firmware_versions=("1-8", "13")` in
+`sensor.py`, seit 3.7.7; vorher nur 1 bis 7). V0.0.10-3K liefert dort die
+gemessene Außentemperatur (#152). Als Außentemperatur der Regelung dient
 `ambient_temperature_calculated` (Register 0004).
 
 ## Heat Pump (Wärmepumpe, voller Poll alle 30s)
@@ -170,11 +172,12 @@ Integration liest das als `unknown`, nicht als -1 °C/kW (siehe
 | `eu08l_sol1_error_number` | `error_number` | 0 | 1 | - | - | Error Number |
 | `eu08l_sol1_operating_state` | `operating_state` | 1 | 1 | - | enum | Operating State |
 | `eu08l_sol1_collector_temperature` | `collector_temperature` | 2 | 0.1 | measurement | temperature | Collector Temperature |
-| `eu08l_sol1_storage_temperature` | `storage_temperature` | 3 | 0.1 | measurement | temperature | Storage Temperature |
-| `eu08l_sol1_power_current` | `power_current` | 4 | 0.1 | measurement | power | Power Current (kW) |
-| `eu08l_sol1_energy_total` | `energy_total` | 5-6 (int32) | 1 | total_increasing | energy | Energy Total (kWh) |
-| `eu08l_sol1_maximum_buffer_temperature` | `maximum_buffer_temperature` | 50 | 0.1 | measurement | temperature | Maximum Buffer Temperature |
-| `eu08l_sol1_buffer_changeover_temperature` | `buffer_changeover_temperature` | 51 | 0.1 | measurement | temperature | Buffer Changeover Temperature |
+| `eu08l_sol1_storage_temperature` | `storage_temperature` | 3 | 0.1 | measurement | temperature | Storage 1 Temperature |
+| `eu08l_sol1_power_current` | `power_current` | 4 | 0.1 | measurement | temperature | Storage 2 Temperature |
+| `eu08l_sol1_maximum_buffer_temperature` | `maximum_buffer_temperature` | 50 | 0.1 | measurement | temperature | Maximum Storage Temperature |
+| `eu08l_sol1_buffer_changeover_temperature` | `buffer_changeover_temperature` | 51 | 0.1 | measurement | temperature | Changeover Temperature |
+
+Register 4 ist laut Lambda-Protokoll v1.2 (Abschnitt 3.6) „Temperatur Speicher 2“. Bis 3.7.6 war es als Leistung (kW) definiert und 5–6 als Energiezähler `energy_total`, den das Protokoll nicht kennt. Seit 3.7.7 ist Register 4 eine Temperatur; der Schlüssel `power_current` bleibt, damit Unique-ID, Entitäts-ID und Verlauf erhalten bleiben. `energy_total` und die Klasse `SolarLowFirst` sind entfernt.
 
 ## Heating Circuit (Heizkreis)
 

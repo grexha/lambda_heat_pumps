@@ -26,6 +26,13 @@
 **Lambda Cockpit:**
 - From 24 to 26 December the heat pump in the picture wears a Santa hat. With two heat pumps only the front one wears it. It can be switched off in the Settings tab under *Appearance* (on by default).
 
+**Sensors:**
+- Outside temperature (`ambient_temperature`, register 2) is created again from firmware V0.0.10-3K on. Only V1.0.2-3K to V1.0.8-3K leave it out: without a value fed in, that controller reports -30.0 °C there.
+- Solar: register 4004 is the temperature of storage 2 in °C, as Lambda's Modbus protocol says, not a power in kW. The entity `…sol1_power_current` keeps its id. Home Assistant reports the change of unit under **Settings → Tools → Statistics** (not under Repairs): click **Fix** and keep the first choice, which updates the unit of the old values without converting them; they always were °C. `…sol1_energy_total` (registers 4005-4006) is not in the protocol; it is no longer created and can be deleted, also from the energy dashboard if it is there. New names: "Storage 1 Temperature", "Storage 2 Temperature", "Maximum Storage Temperature". [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/sensoren-uebersicht/#solarmodul-solar)
+
+**Card "All Lambda entities":**
+- Below the entity id it shows the register the value is read from ("Reg. 1022-1023"); the search finds register numbers too.
+
 **Documentation (German):**
 - Cockpit settings: which entities the buffer setpoint needs, and why it can stay empty with the fallback calculation switched on (no heat demand). [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-einstellungen/#welche-entitaten-das-puffer-soll-braucht)
 - Sensor overview: the two new buttons with entity id and register. [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/sensoren-uebersicht/#warmwasserspeicher-boiler)
@@ -33,7 +40,7 @@
 
 **Internal:**
 - `PARALLEL_UPDATES` set in every platform (same behaviour as before) and a `quality_scale.yaml` with the state of each rule of the Home Assistant quality scale.
-- Tests: 254 green. Config file tests use a broken YAML file instead of patching `yaml.safe_load` globally.
+- Tests: 262 green. Config file tests use a broken YAML file instead of patching `yaml.safe_load` globally.
 
 ### [3.7.6] - 2026-12-06
 
@@ -147,6 +154,13 @@
 **Lambda Cockpit:**
 - Vom 24. bis 26. Dezember trägt die Wärmepumpe im Bild eine Weihnachtsmütze, bei zwei Wärmepumpen nur die vordere. Sie lässt sich im Tab Einstellungen unter *Darstellung* abschalten (standardmäßig an).
 
+**Sensoren:**
+- Die Außentemperatur (`ambient_temperature`, Register 2) wird ab Firmware V0.0.10-3K wieder angelegt. Nur V1.0.2-3K bis V1.0.8-3K lassen sie weg: Ohne eingespeisten Wert meldet diese Steuerung dort −30,0 °C.
+- Solar: Register 4004 ist die Temperatur von Speicher 2 in °C, wie im Modbus-Protokoll der Lambda, nicht eine Leistung in kW. Die Entität `…sol1_power_current` behält ihre ID. Home Assistant meldet den Wechsel der Einheit unter **Einstellungen → Werkzeuge → Statistik** (nicht unter Reparaturen): Klicken Sie auf **Beheben** und behalten Sie die erste Auswahl, „Die Maßeinheit der historischen statistischen Werte von „kW“ auf „°C“ aktualisieren, ohne Konvertierung.“ Die Zahlen waren schon immer °C. `…sol1_energy_total` (Register 4005–4006) steht nicht im Protokoll; er wird nicht mehr angelegt und kann gelöscht werden, auch im Energie-Dashboard, falls er dort steht. Neue Namen: „Temperatur Speicher 1“, „Temperatur Speicher 2“, „Max. Speichertemperatur“. [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/sensoren-uebersicht/#solarmodul-solar)
+
+**Karte „Alle Lambda-Entitäten“:**
+- Unter der Entitäts-ID steht das Register, aus dem der Wert gelesen wird („Reg. 1022-1023“); die Suche findet auch Registernummern.
+
 **Dokumentation:**
 - Cockpit-Einstellungen: welche Entitäten das Puffer-Soll braucht und warum es trotz Ausweichrechnung leer bleiben kann (kein Wärmebedarf). [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-einstellungen/#welche-entitaten-das-puffer-soll-braucht)
 - Sensoren-Übersicht: die beiden neuen Schaltflächen mit Entitäts-ID und Register. [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/sensoren-uebersicht/#warmwasserspeicher-boiler)
@@ -154,7 +168,7 @@
 
 **Intern:**
 - `PARALLEL_UPDATES` in jeder Plattform gesetzt (Verhalten wie bisher) und eine `quality_scale.yaml` mit dem Stand jeder Regel der Home-Assistant-Qualitätsskala.
-- Tests: 254 grün. Die Tests zur Konfigurationsdatei nutzen eine kaputte YAML-Datei statt `yaml.safe_load` global zu patchen.
+- Tests: 262 grün. Die Tests zur Konfigurationsdatei nutzen eine kaputte YAML-Datei statt `yaml.safe_load` global zu patchen.
 
 ### [3.7.6] - 2026-12-06
 

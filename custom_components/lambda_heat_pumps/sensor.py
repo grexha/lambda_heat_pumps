@@ -234,9 +234,11 @@ def _off_by_default(description: LambdaSensorDescription) -> LambdaSensorDescrip
 CONTROLLER_SENSORS: tuple[LambdaSensorDescription, ...] = (
     _count("ambient_error_number"),
     _state("ambient_operating_state"),
-    # Readable only up to V0.0.9-3K; newer controllers answer the register but
-    # report nothing through it (0x8000).
-    _temperature("ambient_temperature", firmware_versions=("1-7",)),
+    # Register 2 is where an outside value can be fed in. V0.0.10-3K reports
+    # the measured one there too (#152); the V1.0.x controller without a value
+    # fed in sometimes reports -300 (-30.0 °C), which is not a sentinel, so it
+    # is left out there, like the registers below.
+    _not_on_the_new_controller(_temperature("ambient_temperature")),
     _temperature("ambient_temperature_1h"),
     _temperature("ambient_temperature_calculated"),
     _count("emgr_error_number"),
@@ -345,14 +347,8 @@ SOL_SENSORS: tuple[LambdaSensorDescription, ...] = (
     _state("operating_state"),
     _temperature("collector_temperature"),
     _temperature("storage_temperature"),
-    _power("power_current", unit=UnitOfPower.KILO_WATT, precision=1),
-    LambdaSensorDescription(
-        key="energy_total",
-        device_class=SensorDeviceClass.ENERGY,
-        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-        state_class=SensorStateClass.TOTAL_INCREASING,
-        suggested_display_precision=0,
-    ),
+    # Storage 2's temperature; see lambda_modbus/solar.py for the key.
+    _temperature("power_current"),
     _temperature("maximum_buffer_temperature"),
     _temperature("buffer_changeover_temperature"),
 )
