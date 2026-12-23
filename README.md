@@ -24,7 +24,7 @@ Home Assistant integration for **Lambda heat pumps** over Modbus/TCP. It reads t
 - **Automatic setup:** finds the heat pumps, hot water, buffer, solar and heating circuit modules the controller has, and creates their entities.
 - **Sensors and controls** for every module: temperatures, states, power, energy counters, setpoints; numbers and climate entities to change them on the Lambda.
 - **Counters per operating mode:** cycles, runtimes and energy (electrical and thermal) for heating, hot water, cooling and defrost, as total, yearly, monthly, daily and more; COP per mode. Each sensor names its Modbus register in the attribute `modbus_register`.
-- **Lambda Cockpit:** a dashboard the integration installs on request, with operating state, hot water, buffer, heating circuits, heating curve, switching points, runtimes, energy and efficiency. Light or dark, follows the integration's options without being rewritten.
+- **Lambda Cockpit:** a dashboard the integration installs on request, with operating state, hot water, buffer, heating circuits, solar thermal, heating curve, switching points, runtimes, energy and efficiency. Light or dark, follows the integration's options without being rewritten.
 - **Heating curve:** the flow setpoint the integration calculates from your copy of the curve, compared with the Lambda's own setpoint and the heating schedule (Wärmefahrplan).
 - **Room thermostat:** sends a room temperature from any Home Assistant sensor to each heating circuit.
 - **PV surplus:** sends the solar surplus from a Home Assistant sensor to the Lambda's energy manager.
@@ -74,7 +74,7 @@ Home-Assistant-Integration für **Lambda-Wärmepumpen** über Modbus/TCP. Sie li
 - **Automatische Einrichtung:** erkennt Wärmepumpen, Warmwasser, Puffer, Solar und Heizkreise der Steuerung und legt deren Entitäten an.
 - **Sensoren und Regler** für jedes Modul: Temperaturen, Zustände, Leistung, Energiezähler, Sollwerte; Nummern und Thermostate zum Verstellen an der Lambda.
 - **Zähler je Betriebsart:** Zyklen, Laufzeiten und Energie (elektrisch und thermisch) für Heizen, Warmwasser, Kühlen und Abtauen, gesamt, jährlich, monatlich, täglich und mehr; COP je Betriebsart. Jeder Sensor nennt sein Modbus-Register im Attribut `modbus_register`.
-- **Lambda Cockpit:** Dashboard, das die Integration auf Wunsch anlegt, mit Betriebszustand, Warmwasser, Puffer, Heizkreisen, Heizkurve, Schaltpunkten, Laufzeiten, Energie und Effizienz. Hell oder dunkel, folgt den Optionen der Integration ohne Neuschreiben. [Zur Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit/)
+- **Lambda Cockpit:** Dashboard, das die Integration auf Wunsch anlegt, mit Betriebszustand, Warmwasser, Puffer, Heizkreisen, Solarthermie, Heizkurve, Schaltpunkten, Laufzeiten, Energie und Effizienz. Hell oder dunkel, folgt den Optionen der Integration ohne Neuschreiben. [Zur Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit/)
 - **Heizkurve:** der Vorlauf, den die Integration aus Ihrer Kopie der Heizkurve berechnet, im Vergleich mit dem Soll der Lambda und dem Wärmefahrplan.
 - **Raumthermostat:** sendet jedem Heizkreis die Raumtemperatur eines beliebigen Sensors aus Home Assistant.
 - **PV-Überschuss:** meldet dem E-Manager der Lambda den Solarüberschuss aus einem Sensor in Home Assistant.

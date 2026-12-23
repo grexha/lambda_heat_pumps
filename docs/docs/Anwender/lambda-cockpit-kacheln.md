@@ -4,7 +4,7 @@ title: "Lambda Cockpit: die Kacheln"
 
 # Lambda Cockpit: die Kacheln
 
-*Zuletzt geändert am 22.12.2026*
+*Zuletzt geändert am 23.12.2026*
 
 Diese Seite erklärt jeden Teil des [Lambda Cockpits](lambda-cockpit.md). Das Symbol **?** oben an einer Kachel führt direkt zum passenden Abschnitt. Die kleinen **i** in den Kacheln klappen dagegen eine Kurzinfo direkt im Cockpit auf.
 
@@ -63,6 +63,22 @@ Der Pufferspeicher mit den Temperaturen oben und unten. Oben links steht das Puf
 
 !!! tip "Puffer-Soll fehlt nach dem Update?"
     Bis 3.7.2 hat das Cockpit das Puffer-Soll immer selbst ausgerechnet. Seit 3.7.3 zeigt es den Wert, den die Lambda meldet, und die Rechnung ist seit 3.7.4 standardmäßig aus. Meldet Ihre Lambda kein Puffer-Soll, schalten Sie in den [Einstellungen](lambda-cockpit-einstellungen.md#ausweichrechnung) die **Ausweichrechnung** ein oder wählen dort einen eigenen Sensor. Die Einstellung bleibt bei Updates des Dashboards erhalten.
+
+## Solar
+
+Die Kachel für das Solarmodul (Solarthermie). Sie erscheint nur, wenn die Lambda ein Solarmodul hat, und zeigt nur an: Verstellt wird hier nichts.
+
+| Wo | Bedeutung | Quelle |
+|---|---|---|
+| Neben dem Kollektor | **Kollektortemperatur** | Lambda, Register 4002 |
+| Unten links | **Temperatur Speicher 1** | Lambda, Register 4003 |
+| Oben rechts | **Zustand des Solarmoduls**, z. B. „Bereit“, „Solarbetrieb“ (Lambda: `HEATING`) oder „Störung“ | Lambda, Register 4001 |
+
+Das Pumpensymbol ist grün, solange das Solarmodul „Solarbetrieb“ meldet, sonst grau. Es folgt dem Zustand des Moduls, denn ein eigenes Register für die Solarpumpe ist nicht bekannt.
+
+**Kein Solarertrag:** Einen Ertrag in kWh zeigt die Kachel nicht, weil das Modbus-Protokoll der Lambda dafür kein Register hat.
+
+Bei zwei Solarmodulen zeigt die Kachel das erste. Die Temperatur von Speicher 2 und die übrigen Werte stehen in der [Sensoren-Übersicht](sensoren-uebersicht.md#solarmodul-solar).
 
 ## Heizkreis
 
