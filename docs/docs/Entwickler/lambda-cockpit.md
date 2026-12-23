@@ -111,6 +111,10 @@ Bei Wärmepumpe 1 bzw. der Anlage bleiben: Soll-VL bzw. Soll WW, PV-Überschuss,
 
 Ein Register für die Solarpumpe ist nicht bekannt. Das Pumpensymbol und das Etikett „Solarbetrieb“ hängen deshalb am Betriebszustand `HEATING` (Register 4001). Das Etikett hat einen eigenen Text (`solar_run`), weil `lccState` aus `HEATING` „Heizbetrieb“ macht.
 
+## Klickbar und Anheben
+
+Klickbar ist, was `data-ent` (öffnet den Verlauf der Entität) oder `data-act` (eine Aktion der Karte) trägt. Beides bekommt den Hand-Cursor und hebt sich beim Überfahren um 2 px an, ebenso das **?** (`.help`). Die Regel gilt nur mit `@media (hover:hover)`, damit auf Touch-Geräten nach dem Antippen nichts angehoben bleibt. Ausgenommen sind ein klickbares Element in einem klickbaren Element (es bewegt sich mit der Kachel) sowie Hintergrund und Rahmen der Popups (`.modal`, `data-act="noop"`). Kacheln ohne eigenes `data-ent` (`.tile`) heben sich nicht.
+
 ## Farben der Betriebsarten
 
 Die Farbe kommt aus dem Betriebszustand der Wärmepumpe (`sensor.*_hp1_operating_state`, bei der zweiten `…_hp2_…`), Tabelle `LCC_OP` in der Karte. Sie färbt den Schein um das Gerät, die Tönung des Gitters, die Status-LED, den Hintergrund des oberen Bereichs und den Punkt vor dem Betriebszustand.

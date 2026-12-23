@@ -10,7 +10,7 @@
 // the card YAML; a slot without an entity hides what depends on it.
 // =====================================================================
 
-const LCC_VERSION = "3.8.0";
+const LCC_VERSION = "3.8.1";
 
 // The heat pump values the cockpit shows. A second heat pump has a twin slot
 // for each, with "2" appended (vl2, power2, …).
@@ -1948,6 +1948,14 @@ ha-card{background:radial-gradient(1200px 500px at 0% 0%,#13284a 0%,transparent 
 .eyebrow{font-size:11px;letter-spacing:.18em;color:var(--mut);font-weight:600}
 small{font-size:.6em;color:var(--mut);margin-left:2px;font-weight:500}
 [data-ent],[data-act]{cursor:pointer}
+/* Whatever can be clicked lifts a little under the mouse, and nothing else.
+   A clickable inside a clickable (a stepper in a tile) moves with its tile;
+   the popups' backdrop and box are click targets only to close or to stay. */
+[data-ent],[data-act],.help{transition:transform .15s}
+@media (hover:hover){
+[data-ent]:hover,[data-act]:hover,.help:hover{transform:translateY(-2px)}
+.modal:hover,[data-act=noop]:hover,[data-ent] [data-ent]:hover,[data-ent] [data-act]:hover{transform:none}
+}
 .hero{display:flex;align-items:stretch;gap:14px;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--op) 18%,transparent),transparent 70%),var(--card2);border:1px solid color-mix(in srgb,var(--op) 35%,var(--line))}
 .herol{display:flex;align-items:center;gap:14px;min-width:0}
 .unit{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
@@ -1967,7 +1975,6 @@ small{font-size:.6em;color:var(--mut);margin-left:2px;font-weight:500}
 .atsub{display:flex;flex-direction:column;font-size:12px;color:var(--mut);margin-top:4px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .kpi,.tcell{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;transition:transform .15s}
-.kpi:hover,.tcell:hover,.tile:hover{transform:translateY(-2px)}
 .kpi span,.tcell span{font-size:12px;color:var(--mut)}
 .kpi b,.tcell b{font-size:22px;font-weight:700}
 .kpi em{font-style:normal}
@@ -2212,7 +2219,6 @@ td.dim{color:var(--mut)}td.red{color:#fca5a5}
 .wwbtns{display:flex;flex-wrap:wrap;gap:6px}
 .wwbtn{flex:1 1 auto;padding:7px 10px;border-radius:10px;border:1px solid #27406b;background:#183057;color:var(--txt);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .cstep b{font-size:17px;min-width:50px;text-align:center}
-.ctrl:hover{transform:translateY(-2px)}
 .cbar{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:linear-gradient(180deg,#2f7196,#1d4f6e)}
 .cval{font-size:13px;font-weight:700;padding:1px 8px;border:1px solid #cbd5e1;border-radius:3px;background:#0f2233}
 .cstate{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(15,23,42,.6);color:#cbd5e1}

@@ -8,7 +8,7 @@ title: "Lambda Cockpit: die Kacheln"
 
 Diese Seite erklärt jeden Teil des [Lambda Cockpits](lambda-cockpit.md). Das Symbol **?** oben an einer Kachel führt direkt zum passenden Abschnitt. Die kleinen **i** in den Kacheln klappen dagegen eine Kurzinfo direkt im Cockpit auf.
 
-Ein Klick auf einen Wert öffnet seinen Verlauf. Ein „–“ heißt: Die Entität hat gerade keinen Wert oder ist deaktiviert.
+Ein Klick auf einen Wert öffnet seinen Verlauf. Was sich anklicken lässt, hebt sich beim Überfahren mit der Maus leicht an: ganze Kacheln wie Brauchwasser oder Puffer, aber auch einzelne Werte wie die Ringe der Effizienz. Kacheln, die sich nicht als Ganzes öffnen, etwa Laufzeiten oder Schaltpunkte, bleiben ruhig. Ein „–“ heißt: Die Entität hat gerade keinen Wert oder ist deaktiviert.
 
 Die Bilder auf dieser Seite zeigen die dunkle Darstellung. Hell oder passend zu Home Assistant stellen Sie das Cockpit im Tab [Einstellungen](lambda-cockpit-einstellungen.md#darstellung) um; Aufbau und Werte bleiben gleich.
 
