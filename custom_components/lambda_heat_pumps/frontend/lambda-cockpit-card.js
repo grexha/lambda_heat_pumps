@@ -29,7 +29,7 @@ const LCC_SLOTS = [
   "op", "hpstate", "err", "errnum", "heizstab", "vl", "rl", "flow", "rating", "heat", "power", "cop",
   "at", "at1h", "atcalc", "pv_surplus", "ww_top", "ww_low", "ww_set", "ww_state", "ww_zirk",
   "ww_zirk_pump", "ww_climate", "ww_pv_offset", "ww_zirk_start", "ww_manual", "buf_top", "buf_low", "buf_max", "buf_state", "buf_soll",
-  "buf_pv_offset", "hc_vl", "hc_rl", "hc_soll", "hc_state", "offset", "pv_offset", "room", "room_set",
+  "buf_pv_offset", "sol_col", "sol_sto", "sol_state", "hc_vl", "hc_rl", "hc_soll", "hc_state", "offset", "pv_offset", "room", "room_set",
   "raum_soll", "curve_m22", "curve_0", "curve_p22", "curve_calc", "wfp_at", "strom_hz", "strom_ww",
   "strom_abt", "strom_kuehl", "strom_sb", "waerme_hz", "waerme_ww", "waerme_abt", "waerme_kuehl",
   "starts_hz", "starts_ww", "starts_vd", "umschalt", "abtau_tag", "lz_hz", "lz_ww", "lz_abt", "lz_hs", "e_in",
@@ -51,7 +51,7 @@ const LCC_TEXT = {
     set_ww: "Soll WW", set_flow: "Soll-VL", flow: "VL", ret: "RL", compressor: "Verdichter", hp: "WP",
     output: "Abgabe", cop: "AZ", input: "Aufnahme", power_today: "Strom heute", cop_day: "AZ Tag",
     pv_surplus: "PV-Überschuss", none: "kein", defrosts: "Abtauungen", runtime_today: "Laufzeit heute", compressor_starts: "Kompressorstarts heute",
-    heating_rod: "Heizstab", hot_water: "Brauchwasser", buffer: "Puffer", floor: "Heizkreis",
+    heating_rod: "Heizstab", hot_water: "Brauchwasser", buffer: "Puffer", floor: "Heizkreis", solar: "Solar", solar_run: "Solarbetrieb",
     setpoint: "Solltemperatur", pv_increase: "PV-Erhöhung", room_setpoint: "Raum-Soll",
     circ: "Zirku", circ_runs: "läuft", ago: "vor {0} min",
     circ_start: "Zirkulation starten", ww_now: "WW jetzt aufheizen",
@@ -112,7 +112,7 @@ const LCC_TEXT = {
     set_ww: "DHW set", set_flow: "Flow set", flow: "Flow", ret: "Return", compressor: "Compressor", hp: "HP",
     output: "Output", cop: "COP", input: "Input", power_today: "Power today", cop_day: "COP today",
     pv_surplus: "PV surplus", none: "none", defrosts: "Defrosts", runtime_today: "Runtime today", compressor_starts: "Compressor starts today",
-    heating_rod: "Heating rod", hot_water: "Hot water", buffer: "Buffer", floor: "Heating circuit",
+    heating_rod: "Heating rod", hot_water: "Hot water", buffer: "Buffer", floor: "Heating circuit", solar: "Solar", solar_run: "Solar heating",
     setpoint: "Setpoint", pv_increase: "PV increase", room_setpoint: "Room setpoint",
     circ: "Circ.", circ_runs: "running", ago: "{0} min ago",
     circ_start: "Start circulation", ww_now: "Heat water now",
@@ -194,7 +194,7 @@ const LCC_KWH_PER = { wh: 1e-3, kwh: 1, mwh: 1e3, gwh: 1e6 };
 
 // Slots added after 3.7.0. A dashboard written before does not list them, so
 // the card looks them up itself.
-const LCC_LATE_KEYS = ["starts_vd", "buf_soll", ...LCC_HP2_KEYS.map(lccHp2), "ww_zirk_start", "ww_manual"];
+const LCC_LATE_KEYS = ["starts_vd", "buf_soll", ...LCC_HP2_KEYS.map(lccHp2), "ww_zirk_start", "ww_manual", "sol_col", "sol_sto", "sol_state"];
 
 // The slots that belong to one heating circuit; a further circuit brings its own.
 const LCC_HC_KEYS = [
@@ -480,6 +480,8 @@ class LambdaCockpitCard extends HTMLElement {
       ww_zirk_start: find("button", "_boil1_circulation_interval_start_button"),
       ww_manual: find("button", "_boil1_hot_water_immediate_start_button"),
       buf_low: s("_buff1_actual_low_temperature"), buf_state: s("_buff1_operating_state"),
+      sol_col: s("_sol1_collector_temperature"), sol_sto: s("_sol1_storage_temperature"),
+      sol_state: s("_sol1_operating_state"),
       buf_max: n("_buff1_maximum_buffer_temp_number"), hc_vl: s(hc + "flow_line_temperature"),
       hc_rl: s(hc + "return_line_temperature"), hc_soll: s(hc + "target_temp_flow_line"),
       hc_state: s(hc + "operating_state"), offset: n(hc + "flow_line_offset_temperature_number"),
@@ -1117,7 +1119,36 @@ class LambdaCockpitCard extends HTMLElement {
         <div class="cfoot">${L("buffer")}${this._help("puffer")}</div>
       </div>`;
     const hc = this._hcTiles();
-    return `<div class="ctrls">${ww}${buf}${hc}</div>`;
+    return `<div class="ctrls">${ww}${buf}${hc}${this._solTile()}</div>`;
+  }
+
+  // The solar thermal module's tile; only there when the controller has one.
+  // The module reports no pump, so the pump follows its operating state.
+  _solTile() {
+    if (!this._has("sol_col") && !this._has("sol_state")) return "";
+    const state = this._t("sol_state");
+    const run = /^heating$/i.test(state);
+    // "HEATING" would read as heating the house here; say what it is.
+    const badge = run ? `<span class="cstate on">${L("solar_run")}</span>` : this._stateBadge(state, false);
+    const main = this._has("sol_col") ? "sol_col" : "sol_state";
+    return `
+      <div class="ctrl" data-ent="${lccEsc(this._id(main))}">
+        <div class="cbar"><span class="cval" style="visibility:hidden">◀</span>${badge}</div>
+        <div class="cimg"><svg viewBox="0 0 200 150">
+          <defs><linearGradient id="csol" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d4ed8"/><stop offset=".45" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient></defs>
+          <circle cx="62" cy="26" r="14" fill="#facc15"/>
+          <path d="M82 71 V123 H48" class="pr"/>
+          <path d="M117 71 V140 H48" class="pb"/>
+          <path d="M110 25 L134.3 25 L117.3 45 L93 45 Z" fill="url(#csol)"/>
+          <path d="M135.7 25 L160 25 L143 45 L118.7 45 Z" fill="url(#csol)"/>
+          <path d="M91.9 46.4 L116.2 46.4 L95.3 71 L71 71 Z" fill="url(#csol)"/>
+          <path d="M117.6 46.4 L141.9 46.4 L121 71 L96.7 71 Z" fill="url(#csol)"/>
+          <g transform="rotate(-90 117 90)">${this._pump(117, 90, run)}</g>
+          ${this._box(153, 36, 46, 22, this._n("sol_col"))}
+          ${this._box(2, 112, 46, 22, this._n("sol_sto"))}
+        </svg></div>
+        <div class="cfoot">${L("solar")}${this._help("solar")}</div>
+      </div>`;
   }
 
   _pump(x, y, on) {

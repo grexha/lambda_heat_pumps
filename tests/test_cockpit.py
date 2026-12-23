@@ -22,6 +22,7 @@ from custom_components.lambda_heat_pumps.const import (
     ISSUE_DASHBOARD_HEATING_CIRCUITS,
     ISSUE_DASHBOARD_RESTART,
 )
+from custom_components.lambda_heat_pumps.dashboard import resolve_entities
 from custom_components.lambda_heat_pumps.repairs import async_create_fix_flow
 from custom_components.lambda_heat_pumps.sensor import (
     _read_curve_backwards,
@@ -450,6 +451,34 @@ async def test_one_heat_pump_has_no_second_in_the_cockpit(
 
     card = hass_storage["lovelace.lambda_cockpit"]["data"]["config"]["views"][0]["cards"][0]
     assert "op2" not in card["entities"] and "rating2" not in card["entities"]
+
+
+async def test_a_solar_module_is_shown_in_the_cockpit(
+    hass: HomeAssistant, controller: Controller
+) -> None:
+    """The cockpit gets the solar module's readings, and none without a module."""
+    controller.install(4000)
+    controller.refuse(4100)  # no second solar module
+    entry = await setup_entry(hass, controller, legacy=True)
+
+    entities = resolve_entities(hass, entry)
+    registry = er.async_get(hass)
+    for slot, key in (
+        ("sol_col", "collector_temperature"),
+        ("sol_sto", "storage_temperature"),
+        ("sol_state", "operating_state"),
+    ):
+        assert entities[slot] == registry.async_get_entity_id(
+            "sensor", DOMAIN, f"eu08l_sol1_{key}"
+        )
+
+
+async def test_no_solar_module_has_no_solar_slots(
+    hass: HomeAssistant, controller: Controller
+) -> None:
+    """Without the module the card gets no slot, and so draws no tile."""
+    entry = await setup_entry(hass, controller, legacy=True)
+    assert not [slot for slot in resolve_entities(hass, entry) if slot.startswith("sol_")]
 
 
 async def test_the_dashboard_finds_renamed_entities(

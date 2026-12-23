@@ -4,7 +4,7 @@ title: "Lambda Cockpit (technisch)"
 
 # Lambda Cockpit (technisch)
 
-*Zuletzt geändert am 06.12.2026*
+*Zuletzt geändert am 23.12.2026*
 
 Diese Seite beschreibt, wie das Dashboard „Lambda Cockpit“ aufgebaut ist: wer was schreibt, wie die Karte ihre Entitäten findet und wie die Grafik der Wärmepumpe entsteht. Was das Cockpit Anwendern zeigt, steht unter [Lambda Cockpit](../Anwender/lambda-cockpit.md) und [die Kacheln](../Anwender/lambda-cockpit-kacheln.md).
 
@@ -58,7 +58,7 @@ Die Karte liest jeden Wert über einen **Slot** (`LCC_SLOTS`, z. B. `vl`, `ratin
 - Die Entity-ID kommt aus der Entity-Registry. Umbenannte Entitäten und Suffixe wie `_2` werden so richtig gefunden.
 - Ein Slot ohne Entität fehlt in `entities`. Die Karte blendet dann aus, was davon abhängt.
 
-Standardmäßig gilt jeweils Modul 1 (Wärmepumpe 1, Boiler 1, Puffer 1, Heizkreis 1). Ausnahmen:
+Standardmäßig gilt jeweils Modul 1 (Wärmepumpe 1, Boiler 1, Puffer 1, Solarmodul 1, Heizkreis 1). Ausnahmen:
 
 - **Weitere Heizkreise:** `_circuit_entities` löst die Heizkreis-Slots für Heizkreis 2, 3 … auf.
 - **Zweite Wärmepumpe:** Jeder Wert der Wärmepumpe im oberen Bereich hat einen Zwillings-Slot mit angehängter „2“ (`op2`, `vl2`, `power2`, `strom_hz2` …). Die Liste steht zweimal und muss gleich bleiben: `LCC_HP2_KEYS` in der Karte und `_HP2_SHOWN` in `dashboard.py`; ein Test prüft das. `_SECOND_HP_SLOTS` löst diese Slots für Wärmepumpe 2 auf. Gibt es keine zweite Wärmepumpe, fehlen sie.
@@ -69,7 +69,7 @@ Raumfühler und PV-Quelle stammen aus den Optionen (`_external_entities`). Die K
 
 Ein Dashboard aus einer älteren Version kennt neuere Slots nicht. Statt es neu zu schreiben, sucht die Karte sie selbst:
 
-- `LCC_LATE_KEYS` in der Karte und `_LATE_SLOTS` in `dashboard.py` nennen diese Slots (zurzeit `starts_vd`, `buf_soll` und alle Slots der zweiten Wärmepumpe).
+- `LCC_LATE_KEYS` in der Karte und `_LATE_SLOTS` in `dashboard.py` nennen diese Slots (zurzeit `starts_vd`, `buf_soll`, `ww_zirk_start`, `ww_manual`, die Solar-Slots `sol_col`, `sol_sto`, `sol_state` und alle Slots der zweiten Wärmepumpe).
 - Ändert sich die Zahl der Entitäten in der Registry, ruft die Karte `_resolveLate` auf und sucht fehlende Slots über `_resolveMap` am Ende der Entity-ID (z. B. `_hp1_cop`).
 - Die Slots der zweiten Wärmepumpe sucht `_resolveMap` als Zwilling der Entität von Wärmepumpe 1: In deren Entity-ID wird `_hp1_` durch `_hp2_` ersetzt. Das klappt in jeder Sprache (`sensor.*_hp1_betriebsstatus` → `sensor.*_hp2_betriebsstatus`). Gibt es diesen Zwilling nicht, weil Wärmepumpe 2 ein anderes Präfix hat, gilt eine Lambda-Entität, die auf denselben `_hp2_…`-Rest endet und am selben Controller hängt wie Wärmepumpe 1 (`_sameController`).
 - Für `op2` und `rating2` gibt es zusätzlich eine Suche über das Attribut `modbus_register` (1103 und 1110, `_byRegister`), für umbenannte Entitäten. Das Attribut kommt als Text. Bei mehreren Anlagen gilt der Sensor, dessen Gerät am selben Controller hängt wie Wärmepumpe 1.
@@ -105,6 +105,12 @@ Bei Wärmepumpe 1 bzw. der Anlage bleiben: Soll-VL bzw. Soll WW, PV-Überschuss,
 
 `_unitFactor` rechnet die Slots der zweiten Wärmepumpe wie die der ersten um (z. B. `power2` von kW in W).
 
+## Solar-Kachel
+
+`_solTile` zeichnet die Kachel aus den Slots `sol_col`, `sol_sto` und `sol_state`. Fehlen `sol_col` und `sol_state`, gibt sie nichts zurück, und die Kachel entfällt.
+
+Ein Register für die Solarpumpe ist nicht bekannt. Das Pumpensymbol und das Etikett „Solarbetrieb“ hängen deshalb am Betriebszustand `HEATING` (Register 4001). Das Etikett hat einen eigenen Text (`solar_run`), weil `lccState` aus `HEATING` „Heizbetrieb“ macht.
+
 ## Farben der Betriebsarten
 
 Die Farbe kommt aus dem Betriebszustand der Wärmepumpe (`sensor.*_hp1_operating_state`, bei der zweiten `…_hp2_…`), Tabelle `LCC_OP` in der Karte. Sie färbt den Schein um das Gerät, die Tönung des Gitters, die Status-LED, den Hintergrund des oberen Bereichs und den Punkt vor dem Betriebszustand.
@@ -127,8 +133,8 @@ Die Farbe kommt aus dem Betriebszustand der Wärmepumpe (`sensor.*_hp1_operating
 
 ## Tests
 
-- Python, mit der übrigen Testsuite: `tests/test_cockpit.py` (Dashboard, Slots, zweite Wärmepumpe, Einstellungen).
-- JavaScript, ohne Browser: `tests/js/*.test.mjs` laden die Karte in `node:vm` und prüfen einzelne Methoden (Schaltpunkte, Grafik, Verdichter-Kachel). Aufruf aus dem Repository:
+- Python, mit der übrigen Testsuite: `tests/test_cockpit.py` (Dashboard, Slots, zweite Wärmepumpe, Solarmodul, Einstellungen).
+- JavaScript, ohne Browser: `tests/js/*.test.mjs` laden die Karte in `node:vm` und prüfen einzelne Methoden (Schaltpunkte, Grafik, Verdichter-Kachel, Solar-Kachel). Aufruf aus dem Repository:
 
 ```bash
 node --test "tests/js/*.test.mjs"
