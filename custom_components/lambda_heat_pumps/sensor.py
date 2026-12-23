@@ -208,11 +208,11 @@ def _energy_register(key: str) -> LambdaSensorDescription:
     )
 
 
-# The new controller (V1.0.x, firmware 9-12) answers these undocumented
+# The new controller (V1.0.x, firmware 9-13) answers these undocumented
 # registers but holds nothing in them (32768), even with the compressor running
 # and the display showing the values (#100, REGISTER_OHNE_WERTE.md). V1.1.0-3K
-# (13) has no dump that says either way, so it keeps them.
-_NOT_ON_THE_NEW_CONTROLLER = ("1-8", "13")
+# (14) has no dump that says either way, so it keeps them.
+_NOT_ON_THE_NEW_CONTROLLER = ("1-8", "14")
 
 
 def _not_on_the_new_controller(

@@ -215,6 +215,7 @@ async def test_climate_entities_get_a_climate_id_without_a_warning(
         ("V1.0.2-3K", False),
         ("V1.0.4-3K", False),
         ("V1.0.8-3K", False),
+        ("V1.0.9-3K", False),
         # No dump says either way, so it keeps them.
         ("V1.1.0-3K", True),
     ],
@@ -254,6 +255,7 @@ async def test_the_new_controller_does_not_get_its_empty_registers(
         ("V0.0.10-3K", True),
         ("V1.0.2-3K", False),
         ("V1.0.8-3K", False),
+        ("V1.0.9-3K", False),
         ("V1.1.0-3K", True),
     ],
 )

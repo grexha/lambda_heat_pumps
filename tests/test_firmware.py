@@ -56,7 +56,7 @@ def test_the_new_controllers_firmware_sits_between_v0_0_10_and_v1_1_0() -> None:
     def level(name: str) -> int:
         return firmware_level(SimpleNamespace(data={CONF_FIRMWARE_VERSION: name}))
 
-    new_controller = ("V1.0.2-3K", "V1.0.4-3K", "V1.0.7-3K", "V1.0.8-3K")
+    new_controller = ("V1.0.2-3K", "V1.0.4-3K", "V1.0.7-3K", "V1.0.8-3K", "V1.0.9-3K")
     levels = [level(name) for name in ("V0.0.10-3K", *new_controller, "V1.1.0-3K")]
     assert levels == sorted(levels)
     assert len(set(levels)) == len(levels)

@@ -4,7 +4,7 @@ title: "Alle Sensoren der Integration"
 
 # Alle Sensoren der Integration
 
-*Zuletzt geändert am 22.12.2026*
+*Zuletzt geändert am 23.12.2026*
 
 Diese Seite listet alle Sensoren auf, die die Lambda Heat Pumps Integration in Home Assistant erzeugt. Die Sensoren sind nach Gerät und Funktion gruppiert.
 
@@ -22,7 +22,7 @@ Diese Sensoren liefern allgemeine Umgebungsdaten und den Status des Energiemanag
 
 | Sensor | Einheit | Beschreibung |
 |--------|---------|--------------|
-| `sensor.eu08l_ambient_temperature` | °C | Aktuelle Außentemperatur (nicht bei Firmware V1.0.2-3K bis V1.0.8-3K) |
+| `sensor.eu08l_ambient_temperature` | °C | Aktuelle Außentemperatur (nicht bei Firmware V1.0.2-3K bis V1.0.9-3K) |
 | `sensor.eu08l_ambient_temperature_1h` | °C | Außentemperatur (Stundenmittel) |
 | `sensor.eu08l_ambient_temperature_calculated` | °C | Berechnete Außentemperatur |
 
