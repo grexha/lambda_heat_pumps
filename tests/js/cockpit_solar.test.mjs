@@ -79,3 +79,42 @@ test("a dashboard written before the tile finds the entities itself", () => {
   c._resolveLate();
   for (const [slot, id] of Object.entries(IDS)) assert.equal(c._config.entities[slot], id);
 });
+
+test("a dashboard written before the tile finds entities with older, translated ids", () => {
+  const old = {
+    sol_col: ["sensor.eu08l_solar1_kollektortemperatur", "4002"],
+    sol_sto: ["sensor.eu08l_solar1_speichertemperatur", "4003"],
+    sol_state: ["sensor.eu08l_solar1_betriebsstatus", "4001"],
+  };
+  const c = Object.create(loadCard().prototype);
+  const states = {};
+  const entities = {};
+  for (const [id, register] of Object.values(old)) {
+    states[id] = { entity_id: id, state: "1", attributes: { modbus_register: register } };
+    entities[id] = { entity_id: id, platform: "lambda_heat_pumps" };
+  }
+  c._hass = { states, entities };
+  c._config = { entities: {} };
+  c._resolveLate();
+  for (const [slot, [id]] of Object.entries(old)) assert.equal(c._config.entities[slot], id);
+});
+
+test("by day a sun, its rays turning and beams on the collector while it yields heat", () => {
+  const yields = card({ sol_col: "61.2", sol_sto: "44", sol_state: "HEATING" })._solTile();
+  assert.match(yields, /class="srays spin"/);
+  assert.match(yields, /class="sbeam"/);
+  assert.doesNotMatch(yields, /cmoon/);
+  const idle = card({ sol_col: "20", sol_sto: "44", sol_state: "STBY" })._solTile();
+  assert.match(idle, /class="srays"/);
+  assert.doesNotMatch(idle, /sbeam/);
+});
+
+test("after sunset a moon instead of the sun", () => {
+  const c = card({ sol_col: "5.4", sol_sto: "29.5", sol_state: "STBY" });
+  c._hass.states["sun.sun"] = { entity_id: "sun.sun", state: "below_horizon", attributes: {} };
+  c._config.entities.sun = "sun.sun";
+  const html = c._solTile();
+  assert.match(html, /cmoon/);
+  assert.match(html, /class="scol night"/);
+  assert.doesNotMatch(html, /srays/);
+});

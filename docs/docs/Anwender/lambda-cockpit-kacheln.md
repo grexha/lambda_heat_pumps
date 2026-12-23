@@ -76,6 +76,8 @@ Die Kachel für das Solarmodul (Solarthermie). Sie erscheint nur, wenn die Lambd
 
 Das Pumpensymbol ist grün, solange das Solarmodul „Solarbetrieb“ meldet, sonst grau. Es folgt dem Zustand des Moduls, denn ein eigenes Register für die Solarpumpe ist nicht bekannt.
 
+Über dem Kollektor steht tagsüber eine Sonne. Meldet das Modul „Solarbetrieb“, drehen sich ihre Strahlen und Lichtstrahlen fallen auf den Kollektor. Nach Sonnenuntergang steht dort wie bei der PV-Anzeige ein Mond. Tag und Nacht kommen aus `sun.sun`; ohne diese Entität zeigt die Kachel immer die Sonne.
+
 **Kein Solarertrag:** Einen Ertrag in kWh zeigt die Kachel nicht, weil das Modbus-Protokoll der Lambda dafür kein Register hat.
 
 Bei zwei Solarmodulen zeigt die Kachel das erste. Die Temperatur von Speicher 2 und die übrigen Werte stehen in der [Sensoren-Übersicht](sensoren-uebersicht.md#solarmodul-solar).

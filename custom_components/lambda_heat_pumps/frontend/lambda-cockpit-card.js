@@ -525,6 +525,11 @@ class LambdaCockpitCard extends HTMLElement {
     }
     map.op2 = map.op2 || this._byRegister(mine, 1103);
     map.rating2 = map.rating2 || this._byRegister(mine, 1110);
+    // Solar entities registered under older, translated ids
+    // (`sensor.eu08l_solar1_kollektortemperatur`) end in no English key.
+    map.sol_state = map.sol_state || this._byRegister(mine, 4001);
+    map.sol_col = map.sol_col || this._byRegister(mine, 4002);
+    map.sol_sto = map.sol_sto || this._byRegister(mine, 4003);
     return map;
   }
 
@@ -1131,24 +1136,50 @@ class LambdaCockpitCard extends HTMLElement {
     // "HEATING" would read as heating the house here; say what it is.
     const badge = run ? `<span class="cstate on">${L("solar_run")}</span>` : this._stateBadge(state, false);
     const main = this._has("sol_col") ? "sol_col" : "sol_state";
+    const night = this._t("sun") === "below_horizon";
     return `
       <div class="ctrl" data-ent="${lccEsc(this._id(main))}">
         <div class="cbar"><span class="cval" style="visibility:hidden">◀</span>${badge}</div>
         <div class="cimg"><svg viewBox="0 0 200 150">
-          <defs><linearGradient id="csol" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d4ed8"/><stop offset=".45" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient></defs>
-          <circle cx="62" cy="26" r="14" fill="#facc15"/>
+          <defs><linearGradient id="csol" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d4ed8"/><stop offset=".45" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient>
+            <radialGradient id="csun"><stop offset="0" stop-color="#fffbeb"/><stop offset=".55" stop-color="#facc15"/><stop offset="1" stop-color="#f59e0b"/></radialGradient>
+            <radialGradient id="csunglow"><stop offset="0" stop-color="#fde68a" stop-opacity=".55"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient></defs>
+          ${this._solSky(night, run)}
           <path d="M82 71 V123 H48" class="pr"/>
           <path d="M117 71 V140 H48" class="pb"/>
-          <path d="M110 25 L134.3 25 L117.3 45 L93 45 Z" fill="url(#csol)"/>
-          <path d="M135.7 25 L160 25 L143 45 L118.7 45 Z" fill="url(#csol)"/>
-          <path d="M91.9 46.4 L116.2 46.4 L95.3 71 L71 71 Z" fill="url(#csol)"/>
-          <path d="M117.6 46.4 L141.9 46.4 L121 71 L96.7 71 Z" fill="url(#csol)"/>
+          <g class="scol${night ? " night" : ""}">
+            <path d="M110 25 L134.3 25 L117.3 45 L93 45 Z" fill="url(#csol)"/>
+            <path d="M135.7 25 L160 25 L143 45 L118.7 45 Z" fill="url(#csol)"/>
+            <path d="M91.9 46.4 L116.2 46.4 L95.3 71 L71 71 Z" fill="url(#csol)"/>
+            <path d="M117.6 46.4 L141.9 46.4 L121 71 L96.7 71 Z" fill="url(#csol)"/>
+          </g>
           <g transform="rotate(-90 117 90)">${this._pump(117, 90, run)}</g>
           ${this._box(153, 36, 46, 22, this._n("sol_col"))}
           ${this._box(2, 112, 46, 22, this._n("sol_sto"))}
         </svg></div>
         <div class="cfoot">${L("solar")}${this._help("solar")}</div>
       </div>`;
+  }
+
+  // Above the collector: the moon once the sun has set (as with PV), else a
+  // radiant sun. While the module reports heat yield its rays turn and beams
+  // reach the collector.
+  _solSky(night, run) {
+    const cx = 62, cy = 26;
+    if (night) {
+      return `<g class="smoon"><mask id="cmoon"><circle cx="${cx}" cy="${cy}" r="12" fill="#fff"/><circle cx="${cx + 6}" cy="${cy - 5}" r="10" fill="#000"/></mask>
+          <circle cx="${cx}" cy="${cy}" r="12" fill="#e0e7ff" mask="url(#cmoon)" class="smb"/></g>
+          <g class="sstars"><circle cx="30" cy="14" r="1.4"/><circle cx="94" cy="10" r="1.1"/><circle cx="38" cy="46" r="1"/></g>`;
+    }
+    const rays = Array.from({ length: 12 }, (_, i) => {
+      const a = (i * Math.PI) / 6;
+      const at = (r) => `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`;
+      return `M${at(15)} L${at(i % 2 ? 20 : 24)}`;
+    }).join(" ");
+    return `<circle cx="${cx}" cy="${cy}" r="27" fill="url(#csunglow)"/>
+          <path d="${rays}" class="srays${run ? " spin" : ""}"/>
+          <circle cx="${cx}" cy="${cy}" r="11" fill="url(#csun)" class="score"/>
+          ${run ? `<path d="M77 31 L100 40 M71 39 L88 56 M79 24 L107 29" class="sbeam"/>` : ""}`;
   }
 
   _pump(x, y, on) {
@@ -2144,6 +2175,16 @@ td.dim{color:var(--mut)}td.red{color:#fca5a5}
 .pvi.sun{animation:spin 8s linear infinite;filter:drop-shadow(0 0 10px rgba(250,204,21,.8))}
 .pvi.cloud{animation:drift 6s ease-in-out infinite;opacity:.85}
 .pvi.moon{filter:drop-shadow(0 0 8px rgba(191,219,254,.6));animation:pulse 4s ease-in-out infinite}
+.srays{stroke:#facc15;stroke-width:2.4;stroke-linecap:round;fill:none}
+.srays.spin{animation:spin 24s linear infinite;transform-box:view-box;transform-origin:62px 26px}
+.score{filter:drop-shadow(0 0 6px rgba(250,204,21,.9))}
+.sbeam{stroke:#fde047;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:3 5;fill:none;opacity:.85;animation:sbeam 1.2s linear infinite}
+@keyframes sbeam{to{stroke-dashoffset:-8}}
+.smoon{filter:drop-shadow(0 0 6px rgba(191,219,254,.7))}
+.sstars circle{fill:#e0e7ff;animation:pulse 3s ease-in-out infinite}
+.sstars circle:nth-child(2){animation-delay:1s}
+.sstars circle:nth-child(3){animation-delay:2s}
+.scol.night{opacity:.6}
 @keyframes drift{0%,100%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
 .bd.night{}
 .vlred{color:#f87171}
@@ -2209,6 +2250,9 @@ td.dim{color:var(--mut)}td.red{color:#fca5a5}
 :host([light]) .cstate{background:#e2e8f0;color:#334155}
 :host([light]) .cstate.on{background:#dcfce7;color:#166534}
 :host([light]) .cimg,:host([light]) .ctrl svg{background:#eef2f7}
+:host([light]) .smb{fill:#94a3b8}
+:host([light]) .sstars circle{fill:#94a3b8}
+:host([light]) .sbeam{stroke:#eab308}
 :host([light]) .cstep{background:#f8fafc;border-top-color:#d5dde8}
 :host([light]) .cfoot{background:#e8edf3;color:#1e293b}
 :host([light]) .cfoot .help{color:#475569}
