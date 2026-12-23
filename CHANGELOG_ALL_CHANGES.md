@@ -7,6 +7,18 @@
 
 > **📚 Documentation**: A German documentation is currently being built at [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps)
 
+### [3.8.1] - 2026-12-23
+
+**Lambda Cockpit:**
+- New "Solar" tile for the solar thermal module: collector temperature (register 4002), storage 1 temperature (4003) and the module's state (4001), with a pump symbol that turns green in solar heating. Above the collector a sun; while the module yields heat its rays turn and beams reach the collector. After sunset (`sun.sun`) a moon, as with PV. The tile only appears if the controller has a solar module; existing dashboards show it without being rewritten, also with older, translated entity ids. Display only, nothing is written to the Lambda ([#200](https://github.com/grexha/lambda_heat_pumps/pull/200), thanks to unnamed0ne). [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#solar)
+- Only what can be clicked lifts a little under the mouse: tiles that open as a whole, single values such as the three efficiency rings, the values at the top, the runtime rows, buttons and the **?**. Runtimes, energy, efficiency, heating curve, switching points and limits no longer lift as a whole, as they do not open as a whole. Not on touch screens.
+
+**Firmware:**
+- V1.0.9-3K can be selected. It is set up like V1.0.8-3K: low word first, no outside temperature (register 2) and no registers 1024-1033 and 1051-1060, which the new controller leaves empty.
+
+**Internal:**
+- Tests: 266 Python and 31 JavaScript tests green.
+
 ### [3.8.0] - 2026-12-22
 
 #### ⚠️ Breaking Changes (only with a solar module)
@@ -623,6 +635,18 @@ This release contains significant changes to the Entity Registry and sensor nami
 <!-- lang:de -->
 
 > **📚 Dokumentation**: Eine deutsche Dokumentation wird derzeit unter [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps) aufgebaut
+
+### [3.8.1] - 2026-12-23
+
+**Lambda Cockpit:**
+- Neue Kachel „Solar“ für das Solarmodul (Solarthermie): Kollektortemperatur (Register 4002), Temperatur Speicher 1 (4003) und Zustand des Moduls (4001), mit einem Pumpensymbol, das im Solarbetrieb grün wird. Über dem Kollektor steht eine Sonne; solange das Modul Wärme liefert, drehen sich ihre Strahlen und Lichtstrahlen fallen auf den Kollektor. Nach Sonnenuntergang (`sun.sun`) steht dort wie bei der PV-Anzeige ein Mond. Die Kachel erscheint nur, wenn die Lambda ein Solarmodul hat; vorhandene Dashboards zeigen sie ohne Neuschreiben, auch mit älteren, übersetzten Entity-IDs. Nur Anzeige, auf die Lambda wird nichts geschrieben ([#200](https://github.com/grexha/lambda_heat_pumps/pull/200), danke an unnamed0ne). [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#solar)
+- Beim Überfahren mit der Maus hebt sich nur noch, was sich anklicken lässt: Kacheln, die sich als Ganzes öffnen, einzelne Werte wie die drei Ringe der Effizienz, die Werte im oberen Bereich, die Zeilen der Laufzeiten, Schaltflächen und das **?**. Laufzeiten, Energie, Effizienz, Heizkurve, Schaltpunkte und Grenzwerte heben sich nicht mehr als Ganzes, denn sie öffnen sich nicht als Ganzes. Auf Touch-Bildschirmen gibt es den Effekt nicht.
+
+**Firmware:**
+- V1.0.9-3K ist wählbar. Sie ist wie V1.0.8-3K eingerichtet: niederwertiges Wort zuerst, keine Außentemperatur (Register 2) und keine Register 1024–1033 und 1051–1060, die die neue Steuerung leer lässt.
+
+**Intern:**
+- Tests: 266 Python- und 31 JavaScript-Tests grün.
 
 ### [3.8.0] - 2026-12-22
 
