@@ -10,7 +10,7 @@
 // the card YAML; a slot without an entity hides what depends on it.
 // =====================================================================
 
-const LCC_VERSION = "3.8.0";
+const LCC_VERSION = "3.8.1";
 
 // The heat pump values the cockpit shows. A second heat pump has a twin slot
 // for each, with "2" appended (vl2, power2, …).
@@ -29,7 +29,7 @@ const LCC_SLOTS = [
   "op", "hpstate", "err", "errnum", "heizstab", "vl", "rl", "flow", "rating", "heat", "power", "cop",
   "at", "at1h", "atcalc", "pv_surplus", "ww_top", "ww_low", "ww_set", "ww_state", "ww_zirk",
   "ww_zirk_pump", "ww_climate", "ww_pv_offset", "ww_zirk_start", "ww_manual", "buf_top", "buf_low", "buf_max", "buf_state", "buf_soll",
-  "buf_pv_offset", "hc_vl", "hc_rl", "hc_soll", "hc_state", "offset", "pv_offset", "room", "room_set",
+  "buf_pv_offset", "sol_col", "sol_sto", "sol_state", "hc_vl", "hc_rl", "hc_soll", "hc_state", "offset", "pv_offset", "room", "room_set",
   "raum_soll", "curve_m22", "curve_0", "curve_p22", "curve_calc", "wfp_at", "strom_hz", "strom_ww",
   "strom_abt", "strom_kuehl", "strom_sb", "waerme_hz", "waerme_ww", "waerme_abt", "waerme_kuehl",
   "starts_hz", "starts_ww", "starts_vd", "umschalt", "abtau_tag", "lz_hz", "lz_ww", "lz_abt", "lz_hs", "e_in",
@@ -51,7 +51,7 @@ const LCC_TEXT = {
     set_ww: "Soll WW", set_flow: "Soll-VL", flow: "VL", ret: "RL", compressor: "Verdichter", hp: "WP",
     output: "Abgabe", cop: "AZ", input: "Aufnahme", power_today: "Strom heute", cop_day: "AZ Tag",
     pv_surplus: "PV-Überschuss", none: "kein", defrosts: "Abtauungen", runtime_today: "Laufzeit heute", compressor_starts: "Kompressorstarts heute",
-    heating_rod: "Heizstab", hot_water: "Brauchwasser", buffer: "Puffer", floor: "Heizkreis",
+    heating_rod: "Heizstab", hot_water: "Brauchwasser", buffer: "Puffer", floor: "Heizkreis", solar: "Solar", solar_run: "Solarbetrieb",
     setpoint: "Solltemperatur", pv_increase: "PV-Erhöhung", room_setpoint: "Raum-Soll",
     circ: "Zirku", circ_runs: "läuft", ago: "vor {0} min",
     circ_start: "Zirkulation starten", ww_now: "WW jetzt aufheizen",
@@ -112,7 +112,7 @@ const LCC_TEXT = {
     set_ww: "DHW set", set_flow: "Flow set", flow: "Flow", ret: "Return", compressor: "Compressor", hp: "HP",
     output: "Output", cop: "COP", input: "Input", power_today: "Power today", cop_day: "COP today",
     pv_surplus: "PV surplus", none: "none", defrosts: "Defrosts", runtime_today: "Runtime today", compressor_starts: "Compressor starts today",
-    heating_rod: "Heating rod", hot_water: "Hot water", buffer: "Buffer", floor: "Heating circuit",
+    heating_rod: "Heating rod", hot_water: "Hot water", buffer: "Buffer", floor: "Heating circuit", solar: "Solar", solar_run: "Solar heating",
     setpoint: "Setpoint", pv_increase: "PV increase", room_setpoint: "Room setpoint",
     circ: "Circ.", circ_runs: "running", ago: "{0} min ago",
     circ_start: "Start circulation", ww_now: "Heat water now",
@@ -194,7 +194,7 @@ const LCC_KWH_PER = { wh: 1e-3, kwh: 1, mwh: 1e3, gwh: 1e6 };
 
 // Slots added after 3.7.0. A dashboard written before does not list them, so
 // the card looks them up itself.
-const LCC_LATE_KEYS = ["starts_vd", "buf_soll", ...LCC_HP2_KEYS.map(lccHp2), "ww_zirk_start", "ww_manual"];
+const LCC_LATE_KEYS = ["starts_vd", "buf_soll", ...LCC_HP2_KEYS.map(lccHp2), "ww_zirk_start", "ww_manual", "sol_col", "sol_sto", "sol_state"];
 
 // The slots that belong to one heating circuit; a further circuit brings its own.
 const LCC_HC_KEYS = [
@@ -480,6 +480,8 @@ class LambdaCockpitCard extends HTMLElement {
       ww_zirk_start: find("button", "_boil1_circulation_interval_start_button"),
       ww_manual: find("button", "_boil1_hot_water_immediate_start_button"),
       buf_low: s("_buff1_actual_low_temperature"), buf_state: s("_buff1_operating_state"),
+      sol_col: s("_sol1_collector_temperature"), sol_sto: s("_sol1_storage_temperature"),
+      sol_state: s("_sol1_operating_state"),
       buf_max: n("_buff1_maximum_buffer_temp_number"), hc_vl: s(hc + "flow_line_temperature"),
       hc_rl: s(hc + "return_line_temperature"), hc_soll: s(hc + "target_temp_flow_line"),
       hc_state: s(hc + "operating_state"), offset: n(hc + "flow_line_offset_temperature_number"),
@@ -523,6 +525,11 @@ class LambdaCockpitCard extends HTMLElement {
     }
     map.op2 = map.op2 || this._byRegister(mine, 1103);
     map.rating2 = map.rating2 || this._byRegister(mine, 1110);
+    // Solar entities registered under older, translated ids
+    // (`sensor.eu08l_solar1_kollektortemperatur`) end in no English key.
+    map.sol_state = map.sol_state || this._byRegister(mine, 4001);
+    map.sol_col = map.sol_col || this._byRegister(mine, 4002);
+    map.sol_sto = map.sol_sto || this._byRegister(mine, 4003);
     return map;
   }
 
@@ -1117,7 +1124,62 @@ class LambdaCockpitCard extends HTMLElement {
         <div class="cfoot">${L("buffer")}${this._help("puffer")}</div>
       </div>`;
     const hc = this._hcTiles();
-    return `<div class="ctrls">${ww}${buf}${hc}</div>`;
+    return `<div class="ctrls">${ww}${buf}${hc}${this._solTile()}</div>`;
+  }
+
+  // The solar thermal module's tile; only there when the controller has one.
+  // The module reports no pump, so the pump follows its operating state.
+  _solTile() {
+    if (!this._has("sol_col") && !this._has("sol_state")) return "";
+    const state = this._t("sol_state");
+    const run = /^heating$/i.test(state);
+    // "HEATING" would read as heating the house here; say what it is.
+    const badge = run ? `<span class="cstate on">${L("solar_run")}</span>` : this._stateBadge(state, false);
+    const main = this._has("sol_col") ? "sol_col" : "sol_state";
+    const night = this._t("sun") === "below_horizon";
+    return `
+      <div class="ctrl" data-ent="${lccEsc(this._id(main))}">
+        <div class="cbar"><span class="cval" style="visibility:hidden">◀</span>${badge}</div>
+        <div class="cimg"><svg viewBox="0 0 200 150">
+          <defs><linearGradient id="csol" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d4ed8"/><stop offset=".45" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient>
+            <radialGradient id="csun"><stop offset="0" stop-color="#fffbeb"/><stop offset=".55" stop-color="#facc15"/><stop offset="1" stop-color="#f59e0b"/></radialGradient>
+            <radialGradient id="csunglow"><stop offset="0" stop-color="#fde68a" stop-opacity=".55"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient></defs>
+          ${this._solSky(night, run)}
+          <path d="M82 71 V123 H48" class="pr"/>
+          <path d="M117 71 V140 H48" class="pb"/>
+          <g class="scol${night ? " night" : ""}">
+            <path d="M110 25 L134.3 25 L117.3 45 L93 45 Z" fill="url(#csol)"/>
+            <path d="M135.7 25 L160 25 L143 45 L118.7 45 Z" fill="url(#csol)"/>
+            <path d="M91.9 46.4 L116.2 46.4 L95.3 71 L71 71 Z" fill="url(#csol)"/>
+            <path d="M117.6 46.4 L141.9 46.4 L121 71 L96.7 71 Z" fill="url(#csol)"/>
+          </g>
+          <g transform="rotate(-90 117 90)">${this._pump(117, 90, run)}</g>
+          ${this._box(153, 36, 46, 22, this._n("sol_col"))}
+          ${this._box(2, 112, 46, 22, this._n("sol_sto"))}
+        </svg></div>
+        <div class="cfoot">${L("solar")}${this._help("solar")}</div>
+      </div>`;
+  }
+
+  // Above the collector: the moon once the sun has set (as with PV), else a
+  // radiant sun. While the module reports heat yield its rays turn and beams
+  // reach the collector.
+  _solSky(night, run) {
+    const cx = 62, cy = 26;
+    if (night) {
+      return `<g class="smoon"><mask id="cmoon"><circle cx="${cx}" cy="${cy}" r="12" fill="#fff"/><circle cx="${cx + 6}" cy="${cy - 5}" r="10" fill="#000"/></mask>
+          <circle cx="${cx}" cy="${cy}" r="12" fill="#e0e7ff" mask="url(#cmoon)" class="smb"/></g>
+          <g class="sstars"><circle cx="30" cy="14" r="1.4"/><circle cx="94" cy="10" r="1.1"/><circle cx="38" cy="46" r="1"/></g>`;
+    }
+    const rays = Array.from({ length: 12 }, (_, i) => {
+      const a = (i * Math.PI) / 6;
+      const at = (r) => `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`;
+      return `M${at(15)} L${at(i % 2 ? 20 : 24)}`;
+    }).join(" ");
+    return `<circle cx="${cx}" cy="${cy}" r="27" fill="url(#csunglow)"/>
+          <path d="${rays}" class="srays${run ? " spin" : ""}"/>
+          <circle cx="${cx}" cy="${cy}" r="11" fill="url(#csun)" class="score"/>
+          ${run ? `<path d="M77 31 L100 40 M71 39 L88 56 M79 24 L107 29" class="sbeam"/>` : ""}`;
   }
 
   _pump(x, y, on) {
@@ -1886,6 +1948,14 @@ ha-card{background:radial-gradient(1200px 500px at 0% 0%,#13284a 0%,transparent 
 .eyebrow{font-size:11px;letter-spacing:.18em;color:var(--mut);font-weight:600}
 small{font-size:.6em;color:var(--mut);margin-left:2px;font-weight:500}
 [data-ent],[data-act]{cursor:pointer}
+/* Whatever can be clicked lifts a little under the mouse, and nothing else.
+   A clickable inside a clickable (a stepper in a tile) moves with its tile;
+   the popups' backdrop and box are click targets only to close or to stay. */
+[data-ent],[data-act],.help{transition:transform .15s}
+@media (hover:hover){
+[data-ent]:hover,[data-act]:hover,.help:hover{transform:translateY(-2px)}
+.modal:hover,[data-act=noop]:hover,[data-ent] [data-ent]:hover,[data-ent] [data-act]:hover{transform:none}
+}
 .hero{display:flex;align-items:stretch;gap:14px;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--op) 18%,transparent),transparent 70%),var(--card2);border:1px solid color-mix(in srgb,var(--op) 35%,var(--line))}
 .herol{display:flex;align-items:center;gap:14px;min-width:0}
 .unit{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
@@ -1905,7 +1975,6 @@ small{font-size:.6em;color:var(--mut);margin-left:2px;font-weight:500}
 .atsub{display:flex;flex-direction:column;font-size:12px;color:var(--mut);margin-top:4px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .kpi,.tcell{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;transition:transform .15s}
-.kpi:hover,.tcell:hover,.tile:hover{transform:translateY(-2px)}
 .kpi span,.tcell span{font-size:12px;color:var(--mut)}
 .kpi b,.tcell b{font-size:22px;font-weight:700}
 .kpi em{font-style:normal}
@@ -2113,6 +2182,16 @@ td.dim{color:var(--mut)}td.red{color:#fca5a5}
 .pvi.sun{animation:spin 8s linear infinite;filter:drop-shadow(0 0 10px rgba(250,204,21,.8))}
 .pvi.cloud{animation:drift 6s ease-in-out infinite;opacity:.85}
 .pvi.moon{filter:drop-shadow(0 0 8px rgba(191,219,254,.6));animation:pulse 4s ease-in-out infinite}
+.srays{stroke:#facc15;stroke-width:2.4;stroke-linecap:round;fill:none}
+.srays.spin{animation:spin 24s linear infinite;transform-box:view-box;transform-origin:62px 26px}
+.score{filter:drop-shadow(0 0 6px rgba(250,204,21,.9))}
+.sbeam{stroke:#fde047;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:3 5;fill:none;opacity:.85;animation:sbeam 1.2s linear infinite}
+@keyframes sbeam{to{stroke-dashoffset:-8}}
+.smoon{filter:drop-shadow(0 0 6px rgba(191,219,254,.7))}
+.sstars circle{fill:#e0e7ff;animation:pulse 3s ease-in-out infinite}
+.sstars circle:nth-child(2){animation-delay:1s}
+.sstars circle:nth-child(3){animation-delay:2s}
+.scol.night{opacity:.6}
 @keyframes drift{0%,100%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
 .bd.night{}
 .vlred{color:#f87171}
@@ -2140,7 +2219,6 @@ td.dim{color:var(--mut)}td.red{color:#fca5a5}
 .wwbtns{display:flex;flex-wrap:wrap;gap:6px}
 .wwbtn{flex:1 1 auto;padding:7px 10px;border-radius:10px;border:1px solid #27406b;background:#183057;color:var(--txt);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .cstep b{font-size:17px;min-width:50px;text-align:center}
-.ctrl:hover{transform:translateY(-2px)}
 .cbar{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:linear-gradient(180deg,#2f7196,#1d4f6e)}
 .cval{font-size:13px;font-weight:700;padding:1px 8px;border:1px solid #cbd5e1;border-radius:3px;background:#0f2233}
 .cstate{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(15,23,42,.6);color:#cbd5e1}
@@ -2178,7 +2256,12 @@ td.dim{color:var(--mut)}td.red{color:#fca5a5}
 :host([light]) .cstate{background:#e2e8f0;color:#334155}
 :host([light]) .cstate.on{background:#dcfce7;color:#166534}
 :host([light]) .cimg,:host([light]) .ctrl svg{background:#eef2f7}
+:host([light]) .smb{fill:#94a3b8}
+:host([light]) .sstars circle{fill:#94a3b8}
+:host([light]) .sbeam{stroke:#eab308}
 :host([light]) .cstep{background:#f8fafc;border-top-color:#d5dde8}
+:host([light]) .wwact{background:#f8fafc;border-bottom-color:#d5dde8}
+:host([light]) .wwbtn{background:#dbe7f7;border-color:#b6c8e3}
 :host([light]) .cfoot{background:#e8edf3;color:#1e293b}
 :host([light]) .cfoot .help{color:#475569}
 :host([light]) .vbox{fill:#fff;stroke:#94a3b8}
