@@ -2,7 +2,7 @@
 title: "Releases"
 ---
 
-*Zuletzt geändert am 23.12.2026*
+*Zuletzt geändert am 28.12.2026*
 
 Übersicht der Release-Dokumentation.
 
