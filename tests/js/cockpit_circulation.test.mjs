@@ -79,3 +79,10 @@ test("a controller without a pump reports none", () => {
     assert.equal(info.known, false, state);
   }
 });
+
+test("the start buttons are light in the light theme, readable with its dark text", () => {
+  // Dark text (--txt) on the dark default background made them unreadable.
+  const rule = (sel) => (SOURCE.match(new RegExp(`:host\\(\\[light\\]\\) \\${sel}\\{([^}]*)\\}`)) || [])[1] || "";
+  assert.match(rule(".wwbtn"), /background:#dbe7f7/);
+  assert.match(rule(".wwact"), /background:#f8fafc/);
+});

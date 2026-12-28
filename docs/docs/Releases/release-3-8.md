@@ -4,7 +4,7 @@ title: "Release 3.8"
 
 # Release 3.8
 
-*Zuletzt geändert am 23.12.2026*
+*Zuletzt geändert am 28.12.2026*
 
 **3.8.1 ist das aktuelle Release** (23.12.2026). Es bringt im Cockpit eine Kachel für das Solarmodul und die Firmware V1.0.9-3K. 3.8.0 (22.12.2026) brachte Korrekturen bei der Außentemperatur und am Solarmodul und zeigt in der Karte „Alle Lambda-Entitäten“ die Registernummern. Voraussetzung bleibt **Home Assistant 2026.9.0 oder neuer**.
 
@@ -21,6 +21,7 @@ Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_he
 
 - **Kachel „Solar“ im Cockpit:** Kollektortemperatur, Temperatur Speicher 1 und Zustand des Solarmoduls, mit Pumpensymbol. Über dem Kollektor steht eine Sonne; liefert das Modul Wärme, drehen sich ihre Strahlen und Lichtstrahlen fallen auf den Kollektor. Nach Sonnenuntergang steht dort ein Mond. Die Kachel erscheint nur mit Solarmodul und auch in vorhandenen Dashboards von selbst. Die Idee und die Kachel stammen von unnamed0ne ([#200](https://github.com/grexha/lambda_heat_pumps/pull/200){:target="_blank" rel="noopener noreferrer"}), danke dafür. Details: [Solar](../Anwender/lambda-cockpit-kacheln.md#solar).
 - **Anheben beim Überfahren:** Nur noch, was sich anklicken lässt, hebt sich beim Überfahren mit der Maus leicht an, auch einzelne Werte wie die Ringe der Effizienz. Laufzeiten, Energie, Effizienz, Heizkurve, Schaltpunkte und Grenzwerte bleiben als Ganzes ruhig. Auf Touch-Bildschirmen gibt es den Effekt nicht.
+- **Helles Design:** Die Schaltflächen „Zirkulation starten“ und „WW jetzt aufheizen“ sind jetzt auch im hellen Design hell und gut lesbar.
 - **Firmware V1.0.9-3K:** ist wählbar und wie V1.0.8-3K eingerichtet. Wer bisher V1.0.8-3K für eine V1.0.9 gewählt hat, kann unter **Neu konfigurieren** umstellen; an den Entitäten ändert sich dadurch nichts. Details: [Firmware-Version ändern](../Anwender/firmware-wechsel.md).
 
 ## Neu in 3.8.0
@@ -53,5 +54,5 @@ Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_he
 
 | Version | Wichtigste Änderung |
 |---|---|
-| 3.8.1 | Cockpit-Kachel Solar; Anheben nur bei klickbaren Elementen; Firmware V1.0.9-3K |
+| 3.8.1 | Cockpit-Kachel Solar; Anheben nur bei klickbaren Elementen; Schaltflächen im hellen Design; Firmware V1.0.9-3K |
 | 3.8.0 | Außentemperatur ab V0.0.10-3K; Solar-Register 4004 als Temperatur Speicher 2; Registernummer in der Entitäten-Karte; Weihnachtsmütze; Diagnose ohne Namen |

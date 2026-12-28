@@ -2260,6 +2260,8 @@ td.dim{color:var(--mut)}td.red{color:#fca5a5}
 :host([light]) .sstars circle{fill:#94a3b8}
 :host([light]) .sbeam{stroke:#eab308}
 :host([light]) .cstep{background:#f8fafc;border-top-color:#d5dde8}
+:host([light]) .wwact{background:#f8fafc;border-bottom-color:#d5dde8}
+:host([light]) .wwbtn{background:#dbe7f7;border-color:#b6c8e3}
 :host([light]) .cfoot{background:#e8edf3;color:#1e293b}
 :host([light]) .cfoot .help{color:#475569}
 :host([light]) .vbox{fill:#fff;stroke:#94a3b8}
