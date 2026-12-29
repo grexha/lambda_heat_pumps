@@ -73,6 +73,15 @@ const LCC_TEXT = {
     switches: "Umschaltungen", energy_today: "ENERGIE HEUTE", power: "Strom", heat: "Wärme",
     heating: "Heizen", origin_today: "HERKUNFT HEUTE", pv_storage: "PV + Speicher",
     efficiency: "EFFIZIENZ (ZÄHLER)", jaz: "JAZ", total: "gesamt", since_ha: "seit HA",
+    report: "Auswertung", tab_overview: "Übersicht", tab_months: "Monate",
+    p_today: "Heute", p_yesterday: "Gestern", p_month: "Monat", p_year: "Jahr", p_total: "Gesamt",
+    overview_note: "Strom und Wärme in kWh. Heute und Gesamt sind die aktuellen Zählerstände; Gestern, Monat und Jahr (beim Verdichter auch Heute) kommen aus der stündlich ergänzten Langzeitstatistik. Die AZ des Jahres rechnet nur mit Monaten, in denen Strom und Wärme aufgezeichnet wurden.",
+    month: "Monat", sum: "Summe", hours: "Std.", starts: "Starts", cooling: "Kühlen",
+    prev_year: "Vorheriges Jahr", next_year: "Nächstes Jahr", csv_title: "Alle Jahre als CSV-Datei speichern", csv_file: "lambda-monatswerte", incomplete: "Unvollständig", loading: "Lade …",
+    months_none: "Keine Werte gefunden. Sie kommen aus der Langzeitstatistik von Home Assistant; die Zähler müssen eingeschaltet sein und vom Recorder aufgezeichnet werden.",
+    months_error: "Die Statistik ließ sich nicht laden",
+    months_note: "Strom und Wärme in kWh. * = die Aufzeichnung begann in diesem Monat, der Wert ist unvollständig.",
+    months_info: "Verdichter: Zähler der Lambda. Die Betriebsarten zählt die Integration; ihre Summe kann davon abweichen, zum Beispiel mit einem externen Stromzähler oder nach einem Neustart von Home Assistant.",
     curve_title: "HEIZKURVE", curve: "Heizkurve", wfp_none: "Wärmefahrplan: keine Verschiebung",
     curve_offset: "Offset Heizkurve", offset_short: "Offset",
     hc_card: "Heizkreis {0}", vl_calc: "VL berechnet", vl_set: "VL Soll", vl_act: "VL ist", vl_dev: "Soll − berechnet",
@@ -134,6 +143,15 @@ const LCC_TEXT = {
     switches: "switches", energy_today: "ENERGY TODAY", power: "Power", heat: "Heat",
     heating: "Heating", origin_today: "ORIGIN TODAY", pv_storage: "PV + battery",
     efficiency: "EFFICIENCY (COUNTERS)", jaz: "SCOP", total: "total", since_ha: "since HA",
+    report: "Analysis", tab_overview: "Overview", tab_months: "Months",
+    p_today: "Today", p_yesterday: "Yesterday", p_month: "Month", p_year: "Year", p_total: "Total",
+    overview_note: "Power and heat in kWh. Today and Total are the counters' current values; Yesterday, Month and Year (for the compressor Today as well) come from the long-term statistics, updated every hour. The year's COP only uses months in which both power and heat were recorded.",
+    month: "Month", sum: "Total", hours: "Hrs", starts: "Starts", cooling: "Cooling",
+    prev_year: "Previous year", next_year: "Next year", csv_title: "Save all years as a CSV file", csv_file: "lambda-monthly-values", incomplete: "Incomplete", loading: "Loading …",
+    months_none: "No values found. They come from Home Assistant's long-term statistics; the counters must be enabled and recorded.",
+    months_error: "The statistics could not be loaded",
+    months_note: "Power and heat in kWh. * = recording began in this month, the value is incomplete.",
+    months_info: "Compressor: the Lambda's own counters. The integration counts the modes; their sum can differ, for example with an external electricity meter or after a restart of Home Assistant.",
     curve_title: "HEATING CURVE", curve: "Heating curve", wfp_none: "Heating schedule: no shift",
     curve_offset: "Heating curve offset", offset_short: "Offset",
     hc_card: "Heating circuit {0}", vl_calc: "Flow calc.", vl_set: "Flow set", vl_act: "Flow actual", vl_dev: "Set − calc.",
@@ -195,6 +213,28 @@ const LCC_KWH_PER = { wh: 1e-3, kwh: 1, mwh: 1e3, gwh: 1e6 };
 // Slots added after 3.7.0. A dashboard written before does not list them, so
 // the card looks them up itself.
 const LCC_LATE_KEYS = ["starts_vd", "buf_soll", ...LCC_HP2_KEYS.map(lccHp2), "ww_zirk_start", "ww_manual", "sol_col", "sol_sto", "sol_state"];
+
+// The monthly table's groups: the counter behind each column, by translation
+// key, which does not depend on the entity id's language. Defrosting has no
+// heat (the controller's counters stand still), cooling no running time.
+const LCC_MONTH_GROUPS = [
+  { id: "compressor", input: "compressor_power_consumption_accumulated", heat: "compressor_thermal_energy_output_accumulated", starts: "compressor_start_cycling_total" },
+  { id: "heating", input: "heating_energy_total", heat: "heating_thermal_energy_total", hours: "heating_runtime_total", starts: "heating_cycling_total" },
+  { id: "hot_water", input: "hot_water_energy_total", heat: "hot_water_thermal_energy_total", hours: "hot_water_runtime_total", starts: "hot_water_cycling_total" },
+  { id: "rt_defrost", input: "defrost_energy_total", hours: "defrost_runtime_total", starts: "defrost_cycling_total" },
+  { id: "cooling", input: "cooling_energy_total", heat: "cooling_thermal_energy_total", starts: "cooling_cycling_total" },
+];
+// Those that have a slot follow it, so a YAML override counts here as well.
+const LCC_MONTH_SLOTS = {
+  compressor_power_consumption_accumulated: "e_in", compressor_thermal_energy_output_accumulated: "e_out",
+  heating_energy_total: "hz_in", heating_thermal_energy_total: "hz_out",
+  hot_water_energy_total: "ww_in", hot_water_thermal_energy_total: "ww_out", defrost_cycling_total: "cnt_abtau",
+  heating_energy_daily: "strom_hz", hot_water_energy_daily: "strom_ww", defrost_energy_daily: "strom_abt", cooling_energy_daily: "strom_kuehl",
+  heating_thermal_energy_daily: "waerme_hz", hot_water_thermal_energy_daily: "waerme_ww", cooling_thermal_energy_daily: "waerme_kuehl",
+  heating_cycling_daily: "starts_hz", hot_water_cycling_daily: "starts_ww", defrost_cycling_daily: "abtau_tag", compressor_start_cycling_daily: "starts_vd",
+  heating_runtime_daily: "lz_hz", hot_water_runtime_daily: "lz_ww", defrost_runtime_daily: "lz_abt",
+};
+const LCC_MONTH_COLORS = { compressor: "#a78bfa", heating: "#fb923c", hot_water: "#38bdf8", rt_defrost: "#7dd3fc", cooling: "#22d3ee" };
 
 // The slots that belong to one heating circuit; a further circuit brings its own.
 const LCC_HC_KEYS = [
@@ -266,6 +306,33 @@ function lccFmt(v, d = 1) {
 }
 function lccClamp(v, a, b) {
   return Math.min(b, Math.max(a, v));
+}
+// Monthly statistics rows as { "2026-1": change }, and the month the first one
+// is in: recording began somewhere in it, so its value is incomplete. A row
+// starts at midnight in Home Assistant's time zone; three days on it is the
+// same month in the browser's, whatever that is.
+function lccMonthly(rows) {
+  const values = {};
+  let first = null;
+  for (const r of rows || []) {
+    if (r.change === null || r.change === undefined) continue;
+    const d = new Date(new Date(r.start).getTime() + 3 * 864e5);
+    const key = `${d.getFullYear()}-${d.getMonth() + 1}`;
+    first = first || key;
+    values[key] = r.change;
+  }
+  return { values, first };
+}
+// Today's and yesterday's change out of daily statistics rows. A row starts at midnight
+// in Home Assistant's time zone; noon of it is the same day in the browser's.
+function lccDays(rows) {
+  const on = (back) => {
+    const day = new Date();
+    day.setDate(day.getDate() - back);
+    const hit = (rows || []).find((r) => new Date(new Date(r.start).getTime() + 12 * 36e5).toDateString() === day.toDateString());
+    return hit && typeof hit.change === "number" ? hit.change : NaN;
+  };
+  return { today: on(0), yesterday: on(1) };
 }
 // 24 to 26 December, every year.
 function lccXmas(d = new Date()) {
@@ -795,6 +862,21 @@ class LambdaCockpitCard extends HTMLElement {
       if (!ent || !this._hass.states[ent]) return;
       this._hass.callService("button", "press", { entity_id: ent });
       this._flash(el);
+    } else if (act === "months") {
+      this._popup = "months";
+      this._monthYear = new Date().getFullYear();
+      this._loadMonths();
+    } else if (act === "month-tab") {
+      this._monthTab = el.dataset.tab;
+      this._render();
+    } else if (act === "month-year") {
+      this._monthYear += parseInt(el.dataset.dir, 10);
+      this._render();
+    } else if (act === "month-csv") {
+      this._saveMonthsCsv();
+    } else if (act === "month-group") {
+      this._monthGroup = el.dataset.group;
+      this._render();
     } else if (act === "popup") {
       this._popup = "functions";
       this._render();
@@ -1565,6 +1647,7 @@ class LambdaCockpitCard extends HTMLElement {
     <div class="panel">
       <div class="ph"><b>🎛️ ${L("actions")}</b></div>
       <div class="actions">
+        <button class="act ghost" data-act="months"><span>📅</span>${L("report")}</button>
         <button class="act ghost" data-act="popup"><span>🤖</span>${L("functions_btn")}<em>${fnOn} ${L("active")}</em></button>
         <button class="act ghost" data-act="settings-popup"><span>⚙️</span>${L("settings_btn")}</button>
       </div>
@@ -1688,6 +1771,282 @@ class LambdaCockpitCard extends HTMLElement {
         ${this._ring(sc(jWw), "#38bdf8", L("hot_water"), lccFmt(jWw, 2), L("since_ha"), this._id(k("ww_out")))}
       </div>
     </div>`;
+  }
+
+  // The entity behind each counter of the monthly table, for one heat pump ("" or "2"):
+  // the slot's, else the one with that translation key on the heat pump's device.
+  // With `daily` its counter for today, where there is one.
+  _monthEntities(sfx, daily = false) {
+    const reg = this._hass.entities || {};
+    const op = reg[this._config.entities["op" + sfx]];
+    const found = {};
+    for (const e of Object.values(reg)) {
+      if (op && e.platform === "lambda_heat_pumps" && e.device_id === op.device_id && e.entity_id.startsWith("sensor.")) {
+        found[e.translation_key] = e.entity_id;
+      }
+    }
+    const ids = {};
+    for (const g of LCC_MONTH_GROUPS) {
+      for (const key of [g.input, g.heat, g.hours, g.starts]) {
+        if (!key || (daily && !key.endsWith("_total"))) continue;
+        const name = daily ? key.replace(/_total$/, "_daily") : key;
+        const own = LCC_MONTH_SLOTS[name] && this._config.entities[LCC_MONTH_SLOTS[name] + sfx];
+        const id = own && this._hass.states[own] ? own : found[name];
+        if (id) ids[key] = id;
+      }
+    }
+    return ids;
+  }
+
+  // The monthly change of every counter, over all years, and the daily one of today
+  // and yesterday, from Home Assistant's long-term statistics. Read whenever the table is opened; until the answer
+  // is there, the last one stays on screen.
+  async _loadMonths() {
+    this._monthError = "";
+    this._render();
+    const wanted = (this._has("op2") ? ["", "2"] : [""]).map((sfx) => [sfx, this._monthEntities(sfx)]);
+    const ids = [...new Set(wanted.flatMap(([, map]) => Object.values(map)))];
+    try {
+      const ask = (period, start) => ids.length
+        ? this._hass.callWS({
+            type: "recorder/statistics_during_period", start_time: start, statistic_ids: ids,
+            period, types: ["change"], units: { energy: "kWh", duration: "h" },
+          })
+        : {};
+      const [byMonth, byDay] = await Promise.all([
+        ask("month", "2000-01-01T00:00:00Z"),
+        ask("day", new Date(Date.now() - 3 * 864e5).toISOString()),
+      ]);
+      const months = {};
+      const days = {};
+      for (const [sfx, map] of wanted) {
+        months[sfx] = {};
+        days[sfx] = {};
+        for (const [key, id] of Object.entries(map)) {
+          months[sfx][key] = lccMonthly(byMonth[id]);
+          days[sfx][key] = lccDays(byDay[id]);
+        }
+      }
+      this._months = months;
+      this._days = days;
+    } catch (err) {
+      console.error(err);
+      this._monthError = String((err && err.message) || err);
+    }
+    this._render();
+  }
+
+  // One year of the table: per group the twelve months and their sum. A month's
+  // coefficient needs both counters over the same time, so there is none when one of
+  // them only began in it. The year's is the ratio of the sums over those months.
+  _monthRows(series, year) {
+    const at = (key, m) => {
+      const one = series[key] || { values: {} };
+      const month = `${year}-${m}`;
+      const v = one.values[month];
+      return { v: v === undefined ? NaN : v, began: one.first === month };
+    };
+    const add = (a, b) => (Number.isNaN(b) ? a : Number.isNaN(a) ? b : a + b);
+    return LCC_MONTH_GROUPS.map((g) => {
+      const cols = ["input", "heat", "cop", "hours", "starts"].filter((c) => (c === "cop" ? g.heat : g[c]));
+      const sum = Object.fromEntries(cols.map((c) => [c, { v: NaN }]));
+      let input = 0;
+      let heat = 0;
+      const months = [];
+      for (let m = 1; m <= 12; m++) {
+        const row = {};
+        for (const c of cols) if (c !== "cop") row[c] = at(g[c], m);
+        if (g.heat) {
+          const ok = row.input.v > 0 && !Number.isNaN(row.heat.v) && row.input.began === row.heat.began;
+          row.cop = { v: ok ? row.heat.v / row.input.v : NaN };
+          if (ok) {
+            input += row.input.v;
+            heat += row.heat.v;
+          }
+        }
+        for (const c of cols) if (c !== "cop") sum[c].v = add(sum[c].v, row[c].v);
+        months.push(row);
+      }
+      if (g.heat && input > 0) sum.cop.v = heat / input;
+      return { id: g.id, cols, months, sum };
+    });
+  }
+
+  // A counter's current value in kWh or hours, whatever unit the user has chosen for it.
+  _counterValue(id) {
+    const s = id && this._hass.states[id];
+    if (!s) return NaN;
+    const u = String((s.attributes && s.attributes.unit_of_measurement) || "").trim().toLowerCase();
+    return parseFloat(s.state) * (LCC_KWH_PER[u] || LCC_H_PER[u] || 1);
+  }
+
+  // The overview: per group the values of today, yesterday, this month, this year and in
+  // total. Month and year are those of the monthly table.
+  _overview(sfx, now) {
+    const live = this._monthEntities(sfx, true);
+    const total = this._monthEntities(sfx);
+    const ratio = (heat, input) => ({ v: input.v > 0 ? heat.v / input.v : NaN });
+    return this._monthRows(this._months[sfx], now.getFullYear()).map((g) => {
+      const keys = LCC_MONTH_GROUPS.find((x) => x.id === g.id);
+      const month = g.months[now.getMonth()];
+      const rows = {};
+      for (const c of g.cols) {
+        if (c === "cop") continue;
+        const key = keys[c];
+        const day = this._days[sfx][key] || { today: NaN, yesterday: NaN };
+        const today = this._counterValue(live[key]);
+        rows[c] = {
+          today: { v: Number.isNaN(today) ? day.today : today, ent: live[key] },
+          yesterday: { v: day.yesterday },
+          month: month[c],
+          year: g.sum[c],
+          total: { v: this._counterValue(total[key]), ent: total[key] },
+        };
+      }
+      if (rows.heat) {
+        const of = (p) => ratio(rows.heat[p], rows.input[p]);
+        rows.cop = { today: of("today"), yesterday: of("yesterday"), month: month.cop, year: g.sum.cop, total: of("total") };
+      }
+      return { id: g.id, rows };
+    });
+  }
+
+  _overviewHtml(sfx, now) {
+    const periods = ["today", "yesterday", "month", "year", "total"];
+    const any = (g) => Object.values(g.rows).some((row) => periods.some((p) => row[p].v > 0));
+    const all = this._overview(sfx, now);
+    if (!all.some(any)) return `<div class="hint">${L("months_none")}</div>`;
+    const names = { input: L("power"), heat: L("heat"), cop: L("cop"), hours: L("hours"), starts: L("starts") };
+    const show = (c, v) => lccFmt(v, c === "starts" ? 0 : c === "cop" ? 2 : v >= 100 ? 0 : 1);
+    const panel = (g) => `
+          <div class="panel ov">
+            <b class="ovt"><i style="background:${LCC_MONTH_COLORS[g.id]}"></i>${L(g.id)}</b>
+            <table>
+              <thead><tr><td></td>${periods.map((p) => `<th>${L("p_" + p)}</th>`).join("")}</tr></thead>
+              <tbody>${["input", "heat", "cop", "hours", "starts"].filter((c) => g.rows[c]).map((c) => `<tr class="r-${c}"><th scope="row">${names[c]}</th>${periods.map((p) => {
+                const { v, ent } = g.rows[c][p];
+                return `<td><span ${ent ? `data-ent="${lccEsc(ent)}"` : ""}>${show(c, v)}</span></td>`;
+              }).join("")}</tr>`).join("")}</tbody>
+            </table>
+          </div>`;
+    return `
+        <div class="ovs">${all.filter((g) => g.id !== "cooling" || any(g)).map(panel).join("")}</div>
+        <div class="hint">${L("overview_note")}<br>${L("months_info")}</div>`;
+  }
+
+  // Every recorded month of the shown heat pump as CSV, in the form a spreadsheet of
+  // the user's language opens directly: German with semicolon and decimal comma.
+  // A counter's first month is named in the last column, so that the numbers stay numbers.
+  _monthsCsv() {
+    const sfx = this._hpSfx("months");
+    const series = this._months[sfx];
+    const now = new Date();
+    const order = (key) => {
+      const [y, m] = key.split("-").map(Number);
+      return y * 12 + m - 1;
+    };
+    const first = Math.min(...Object.values(series).filter((s) => s.first).map((s) => order(s.first)));
+    const last = now.getFullYear() * 12 + now.getMonth();
+    const years = {};
+    for (let y = Math.floor(first / 12); y <= now.getFullYear(); y++) years[y] = this._monthRows(series, y);
+    const cooled = Object.values(years).some((all) => all.some((g) => g.id === "cooling" && (g.sum.input.v > 0 || g.sum.starts.v > 0)));
+    const german = LCC_LANG === "de";
+    const names = { input: `${L("power")} (kWh)`, heat: `${L("heat")} (kWh)`, cop: L("cop"), hours: L("hours"), starts: L("starts") };
+    const num = (v, c) => (Number.isNaN(v) ? "" : c === "starts" ? String(Math.round(v)) : v.toFixed(2).replace(".", german ? "," : "."));
+    const cols = Object.values(years)[0]
+      .filter((g) => g.id !== "cooling" || cooled)
+      .flatMap((g) => g.cols.map((c) => ({ group: g.id, c, name: `${L(g.id)} ${names[c]}` })));
+    const lines = [[L("month"), ...cols.map((x) => x.name), L("incomplete")]];
+    for (let i = first; i <= last; i++) {
+      const y = Math.floor(i / 12);
+      const cells = cols.map((x) => years[y].find((g) => g.id === x.group).months[i % 12][x.c]);
+      lines.push([
+        `${y}-${String((i % 12) + 1).padStart(2, "0")}`,
+        ...cells.map((cell, n) => num(cell.v, cols[n].c)),
+        cols.filter((x, n) => cells[n].began && cells[n].v > 0).map((x) => x.name).join(" / "),
+      ]);
+    }
+    const from = Math.floor(first / 12);
+    const span = from === now.getFullYear() ? from : `${from}-${now.getFullYear()}`;
+    return {
+      name: `${L("csv_file")}-${german ? "wp" : "hp"}${sfx || "1"}-${span}.csv`,
+      // The byte order mark tells Excel that the file is UTF-8.
+      text: "\ufeff" + lines.map((l) => l.join(german ? ";" : ",")).join("\r\n") + "\r\n",
+    };
+  }
+
+  _saveMonthsCsv() {
+    const { name, text } = this._monthsCsv();
+    const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  _renderMonthsPopup() {
+    const sfx = this._hpSfx("months");
+    const series = this._months && this._months[sfx];
+    const table = this._monthTab === "months";
+    const years = Object.values(series || {}).filter((s) => s.first).map((s) => parseInt(s.first, 10));
+    const now = new Date();
+    const thisYear = now.getFullYear();
+    const firstYear = Math.min(thisYear, ...years);
+    const year = lccClamp(this._monthYear, firstYear, thisYear);
+    this._monthYear = year;
+    let body;
+    if (this._monthError) body = `<div class="hint">${L("months_error")}: ${lccEsc(this._monthError)}</div>`;
+    else if (!series) body = `<div class="hint">${L("loading")}</div>`;
+    else if (!table) body = this._overviewHtml(sfx, now);
+    else if (!years.length) body = `<div class="hint">${L("months_none")}</div>`;
+    else body = this._monthTable(this._monthRows(series, year), year, now);
+    const tab = (id, on) => `<button class="${on ? "on" : ""}" data-act="month-tab" data-tab="${id}">${L("tab_" + id)}</button>`;
+    const step = (dir, sign, label, on) =>
+      `<button class="ystep" ${on ? `data-act="month-year" data-dir="${dir}"` : "disabled"} aria-label="${lccEsc(label)}" title="${lccEsc(label)}">${sign}</button>`;
+    return `
+    <div class="modal" data-act="close-popup">
+      <div class="mbox months" data-act="noop">
+        <div class="mhead"><b>📅 ${L("report")}</b>${this._help("auswertung")}<span class="mx" data-act="close-popup">✕</span></div>
+        <div class="ybar"><div class="tabs">${tab("overview", !table)}${tab("months", table)}</div>${this._hpSwitch("months")}</div>
+        ${table ? `<div class="ybar">${step(-1, "‹", L("prev_year"), year > firstYear)}<b>${year}</b>${step(1, "›", L("next_year"), year < thisYear)}${years.length ? `<button class="csv" data-act="month-csv" title="${lccEsc(L("csv_title"))}">⬇ CSV</button>` : ""}</div>` : ""}
+        ${body}
+      </div>
+    </div>`;
+  }
+
+  _monthTable(all, year, now) {
+    // Cooling only when there was some in this year.
+    const groups = all.filter((g) => g.id !== "cooling" || g.sum.input.v > 0 || g.sum.starts.v > 0);
+    const shown = groups.some((g) => g.id === this._monthGroup) ? this._monthGroup : groups[0].id;
+    // On a phone only the chosen group is shown (`off` hides the others there).
+    const cls = (g, i) => `${i ? "" : "gs"} ${g.id === shown ? "" : "off"}`;
+    const head = { input: L("power"), heat: L("heat"), cop: L("cop"), hours: L("hours"), starts: L("starts") };
+    const digits = { input: 1, heat: 1, cop: 2, hours: 1, starts: 0 };
+    const cells = (pick, empty) =>
+      groups.map((g) => g.cols.map((c, i) => {
+        const { v, began } = pick(g)[c];
+        return `<td class="${cls(g, i)}">${empty ? "" : lccFmt(v, digits[c])}${began && v > 0 ? "<sup>*</sup>" : ""}</td>`;
+      }).join("")).join("");
+    const rows = Array.from({ length: 12 }, (_, m) => {
+      const current = year === now.getFullYear() && m === now.getMonth();
+      const future = year === now.getFullYear() && m > now.getMonth();
+      const name = new Date(year, m, 1).toLocaleString(LCC_LOCALE(), { month: "short" });
+      return `<tr class="${current ? "cur" : ""}"><th scope="row">${name}</th>${cells((g) => g.months[m], future)}</tr>`;
+    }).join("");
+    return `
+        <div class="mgroups">${groups.map((g) => `<button class="${g.id === shown ? "on" : ""}" data-act="month-group" data-group="${g.id}">${L(g.id)}</button>`).join("")}</div>
+        <div class="mscroll"><table>
+          <thead>
+            <tr><th rowspan="2">${L("month")}</th>${groups.map((g) => `<th colspan="${g.cols.length}" class="gh ${cls(g, 0)}">${L(g.id)}</th>`).join("")}</tr>
+            <tr>${groups.map((g) => g.cols.map((c, i) => `<th class="${cls(g, i)}">${head[c]}</th>`).join("")).join("")}</tr>
+          </thead>
+          <tbody>${rows}</tbody>
+          <tfoot><tr><th scope="row">${L("sum")}</th>${cells((g) => g.sum)}</tr></tfoot>
+        </table></div>
+        <div class="hint">${L("months_note")}<br>${L("months_info")}</div>`;
   }
 
   _tileHeizkurve() {
@@ -1908,6 +2267,8 @@ class LambdaCockpitCard extends HTMLElement {
     if (!this._hass || !this._config) return;
     const oldBox = this.shadowRoot.querySelector && this.shadowRoot.querySelector(".mbox");
     const keepScroll = oldBox ? oldBox.scrollTop : 0;
+    const oldTable = oldBox && oldBox.querySelector(".mscroll");
+    const keepLeft = oldTable ? oldTable.scrollLeft : 0;
     let html;
     try {
       html = `
@@ -1922,16 +2283,23 @@ class LambdaCockpitCard extends HTMLElement {
           </div>
           <div class="foot">${L("foot", LCC_VERSION)}</div>
         </div>
-        ${this._popup === "settings" ? this._renderSettingsPopup() : this._popup ? this._renderPopup() : ""}
+        ${this._popup === "settings" ? this._renderSettingsPopup() : this._popup === "months" ? this._renderMonthsPopup() : this._popup ? this._renderPopup() : ""}
       </ha-card>`;
     } catch (e) {
       html = `<ha-card><div style="padding:16px;color:#f87171">${L("error")}: ${lccEsc(e.message)}</div></ha-card>`;
       console.error(e);
     }
     this.shadowRoot.innerHTML = `<style>${LCC_CSS}</style>${html}`;
-    if (keepScroll) {
-      const nb = this.shadowRoot.querySelector(".mbox");
-      if (nb) nb.scrollTop = keepScroll;
+    if (keepScroll || keepLeft) {
+      // The new ha-card lays out its content only after its first update, and
+      // until then there is nothing to scroll.
+      const card = this.shadowRoot.querySelector("ha-card");
+      Promise.resolve(card && card.updateComplete).then(() => {
+        const nb = this.shadowRoot.querySelector(".mbox");
+        const nt = this.shadowRoot.querySelector(".mscroll");
+        if (nb) nb.scrollTop = keepScroll;
+        if (nt) nt.scrollLeft = keepLeft;
+      });
     }
   }
 }
@@ -2230,6 +2598,36 @@ td.dim{color:var(--mut)}td.red{color:#fca5a5}
 .pr{fill:none;stroke:#ef4444;stroke-width:3}.pb{fill:none;stroke:#3b82f6;stroke-width:3}
 .modal{position:fixed;inset:0;z-index:999;background:rgba(2,6,15,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;cursor:default}
 .mbox{width:min(900px,100%);max-height:88vh;overflow:auto;background:linear-gradient(180deg,#0f1b33,#0b1324);border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:12px;cursor:default}
+.mbox.months{width:min(1240px,100%)}
+.ybar{display:flex;align-items:center;gap:10px;font-size:16px}
+.ystep{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--txt);font:inherit;font-size:20px;line-height:1}
+.ystep:disabled{opacity:.35}
+.csv{margin-left:auto;border:1px solid var(--line);border-radius:999px;background:var(--card2);color:var(--txt);font:inherit;font-size:13px;padding:8px 14px}
+.tabs,.mgroups{display:flex;gap:6px;flex-wrap:wrap}
+.mgroups{display:none}
+.tabs button,.mgroups button{border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--mut);font:inherit;font-size:13px;padding:8px 12px}
+.ovs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:12px}
+.ov{padding:10px 12px}
+.ov table{font-variant-numeric:tabular-nums;table-layout:fixed}
+.ov th,.ov td{border:none;padding:4px 3px;white-space:nowrap}
+.ov td:first-child,.ov tbody th{width:17%}
+.ovt{font-size:14px}
+.ovt i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
+.ov td>span{display:inline-block}
+.ov .r-cop td{font-weight:700}
+.tabs button.on,.mgroups button.on{background:#475569;color:#f8fafc;font-weight:700}
+.mscroll{overflow-x:auto;flex:none;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.mscroll table{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+.mscroll th,.mscroll td{font-size:inherit;border-top:none;padding:6px 7px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+.mscroll thead th{color:var(--mut);font-weight:600}
+.mscroll th.gh{text-align:center;color:var(--txt);font-weight:700}
+.mscroll td{position:relative}
+.mscroll .gs{border-left:1px solid var(--line)}
+.mscroll tr>th:first-child[scope],.mscroll th[rowspan]{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;font-weight:600}
+.mscroll tr.cur th,.mscroll tr.cur td{color:var(--acc)}
+.mscroll tfoot th,.mscroll tfoot td{font-weight:700;border-bottom:none;border-top:1px solid var(--mut)}
+.mscroll sup{color:var(--mut);line-height:0;position:absolute}
+@media (max-width:700px){.mgroups{display:flex}.mscroll .off{display:none}.mscroll table{font-size:14px}}
 .mhead{display:flex;justify-content:space-between;align-items:center;font-size:16px}
 .mx{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#1a2640;border:1px solid var(--line);cursor:pointer}
 @media (max-width:480px){.leftcol{width:78px}.pvbadge{flex-direction:column;gap:2px;padding:4px;text-align:center}.pvbadge b{font-size:13px}.bd b{font-size:15px}.bd span{font-size:10px}.hhead .opline{font-size:19px}.atrow b{font-size:14px}.atrow div{padding:1px 6px}.hhead{margin-bottom:3px}.bgrid{gap:4px;grid-template-rows:repeat(4,auto)}.hero{gap:8px;padding:10px}.counters{grid-template-columns:repeat(2,1fr)}.bd{padding:4px 7px}}

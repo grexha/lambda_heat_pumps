@@ -4,7 +4,7 @@ title: "Lambda Cockpit: die Kacheln"
 
 # Lambda Cockpit: die Kacheln
 
-*Zuletzt geändert am 23.12.2026*
+*Zuletzt geändert am 29.12.2026*
 
 Diese Seite erklärt jeden Teil des [Lambda Cockpits](lambda-cockpit.md). Das Symbol **?** oben an einer Kachel führt direkt zum passenden Abschnitt. Die kleinen **i** in den Kacheln klappen dagegen eine Kurzinfo direkt im Cockpit auf.
 
@@ -204,11 +204,41 @@ Beide Kacheln sind optional und erscheinen nur, wenn die Angaben in der Karten-Y
 
 ## Aktionen
 
+**Auswertung** zeigt Energie, Arbeitszahlen, Stunden und Starts für heute bis gesamt und je Monat, siehe [Auswertung](#auswertung).
+
 **Funktionen & Zähler** öffnet ein Fenster mit:
 
 - **Zähler:** Abtauungen heute und gesamt, Laufzeit seit dem Start bzw. Stillstand seit.
 - **Alle Lambda-Entitäten:** die Übersicht aller Entitäten der Integration mit Erklärung und Suche. Bei Werten, die die Integration aus der Lambda liest, steht unter der Entitäts-ID das Register, z. B. „Reg. 1022-1023“ für einen 32-Bit-Wert. Die Suche findet auch die Registernummer.
 - **Funktionen der Integration:** ob PV-Überschuss an Lambda und Raumtemperatur an Lambda eingeschaltet sind. Geschaltet werden sie unter **Einstellungen** → **Geräte & Dienste** → Lambda → **Konfigurieren**.
+
+### Auswertung
+
+Die Schaltfläche **Auswertung** öffnet ein Fenster mit zwei Reitern. Bei zwei Wärmepumpen schalten Sie darin zwischen WP 1 und WP 2 um. Sie müssen dafür nichts einrichten.
+
+**Übersicht** zeigt je Betriebsart Strom, Wärme, Arbeitszahl (AZ), Stunden und Starts für heute, gestern, diesen Monat, dieses Jahr und insgesamt. Ein Klick auf einen Wert unter **Heute** oder **Gesamt** öffnet seinen Verlauf.
+
+- **Heute** und **Gesamt** sind die aktuellen Zählerstände. **Gestern**, **Monat** und **Jahr** kommen aus der Langzeitstatistik von Home Assistant und werden stündlich ergänzt, beim Verdichter auch **Heute**.
+- **Die AZ des Jahres weicht vom Sensor „COP Jährlich“ ab:** Die Übersicht rechnet nur mit Monaten, in denen Strom und Wärme aufgezeichnet wurden. Der Sensor teilt die ganze Wärme durch den ganzen Strom. Begann der Wärmezähler erst im Lauf des Jahres, ist sein Wert zu niedrig.
+- **Gesamt ist kleiner als das Jahr:** Der Zähler wurde in diesem Jahr zurückgesetzt oder über einen [Offset](offsets.md) verringert.
+
+**Monate** zeigt eine Tabelle mit den zwölf Monaten eines Jahres und ihrer Summe. Mit **‹** und **›** blättern Sie zwischen den Jahren. Auf dem Handy wählen Sie über der Tabelle, welche Betriebsart Sie sehen.
+
+| Gruppe | Werte |
+|---|---|
+| **Verdichter** | Strom, Wärme und Arbeitszahl (AZ) aus den Energiezählern der Lambda, Kompressorstarts |
+| **Heizen**, **Brauchwasser** | Strom, Wärme, AZ, Stunden, Starts aus den Zählern der Integration |
+| **Abtauen** | Strom, Stunden, Starts. Beim Abtauen liefert die Wärmepumpe keine Wärme. |
+| **Kühlen** | Strom, Wärme, AZ, Starts; nur in Jahren, in denen gekühlt wurde |
+
+Die Werte kommen aus der Langzeitstatistik von Home Assistant und reichen so weit zurück, wie Home Assistant die Zähler schon aufzeichnet. Der laufende Monat ist farbig; er wird stündlich ergänzt. Neue Werte lädt das Fenster, wenn Sie es öffnen.
+
+**⬇ CSV** speichert alle aufgezeichneten Jahre der gewählten Wärmepumpe als Datei, eine Zeile je Monat und ohne Summen. Auf Deutsch trennt ein Semikolon die Spalten, und die Zahlen haben ein Dezimalkomma, passend zu einem deutschen Excel. Fehlende Werte bleiben leer. Unvollständige Werte nennt die letzte Spalte.
+
+- **Stern (\*):** Die Aufzeichnung dieses Zählers begann in diesem Monat, der Wert ist unvollständig. Begann nur einer der beiden Zähler für Strom und Wärme in diesem Monat, zeigt die Tabelle keine AZ, denn sie wäre falsch. Auch in der Summe zählt der Monat dann nicht für die AZ.
+- **Die Betriebsarten ergeben nicht genau den Verdichter:** Die Lambda misst den Strom des Verdichters. Für die Betriebsarten kann ein [externer Stromzähler](Energieverbrauchsberechnung.md) eingetragen sein, der mehr erfasst. Energie, die über einen Neustart von Home Assistant hinweg anfällt, ordnet die Integration keiner Betriebsart zu.
+- **Ein Monat ist viel zu hoch:** Wahrscheinlich wurde in diesem Monat ein [Offset](offsets.md) eingetragen oder geändert. Er hebt den Zähler auf einmal an und erscheint als Verbrauch dieses Monats. Korrigieren lässt er sich unter **Einstellungen** → **Werkzeuge** → **Statistik** beim betreffenden Zähler.
+- **Keine Werte gefunden:** Die Zähler sind deaktiviert oder vom Recorder ausgeschlossen.
 
 ## Karte Lambda Heizkreis
 

@@ -7,6 +7,17 @@
 
 > **📚 Documentation**: A German documentation is currently being built at [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps)
 
+### [3.9.0] - Unreleased
+
+**Lambda Cockpit:**
+- New "Analysis" window, opened with the first button under "Actions", with two tabs. "Overview": power, heat, coefficient of performance, hours and starts per mode for today, yesterday, this month, this year and in total. "Months": the table below. The year's coefficient only uses months in which both power and heat were recorded, so it can differ from the "yearly" COP sensor.
+- Monthly table: power, heat, coefficient of performance, hours and starts for the twelve months of a year with their total, for the compressor, heating, hot water, defrosting and, in years with cooling, cooling. Paging between years, a switch with two heat pumps, one group at a time on a phone. The values come from Home Assistant's long-term statistics of the existing counters: nothing to set up, no new sensors, past months included as far as they were recorded. Existing dashboards show it without being rewritten, also with older, translated entity ids. [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#auswertung)
+- Monthly values as a CSV file: every recorded month of the chosen heat pump, in the number format of the language (German: semicolon and decimal comma).
+- The cockpit's windows keep their scroll position when a value changes; before, they jumped back to the top.
+
+**Internal:**
+- Tests: 266 Python and 48 JavaScript tests green.
+
 ### [3.8.1] - 2026-12-28
 
 **Lambda Cockpit:**
@@ -636,6 +647,17 @@ This release contains significant changes to the Entity Registry and sensor nami
 <!-- lang:de -->
 
 > **📚 Dokumentation**: Eine deutsche Dokumentation wird derzeit unter [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps) aufgebaut
+
+### [3.9.0] - Unveröffentlicht
+
+**Lambda Cockpit:**
+- Neues Fenster „Auswertung“, zu öffnen über die erste Schaltfläche unter „Aktionen“, mit zwei Reitern. „Übersicht“: Strom, Wärme, Arbeitszahl, Stunden und Starts je Betriebsart für heute, gestern, diesen Monat, dieses Jahr und insgesamt. „Monate“: die Tabelle unten. Die Arbeitszahl des Jahres rechnet nur mit Monaten, in denen Strom und Wärme aufgezeichnet wurden, und kann deshalb vom Sensor „COP Jährlich“ abweichen.
+- Monatstabelle: Strom, Wärme, Arbeitszahl, Stunden und Starts für die zwölf Monate eines Jahres mit Summe, getrennt nach Verdichter, Heizen, Brauchwasser, Abtauen und in Jahren mit Kühlung auch Kühlen. Blättern zwischen den Jahren, Umschalter bei zwei Wärmepumpen, auf dem Handy eine Gruppe nach der anderen. Die Werte kommen aus der Langzeitstatistik von Home Assistant zu den vorhandenen Zählern: nichts einzurichten, keine neuen Sensoren, vergangene Monate inklusive, soweit sie aufgezeichnet wurden. Vorhandene Dashboards zeigen sie, ohne neu geschrieben zu werden, auch mit älteren, übersetzten Entitäts-IDs. [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#auswertung)
+- Monatswerte als CSV-Datei: alle aufgezeichneten Monate der gewählten Wärmepumpe, im Zahlenformat der Sprache (Deutsch: Semikolon und Dezimalkomma).
+- Die Fenster des Cockpits behalten ihre Scrollposition, wenn sich ein Wert ändert; vorher sprangen sie an den Anfang zurück.
+
+**Intern:**
+- Tests: 266 Python- und 48 JavaScript-Tests grün.
 
 ### [3.8.1] - 2026-12-28
 

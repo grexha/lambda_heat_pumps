@@ -4,7 +4,7 @@ title: "Lambda Cockpit (technisch)"
 
 # Lambda Cockpit (technisch)
 
-*Zuletzt geändert am 23.12.2026*
+*Zuletzt geändert am 29.12.2026*
 
 Diese Seite beschreibt, wie das Dashboard „Lambda Cockpit“ aufgebaut ist: wer was schreibt, wie die Karte ihre Entitäten findet und wie die Grafik der Wärmepumpe entsteht. Was das Cockpit Anwendern zeigt, steht unter [Lambda Cockpit](../Anwender/lambda-cockpit.md) und [die Kacheln](../Anwender/lambda-cockpit-kacheln.md).
 
@@ -105,6 +105,18 @@ Bei Wärmepumpe 1 bzw. der Anlage bleiben: Soll-VL bzw. Soll WW, PV-Überschuss,
 
 `_unitFactor` rechnet die Slots der zweiten Wärmepumpe wie die der ersten um (z. B. `power2` von kW in W).
 
+## Auswertung
+
+Das Fenster „Auswertung“ mit den Reitern „Übersicht“ und „Monate“ (`_renderMonthsPopup`, geöffnet über die Schaltfläche unter „Aktionen“) braucht keine eigenen Sensoren. `_loadMonths` fragt beim Öffnen `recorder/statistics_during_period` mit `types: ["change"]` ab, einmal je Monat über alle Jahre und einmal je Tag für heute und gestern; `units` rechnet auf kWh und Stunden um.
+
+`LCC_MONTH_GROUPS` legt Gruppen und Zähler fest. `_monthEntities` findet die Zähler über den `translation_key` auf dem Gerät der Wärmepumpe (dem Gerät von `op` bzw. `op2`), nicht über die Entitäts-ID. Deshalb funktionieren auch alte, übersetzte IDs, und das Dashboard muss nicht neu geschrieben werden. Zähler mit eigenem Slot (`LCC_MONTH_SLOTS`) folgen dem Slot, damit eine Angabe in der Karten-YAML gilt.
+
+`lccMonthly` merkt sich je Zähler den ersten Monat. `_monthRows` lässt die AZ weg, wenn nur einer der beiden Zähler in diesem Monat begann, und rechnet die AZ des Jahres aus den Summen.
+
+`_overview` nimmt „Heute“ und „Gesamt“ aus den Sensoren (`*_daily`, `*_total`), „Gestern“ aus der Tagesstatistik und „Monat“ und „Jahr“ aus `_monthRows`, damit beide Reiter dieselben Zahlen zeigen. Zähler ohne Tagessensor (Verdichter 1020/1022) füllt die Tagesstatistik.
+
+`_monthsCsv` baut aus denselben geladenen Werten den CSV-Text, `_saveMonthsCsv` bietet ihn im Browser als Download an. Der Server ist daran nicht beteiligt.
+
 ## Solar-Kachel
 
 `_solTile` zeichnet die Kachel aus den Slots `sol_col`, `sol_sto` und `sol_state`. Fehlen `sol_col` und `sol_state`, gibt sie nichts zurück, und die Kachel entfällt.
@@ -138,7 +150,7 @@ Die Farbe kommt aus dem Betriebszustand der Wärmepumpe (`sensor.*_hp1_operating
 ## Tests
 
 - Python, mit der übrigen Testsuite: `tests/test_cockpit.py` (Dashboard, Slots, zweite Wärmepumpe, Solarmodul, Einstellungen).
-- JavaScript, ohne Browser: `tests/js/*.test.mjs` laden die Karte in `node:vm` und prüfen einzelne Methoden (Schaltpunkte, Grafik, Verdichter-Kachel, Solar-Kachel). Aufruf aus dem Repository:
+- JavaScript, ohne Browser: `tests/js/*.test.mjs` laden die Karte in `node:vm` und prüfen einzelne Methoden (Schaltpunkte, Grafik, Verdichter-Kachel, Solar-Kachel, Auswertung). Aufruf aus dem Repository:
 
 ```bash
 node --test "tests/js/*.test.mjs"
