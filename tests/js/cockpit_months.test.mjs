@@ -12,12 +12,12 @@ const SOURCE = readFileSync(
   "utf8",
 );
 
-function loadCard() {
+function loadCard(storage = new Map()) {
   const defined = new Map();
   const context = {
     HTMLElement: class {},
     customElements: { get: (n) => defined.get(n), define: (n, c) => defined.set(n, c) },
-    localStorage: { getItem: () => null, setItem: () => {} },
+    localStorage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) },
     navigator: { language: "de" },
     console: { info() {}, error() {}, warn() {}, log() {} },
     setInterval: () => 0,
@@ -49,8 +49,8 @@ const COUNTERS = {
   cooling_cycling_total: "kuhlzyklen_gesamt",
 };
 
-function card(stats, { pumps = 1, entities = {}, days = {}, live = {} } = {}) {
-  const c = Object.create(loadCard().prototype);
+function card(stats, { pumps = 1, entities = {}, days = {}, live = {}, storage } = {}) {
+  const c = Object.create(loadCard(storage).prototype);
   c._config = { entities: { op: "sensor.eu08l_hp1_status", ...entities } };
   c._hass = { states: {}, entities: {} };
   for (let hp = 1; hp <= pumps; hp++) {
@@ -66,6 +66,7 @@ function card(stats, { pumps = 1, entities = {}, days = {}, live = {} } = {}) {
   if (pumps > 1) c._config.entities.op2 = "sensor.eu08l_hp2_status";
   c._hass.callWS = async (message) => {
     c.asked = { ...c.asked, [message.period]: message };
+    if (message.period === "month") c.starts = [...(c.starts || []), new Date(message.start_time).getFullYear()];
     if (stats instanceof Error) throw stats;
     return message.period === "day" ? days : stats;
   };
@@ -292,6 +293,71 @@ test("the window opens on the overview, without cooling if there never was any",
   assert.doesNotMatch(html, /class="csv"/);
   c._hass.states[id("cooling_energy_total")].state = "5.25";
   assert.match(c._renderMonthsPopup(), /Kühlen/);
+});
+
+// The browser's store as a visit `daysAgo` left it, the whole history read `fullAgo` days ago.
+const visited = (id, values, first, daysAgo, fullAgo) =>
+  new Map([["lambda-cockpit-months", JSON.stringify(Object.fromEntries(Object.keys(COUNTERS).map((k) => {
+    const mine = COUNTERS[k] && id === `sensor.eu08l_hp1_${COUNTERS[k]}`;
+    return [`sensor.eu08l_hp1_${COUNTERS[k]}`, { values: mine ? values : {}, first: mine ? first : null, upto: Date.now() - daysAgo * 864e5, full: Date.now() - fullAgo * 864e5 }];
+  })))]]);
+
+test("the overview shows the counters at once, while the statistics are still being read", async () => {
+  const c = card({}, { live: { heating_energy_total: ["1625.6", "kWh"] } });
+  c._monthTab = undefined;
+  const drawn = [];
+  c._render = () => drawn.push(c._renderMonthsPopup());
+  const loading = c._loadMonths();
+  const html = drawn[0];
+  assert.match(html, />1\.626</);
+  assert.match(html, />…</);
+  await loading;
+  assert.doesNotMatch(drawn.at(-1), />…</);
+});
+
+test("a second visit shows the kept months at once and reads only the recent ones", async () => {
+  const [y, m] = [NOW.getFullYear(), NOW.getMonth() + 1];
+  const heating = id("heating_energy_total");
+  const storage = visited(heating, { "2024-10": 35, [`${y}-${m}`]: 5 }, "2024-10", 0.1, 0.5);
+  const c = card({ [heating]: rows([y, m, 7]) }, { storage });
+  const loading = c._loadMonths();
+  assert.equal(group(c, "heating", 2024).months[9].input.v, 35);
+  await loading;
+  assert.equal(c.starts.length, 1);
+  assert.ok(c.starts[0] >= y - 1);
+  assert.equal(group(c, "heating", y).months[m - 1].input.v, 7);
+  assert.equal(group(c, "heating", 2024).months[9].input.v, 35);
+  // The first month stays the first.
+  assert.equal(group(c, "heating", 2024).months[9].input.began, true);
+  assert.equal(JSON.parse(storage.get("lambda-cockpit-months"))[heating].values[`${y}-${m}`], 7);
+});
+
+test("months since a visit long ago are read again from the one it was in", async () => {
+  const storage = visited(id("heating_energy_total"), {}, null, 400, 0);
+  const c = card({}, { storage });
+  await c._loadMonths();
+  assert.equal(c.asked.month.start_time.slice(0, 10), new Date(Date.now() - 401 * 864e5).toISOString().slice(0, 10));
+});
+
+test("once a day the whole history is read again and replaces what was kept", async () => {
+  const heating = id("heating_energy_total");
+  const storage = visited(heating, { "2024-10": 999 }, "2024-10", 1.5, 1.5);
+  const c = card({ [heating]: rows([2024, 11, 30]) }, { storage });
+  await c._loadMonths();
+  assert.equal(c.starts.at(-1), 2000);
+  assert.ok(Number.isNaN(group(c, "heating", 2024).months[9].input.v));
+  assert.equal(group(c, "heating", 2024).months[10].input.v, 30);
+});
+
+test("a failed query leaves the kept months on screen", async () => {
+  const heating = id("heating_energy_total");
+  const storage = visited(heating, { [`${NOW.getFullYear()}-1`]: 12.5 }, `${NOW.getFullYear()}-1`, 0.1, 0.1);
+  const c = card(new Error("down"), { storage });
+  c._monthYear = NOW.getFullYear();
+  await c._loadMonths();
+  const html = c._renderMonthsPopup();
+  assert.match(html, /down/);
+  assert.match(html, />12,5/);
 });
 
 test("nothing recorded and a failed query say so", async () => {

@@ -22,6 +22,8 @@ const LCC_HP2_KEYS = [
 ];
 // Which heat pump each tile with a switch shows ("" or "2"), kept per browser.
 const LCC_HP_SEL_KEY = "lambda-cockpit-hp-tiles";
+// The months of the analysis window, kept per browser.
+const LCC_MONTHS_KEY = "lambda-cockpit-months";
 const lccHp2 = (key) => key + "2";
 
 // The slots the card reads. Filled from the card config.
@@ -322,6 +324,22 @@ function lccMonthly(rows) {
     values[key] = r.change;
   }
   return { values, first };
+}
+// The months this browser has read, per statistic id: their values, the first one, when
+// they were last completed (upto) and when they were last read as a whole (full).
+function lccReadMonths() {
+  try {
+    return JSON.parse(localStorage.getItem(LCC_MONTHS_KEY)) || {};
+  } catch (err) {
+    return {};
+  }
+}
+function lccKeepMonths(store) {
+  try {
+    localStorage.setItem(LCC_MONTHS_KEY, JSON.stringify(store));
+  } catch (err) {
+    // Without storage they are read as a whole every time.
+  }
 }
 // Today's and yesterday's change out of daily statistics rows. A row starts at midnight
 // in Home Assistant's time zone; noon of it is the same day in the browser's.
@@ -1798,41 +1816,68 @@ class LambdaCockpitCard extends HTMLElement {
     return ids;
   }
 
-  // The monthly change of every counter, over all years, and the daily one of today
-  // and yesterday, from Home Assistant's long-term statistics. Read whenever the table is opened; until the answer
-  // is there, the last one stays on screen.
+  // The monthly change of every counter, over all years, and the daily one of today and
+  // yesterday, from Home Assistant's long-term statistics. Home Assistant adds a month up
+  // from its hourly rows, which takes seconds over years. So the browser keeps the months:
+  // they are shown at once, only those since the last visit are read again, and once a day
+  // all of them, for corrections made to the statistics.
   async _loadMonths() {
+    const now = Date.now();
+    const today = new Date().toDateString();
+    if (this._daysOf !== today) this._days = undefined;
+    this._daysOf = today;
     this._monthError = "";
-    this._render();
     const wanted = (this._has("op2") ? ["", "2"] : [""]).map((sfx) => [sfx, this._monthEntities(sfx)]);
     const ids = [...new Set(wanted.flatMap(([, map]) => Object.values(map)))];
-    try {
-      const ask = (period, start) => ids.length
-        ? this._hass.callWS({
-            type: "recorder/statistics_during_period", start_time: start, statistic_ids: ids,
-            period, types: ["change"], units: { energy: "kWh", duration: "h" },
-          })
-        : {};
-      const [byMonth, byDay] = await Promise.all([
-        ask("month", "2000-01-01T00:00:00Z"),
-        ask("day", new Date(Date.now() - 3 * 864e5).toISOString()),
-      ]);
-      const months = {};
-      const days = {};
-      for (const [sfx, map] of wanted) {
-        months[sfx] = {};
-        days[sfx] = {};
-        for (const [key, id] of Object.entries(map)) {
-          months[sfx][key] = lccMonthly(byMonth[id]);
-          days[sfx][key] = lccDays(byDay[id]);
+    const store = lccReadMonths();
+    const perPump = (get) =>
+      Object.fromEntries(wanted.map(([sfx, map]) => [sfx, Object.fromEntries(Object.entries(map).map(([key, id]) => [key, get(id)]))]));
+    const show = () => {
+      this._months = perPump((id) => store[id]);
+      this._render();
+    };
+    const known = ids.every((id) => store[id]);
+    // Opened again while the first query is still running: that one will do.
+    const read = !this._monthsBusy && ids.length > 0;
+    if (read) this._monthsBusy = true;
+    if (known) show();
+    else this._render();
+    if (!read) return;
+    const ask = (period, start) => this._hass.callWS({
+      type: "recorder/statistics_during_period", start_time: new Date(start).toISOString(), statistic_ids: ids,
+      period, types: ["change"], units: { energy: "kWh", duration: "h" },
+    });
+    const days = async () => {
+      const rows = await ask("day", now - 3 * 864e5);
+      this._days = perPump((id) => lccDays(rows[id]));
+      this._render();
+    };
+    const months = async () => {
+      if (known) {
+        // From the month of the last visit, which was not over yet; a day earlier, as
+        // the last hours of a month are only added after it.
+        const rows = await ask("month", Math.min(...ids.map((id) => store[id].upto)) - 864e5);
+        for (const id of ids) {
+          const { values, first } = lccMonthly(rows[id]);
+          store[id] = { ...store[id], values: { ...store[id].values, ...values }, first: store[id].first || first, upto: now };
         }
+        lccKeepMonths(store);
+        show();
       }
-      this._months = months;
-      this._days = days;
+      if (!known || ids.some((id) => now - store[id].full > 864e5)) {
+        const rows = await ask("month", Date.UTC(2000, 0, 1));
+        for (const id of ids) store[id] = { ...lccMonthly(rows[id]), upto: now, full: now };
+        lccKeepMonths(store);
+        show();
+      }
+    };
+    try {
+      await Promise.all([days(), months()]);
     } catch (err) {
       console.error(err);
       this._monthError = String((err && err.message) || err);
     }
+    this._monthsBusy = false;
     this._render();
   }
 
@@ -1886,14 +1931,15 @@ class LambdaCockpitCard extends HTMLElement {
     const live = this._monthEntities(sfx, true);
     const total = this._monthEntities(sfx);
     const ratio = (heat, input) => ({ v: input.v > 0 ? heat.v / input.v : NaN });
-    return this._monthRows(this._months[sfx], now.getFullYear()).map((g) => {
+    const days = (this._days || {})[sfx] || {};
+    return this._monthRows((this._months || {})[sfx] || {}, now.getFullYear()).map((g) => {
       const keys = LCC_MONTH_GROUPS.find((x) => x.id === g.id);
       const month = g.months[now.getMonth()];
       const rows = {};
       for (const c of g.cols) {
         if (c === "cop") continue;
         const key = keys[c];
-        const day = this._days[sfx][key] || { today: NaN, yesterday: NaN };
+        const day = days[key] || { today: NaN, yesterday: NaN };
         const today = this._counterValue(live[key]);
         rows[c] = {
           today: { v: Number.isNaN(today) ? day.today : today, ent: live[key] },
@@ -1915,7 +1961,9 @@ class LambdaCockpitCard extends HTMLElement {
     const periods = ["today", "yesterday", "month", "year", "total"];
     const any = (g) => Object.values(g.rows).some((row) => periods.some((p) => row[p].v > 0));
     const all = this._overview(sfx, now);
-    if (!all.some(any)) return `<div class="hint">${L("months_none")}</div>`;
+    // What is still being read shows as "…".
+    const waiting = (p) => this._monthsBusy && (p === "month" || p === "year" ? !this._months : p !== "total" && !this._days);
+    if (!all.some(any)) return `<div class="hint">${L(periods.some(waiting) ? "loading" : "months_none")}</div>`;
     const names = { input: L("power"), heat: L("heat"), cop: L("cop"), hours: L("hours"), starts: L("starts") };
     const show = (c, v) => lccFmt(v, c === "starts" ? 0 : c === "cop" ? 2 : v >= 100 ? 0 : 1);
     const panel = (g) => `
@@ -1925,7 +1973,7 @@ class LambdaCockpitCard extends HTMLElement {
               <thead><tr><td></td>${periods.map((p) => `<th>${L("p_" + p)}</th>`).join("")}</tr></thead>
               <tbody>${["input", "heat", "cop", "hours", "starts"].filter((c) => g.rows[c]).map((c) => `<tr class="r-${c}"><th scope="row">${names[c]}</th>${periods.map((p) => {
                 const { v, ent } = g.rows[c][p];
-                return `<td><span ${ent ? `data-ent="${lccEsc(ent)}"` : ""}>${show(c, v)}</span></td>`;
+                return `<td><span ${ent ? `data-ent="${lccEsc(ent)}"` : ""}>${Number.isNaN(v) && waiting(p) ? "…" : show(c, v)}</span></td>`;
               }).join("")}</tr>`).join("")}</tbody>
             </table>
           </div>`;
@@ -1998,10 +2046,8 @@ class LambdaCockpitCard extends HTMLElement {
     const year = lccClamp(this._monthYear, firstYear, thisYear);
     this._monthYear = year;
     let body;
-    if (this._monthError) body = `<div class="hint">${L("months_error")}: ${lccEsc(this._monthError)}</div>`;
-    else if (!series) body = `<div class="hint">${L("loading")}</div>`;
-    else if (!table) body = this._overviewHtml(sfx, now);
-    else if (!years.length) body = `<div class="hint">${L("months_none")}</div>`;
+    if (!table) body = this._overviewHtml(sfx, now);
+    else if (!years.length) body = `<div class="hint">${L(series || !this._monthsBusy ? "months_none" : "loading")}</div>`;
     else body = this._monthTable(this._monthRows(series, year), year, now);
     const tab = (id, on) => `<button class="${on ? "on" : ""}" data-act="month-tab" data-tab="${id}">${L("tab_" + id)}</button>`;
     const step = (dir, sign, label, on) =>
@@ -2012,7 +2058,8 @@ class LambdaCockpitCard extends HTMLElement {
         <div class="mhead"><b>📅 ${L("report")}</b>${this._help("auswertung")}<span class="mx" data-act="close-popup">✕</span></div>
         <div class="ybar"><div class="tabs">${tab("overview", !table)}${tab("months", table)}</div>${this._hpSwitch("months")}</div>
         ${table ? `<div class="ybar">${step(-1, "‹", L("prev_year"), year > firstYear)}<b>${year}</b>${step(1, "›", L("next_year"), year < thisYear)}${years.length ? `<button class="csv" data-act="month-csv" title="${lccEsc(L("csv_title"))}">⬇ CSV</button>` : ""}</div>` : ""}
-        ${body}
+        ${this._monthError ? `<div class="hint">${L("months_error")}: ${lccEsc(this._monthError)}</div>` : ""}
+        ${this._monthError && !series && table ? "" : body}
       </div>
     </div>`;
   }

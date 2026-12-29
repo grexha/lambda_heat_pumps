@@ -222,6 +222,8 @@ Die Schaltfläche **Auswertung** öffnet ein Fenster mit zwei Reitern. Bei zwei 
 - **Die AZ des Jahres weicht vom Sensor „COP Jährlich“ ab:** Die Übersicht rechnet nur mit Monaten, in denen Strom und Wärme aufgezeichnet wurden. Der Sensor teilt die ganze Wärme durch den ganzen Strom. Begann der Wärmezähler erst im Lauf des Jahres, ist sein Wert zu niedrig.
 - **Gesamt ist kleiner als das Jahr:** Der Zähler wurde in diesem Jahr zurückgesetzt oder über einen [Offset](offsets.md) verringert.
 
+- **„…“ statt eines Werts:** Home Assistant rechnet die Monate noch zusammen. Beim ersten Öffnen in einem Browser kann das einige Sekunden dauern. Danach merkt sich der Browser die vergangenen Monate und fragt nur noch die neuen ab. Einmal am Tag lädt er alle Monate neu, damit auch Korrekturen an der Statistik erscheinen.
+
 **Monate** zeigt eine Tabelle mit den zwölf Monaten eines Jahres und ihrer Summe. Mit **‹** und **›** blättern Sie zwischen den Jahren. Auf dem Handy wählen Sie über der Tabelle, welche Betriebsart Sie sehen.
 
 | Gruppe | Werte |

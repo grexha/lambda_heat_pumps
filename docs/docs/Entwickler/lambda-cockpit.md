@@ -109,6 +109,8 @@ Bei Wärmepumpe 1 bzw. der Anlage bleiben: Soll-VL bzw. Soll WW, PV-Überschuss,
 
 Das Fenster „Auswertung“ mit den Reitern „Übersicht“ und „Monate“ (`_renderMonthsPopup`, geöffnet über die Schaltfläche unter „Aktionen“) braucht keine eigenen Sensoren. `_loadMonths` fragt beim Öffnen `recorder/statistics_during_period` mit `types: ["change"]` ab, einmal je Monat über alle Jahre und einmal je Tag für heute und gestern; `units` rechnet auf kWh und Stunden um.
 
+Home Assistant bildet Monatswerte aus allen Stundenwerten, was über Jahre Sekunden dauert. Deshalb liegen die Monate je Statistik-ID im `localStorage` (Schlüssel `lambda-cockpit-months`): `upto` ist der letzte Abruf, ab dessen Monat neu gefragt wird, `full` der letzte Abruf über alle Jahre, der nach 24 Stunden im Hintergrund wiederholt wird. Bis Werte da sind, zeigt die Übersicht „…“; die aktuellen Zählerstände stehen sofort da.
+
 `LCC_MONTH_GROUPS` legt Gruppen und Zähler fest. `_monthEntities` findet die Zähler über den `translation_key` auf dem Gerät der Wärmepumpe (dem Gerät von `op` bzw. `op2`), nicht über die Entitäts-ID. Deshalb funktionieren auch alte, übersetzte IDs, und das Dashboard muss nicht neu geschrieben werden. Zähler mit eigenem Slot (`LCC_MONTH_SLOTS`) folgen dem Slot, damit eine Angabe in der Karten-YAML gilt.
 
 `lccMonthly` merkt sich je Zähler den ersten Monat. `_monthRows` lässt die AZ weg, wenn nur einer der beiden Zähler in diesem Monat begann, und rechnet die AZ des Jahres aus den Summen.
