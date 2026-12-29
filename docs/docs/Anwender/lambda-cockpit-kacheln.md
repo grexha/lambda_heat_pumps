@@ -216,13 +216,13 @@ Beide Kacheln sind optional und erscheinen nur, wenn die Angaben in der Karten-Y
 
 ### Auswertung
 
-Die Schaltfläche **Auswertung** (ab Version 3.9.0) öffnet ein Fenster mit den Reitern **Übersicht** und **Monate**. Sie müssen dafür nichts einrichten: Die Werte kommen aus den vorhandenen Zählern und ihrer Langzeitstatistik in Home Assistant. Sie reichen so weit zurück, wie Home Assistant die Zähler schon aufzeichnet. Bei zwei Wärmepumpen schalten Sie im Fenster zwischen WP 1 und WP 2 um.
+Die Schaltfläche **Auswertung** (ab Version 3.9.0) öffnet ein Fenster mit den Reitern **Übersicht** und **Monate**. Sie müssen dafür nichts einrichten: Die Werte kommen aus den vorhandenen Zählern und ihrer Langzeitstatistik in Home Assistant. Sie reichen so weit zurück, wie Home Assistant die Zähler schon aufzeichnet. Die Option **Perioden-Energiesensoren aktivieren** ist dafür nicht nötig. Bei zwei Wärmepumpen schalten Sie im Fenster zwischen WP 1 und WP 2 um.
 
 #### Übersicht
 
 Die Übersicht zeigt je Betriebsart Strom, Wärme, Arbeitszahl (AZ), Stunden und Starts für heute, gestern, diesen Monat, dieses Jahr und insgesamt. Ein Klick auf einen Wert unter **Heute** oder **Gesamt** öffnet seinen Verlauf.
 
-**Heute** und **Gesamt** sind die aktuellen Zählerstände. **Gestern**, **Monat** und **Jahr** kommen aus der Langzeitstatistik und werden stündlich ergänzt, beim Verdichter auch **Heute**.
+**Heute** und **Gesamt** sind die aktuellen Zählerstände. **Gestern**, **Monat** und **Jahr** kommen aus der Langzeitstatistik und werden stündlich ergänzt. Das gilt auch für **Heute** beim Verdichter und bei Werten, deren Tageszähler deaktiviert ist.
 
 #### Monate
 
@@ -244,7 +244,8 @@ Der laufende Monat ist farbig; er wird stündlich ergänzt. Neue Werte lädt das
 #### Wenn Werte fehlen oder nicht zusammenpassen
 
 - **„…“ statt eines Werts:** Home Assistant rechnet die Monate noch zusammen. Beim ersten Öffnen in einem Browser kann das einige Sekunden dauern. Danach merkt sich der Browser die vergangenen Monate und fragt nur noch die neuen ab. Einmal am Tag lädt er alle Monate neu, damit auch Korrekturen an der Statistik erscheinen.
-- **Keine Werte gefunden:** Die Zähler sind deaktiviert oder vom Recorder ausgeschlossen.
+- **Die Schaltfläche fehlt:** Alle Gesamtzähler der Wärmepumpe sind deaktiviert. Aktivieren Sie sie beim Gerät, z. B. „Heizenergie Gesamt“.
+- **Keine Werte gefunden:** Die Zähler sind vom Recorder ausgeschlossen, oder es gibt noch keine Statistik.
 - **Stern (\*):** Die Aufzeichnung dieses Zählers begann in diesem Monat, der Wert ist unvollständig. Begann nur einer der beiden Zähler für Strom und Wärme in diesem Monat, zeigt die Tabelle keine AZ, denn sie wäre falsch. Auch in der Summe zählt der Monat dann nicht für die AZ.
 - **Die AZ des Jahres weicht vom Sensor „COP Jährlich“ ab:** Die Auswertung rechnet nur mit Monaten, in denen Strom und Wärme aufgezeichnet wurden. Der Sensor teilt die ganze Wärme durch den ganzen Strom. Begann der Wärmezähler erst im Lauf des Jahres, ist sein Wert zu niedrig.
 - **Gesamt ist kleiner als das Jahr:** Der Zähler wurde in diesem Jahr zurückgesetzt oder über einen [Offset](offsets.md) verringert.

@@ -1665,7 +1665,7 @@ class LambdaCockpitCard extends HTMLElement {
     <div class="panel">
       <div class="ph"><b>🎛️ ${L("actions")}</b></div>
       <div class="actions">
-        <button class="act ghost" data-act="months"><span>📅</span>${L("report")}</button>
+        ${this._reportButton()}
         <button class="act ghost" data-act="popup"><span>🤖</span>${L("functions_btn")}<em>${fnOn} ${L("active")}</em></button>
         <button class="act ghost" data-act="settings-popup"><span>⚙️</span>${L("settings_btn")}</button>
       </div>
@@ -1789,6 +1789,12 @@ class LambdaCockpitCard extends HTMLElement {
         ${this._ring(sc(jWw), "#38bdf8", L("hot_water"), lccFmt(jWw, 2), L("since_ha"), this._id(k("ww_out")))}
       </div>
     </div>`;
+  }
+
+  // Only with a counter to show: the totals may all be disabled.
+  _reportButton() {
+    if (!["", "2"].some((sfx) => Object.keys(this._monthEntities(sfx)).length)) return "";
+    return `<button class="act ghost" data-act="months"><span>📅</span>${L("report")}</button>`;
   }
 
   // The entity behind each counter of the monthly table, for one heat pump ("" or "2"):

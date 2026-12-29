@@ -115,7 +115,7 @@ Home Assistant bildet Monatswerte aus allen Stundenwerten, was über Jahre Sekun
 
 `lccMonthly` merkt sich je Zähler den ersten Monat. `_monthRows` lässt die AZ weg, wenn nur einer der beiden Zähler in diesem Monat begann, und rechnet die AZ des Jahres aus den Summen.
 
-`_overview` nimmt „Heute“ und „Gesamt“ aus den Sensoren (`*_daily`, `*_total`), „Gestern“ aus der Tagesstatistik und „Monat“ und „Jahr“ aus `_monthRows`, damit beide Reiter dieselben Zahlen zeigen. Zähler ohne Tagessensor (Verdichter 1020/1022) füllt die Tagesstatistik.
+`_overview` nimmt „Heute“ und „Gesamt“ aus den Sensoren (`*_daily`, `*_total`), „Gestern“ aus der Tagesstatistik und „Monat“ und „Jahr“ aus `_monthRows`, damit beide Reiter dieselben Zahlen zeigen. Zähler ohne Tagessensor (Verdichter 1020/1022 oder deaktivierte Tageszähler) füllt die Tagesstatistik. `_reportButton` zeigt die Schaltfläche nur, wenn `_monthEntities` mindestens einen Zähler findet; deaktivierte Entitäten stehen nicht in `hass.entities`.
 
 `_monthsCsv` baut aus denselben geladenen Werten den CSV-Text, `_saveMonthsCsv` bietet ihn im Browser als Download an. Der Server ist daran nicht beteiligt.
 

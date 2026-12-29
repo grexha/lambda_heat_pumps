@@ -10,7 +10,7 @@
 ### [3.9.0] - Unreleased
 
 **Lambda Cockpit:**
-- New "Analysis" window, opened with the first button under "Actions". It shows power, heat, coefficient of performance, hours and starts per operating mode. There is nothing to set up and there are no new sensors: the values come from the existing counters and their long-term statistics in Home Assistant, past months included as far as they were recorded. Existing dashboards show it without being rewritten, also with older, translated entity ids. With two heat pumps there is a switch. [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#auswertung)
+- New "Analysis" window, opened with the first button under "Actions". It shows power, heat, coefficient of performance, hours and starts per operating mode. There is nothing to set up and there are no new sensors: the values come from the existing counters and their long-term statistics in Home Assistant, past months included as far as they were recorded. The option for the period energy sensors is not needed; the button is only missing if all total counters are disabled. Existing dashboards show it without being rewritten, also with older, translated entity ids. With two heat pumps there is a switch. [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#auswertung)
   - "Overview" tab: today, yesterday, this month, this year and in total. The year's coefficient only uses months in which both power and heat were recorded, so it can differ from the "yearly" COP sensor.
   - "Months" tab: the twelve months of a year with their total, for the compressor, heating, hot water, defrosting and, in years with cooling, cooling. You can page between years; on a phone the table shows one group at a time.
   - CSV file: every recorded month of the chosen heat pump, in the number format of the language (German: semicolon and decimal comma).
@@ -18,7 +18,7 @@
 - Fixed: the cockpit's windows jumped back to the top when a value changed. They now keep their scroll position.
 
 **Internal:**
-- Tests: 266 Python and 53 JavaScript tests green.
+- Tests: 266 Python and 55 JavaScript tests green.
 
 ### [3.8.1] - 2026-12-28
 
@@ -653,7 +653,7 @@ This release contains significant changes to the Entity Registry and sensor nami
 ### [3.9.0] - Unveröffentlicht
 
 **Lambda Cockpit:**
-- Neues Fenster „Auswertung“, zu öffnen über die erste Schaltfläche unter „Aktionen“. Es zeigt Strom, Wärme, Arbeitszahl, Stunden und Starts je Betriebsart. Einzurichten ist nichts, neue Sensoren gibt es nicht: Die Werte kommen aus den vorhandenen Zählern und ihrer Langzeitstatistik in Home Assistant, vergangene Monate inklusive, soweit sie aufgezeichnet wurden. Vorhandene Dashboards zeigen es, ohne neu geschrieben zu werden, auch mit älteren, übersetzten Entitäts-IDs. Bei zwei Wärmepumpen gibt es einen Umschalter. [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#auswertung)
+- Neues Fenster „Auswertung“, zu öffnen über die erste Schaltfläche unter „Aktionen“. Es zeigt Strom, Wärme, Arbeitszahl, Stunden und Starts je Betriebsart. Einzurichten ist nichts, neue Sensoren gibt es nicht: Die Werte kommen aus den vorhandenen Zählern und ihrer Langzeitstatistik in Home Assistant, vergangene Monate inklusive, soweit sie aufgezeichnet wurden. Die Option „Perioden-Energiesensoren aktivieren“ ist nicht nötig; die Schaltfläche fehlt nur, wenn alle Gesamtzähler deaktiviert sind. Vorhandene Dashboards zeigen es, ohne neu geschrieben zu werden, auch mit älteren, übersetzten Entitäts-IDs. Bei zwei Wärmepumpen gibt es einen Umschalter. [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#auswertung)
   - Reiter „Übersicht“: heute, gestern, dieser Monat, dieses Jahr und insgesamt. Die Arbeitszahl des Jahres rechnet nur mit Monaten, in denen Strom und Wärme aufgezeichnet wurden, und kann deshalb vom Sensor „COP Jährlich“ abweichen.
   - Reiter „Monate“: die zwölf Monate eines Jahres mit Summe, getrennt nach Verdichter, Heizen, Brauchwasser, Abtauen und in Jahren mit Kühlung auch Kühlen. Zwischen den Jahren lässt sich blättern; auf dem Handy zeigt die Tabelle eine Gruppe nach der anderen.
   - CSV-Datei: alle aufgezeichneten Monate der gewählten Wärmepumpe, im Zahlenformat der Sprache (Deutsch: Semikolon und Dezimalkomma).
@@ -661,7 +661,7 @@ This release contains significant changes to the Entity Registry and sensor nami
 - Behoben: Die Fenster des Cockpits sprangen an den Anfang zurück, wenn sich ein Wert änderte. Jetzt behalten sie ihre Scrollposition.
 
 **Intern:**
-- Tests: 266 Python- und 53 JavaScript-Tests grün.
+- Tests: 266 Python- und 55 JavaScript-Tests grün.
 
 ### [3.8.1] - 2026-12-28
 

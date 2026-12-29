@@ -94,6 +94,24 @@ test("an entity set in the card YAML wins, one that is gone does not", () => {
   assert.equal(own._monthEntities("").compressor_power_consumption_accumulated, "sensor.meter");
 });
 
+test("the button is only there with a counter to show; the totals alone are enough", () => {
+  const c = card({});
+  assert.deepEqual(Object.keys(c._monthEntities("", true)), []); // period sensors off
+  assert.match(c._reportButton(), /data-act="months"/);
+  for (const [key, e] of Object.entries(c._hass.entities)) if (e.translation_key !== "operating_state") delete c._hass.entities[key];
+  assert.equal(c._reportButton(), "");
+});
+
+test("without the daily sensors the overview takes today from the statistics", async () => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const c = card({}, { days: { [id("heating_energy_total")]: [{ start: today.getTime(), change: 7.5 }] } });
+  await c._loadMonths();
+  const today_ = c._overview("", new Date()).find((g) => g.id === "heating").rows.input.today;
+  assert.equal(today_.v, 7.5);
+  assert.equal(today_.ent, undefined);
+});
+
 test("Home Assistant is asked for the change per month, in kWh and hours", async () => {
   const c = card({});
   await c._loadMonths();
