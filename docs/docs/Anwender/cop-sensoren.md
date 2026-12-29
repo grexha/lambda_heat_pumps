@@ -4,7 +4,7 @@ title: "COP-Sensoren (Leistungszahl)"
 
 # COP-Sensoren (Leistungszahl)
 
-*Zuletzt geändert am 07.12.2026*
+*Zuletzt geändert am 29.12.2026*
 
 Die Lambda Heat Pumps Integration bietet **COP-Sensoren** (Coefficient of Performance / Leistungszahl), die das Verhältnis von erzeugter Wärme zu eingesetztem Strom anzeigen. Diese Sensoren helfen Ihnen, die Effizienz Ihrer Wärmepumpe zu überwachen und zu analysieren.
 
@@ -105,6 +105,8 @@ An Tagen ohne Abtauung gibt es keinen Unterschied. Am größten ist er bei Auße
 ### Periodische Werte und Anzeige
 
 Die periodischen COP-Sensoren (Daily, Monthly, Yearly) **bauen sich erst im Lauf der Zeit auf**. Bis in der jeweiligen Periode sowohl thermische als auch elektrische Energie erfasst wurden, kann der Sensor **`unknown`** oder **`0`** anzeigen – das ist normal. Sobald beide Quellwerte in der Periode anfallen, wird der COP berechnet. Siehe auch [FAQ – COP-Sensoren](../FAQ/cop-sensoren.md).
+
+Begann der Wärmezähler erst nach dem Stromzähler zu zählen, zeigt der COP dieser Periode einen zu niedrigen Wert. Beim COP Jährlich hält das bis zum Jahreswechsel an. Die [Auswertung im Lambda Cockpit](lambda-cockpit-kacheln.md#auswertung) (ab Version 3.9.0) lässt solche Monate bei der Arbeitszahl weg.
 
 ## Technische Details
 

@@ -4,7 +4,10 @@ title: "Lambda Energy Dashboard"
 
 # Lambda Energy Dashboard (Vorlage)
 
-*Zuletzt geändert am 06.12.2026*
+*Zuletzt geändert am 29.12.2026*
+
+!!! tip "Ab Version 3.9.0 im Lambda Cockpit enthalten"
+    Das Lambda Cockpit zeigt Energie, Arbeitszahlen und Starts für heute, Monat, Jahr und gesamt ohne Einrichtung, dazu eine Tabelle aller Monate: [Auswertung](../Anwender/lambda-cockpit-kacheln.md#auswertung). Diese Vorlage brauchen Sie nur für ein eigenes Dashboard.
 
 !!! info "Voraussetzungen"
     Das Dashboard nutzt die Energie-, Taktungs- und COP-Sensoren der Integration. Tages-, Monats- und Jahreszähler sind standardmäßig deaktiviert. Am einfachsten schalten Sie sie alle zusammen über die Option **Perioden-Energiesensoren aktivieren** frei (**Einstellungen → Geräte & Dienste → Lambda Heat Pumps → Konfigurieren**, siehe [Optionen der Integration](../Anwender/optionen-config-flow.md#perioden-energiesensoren-aktivieren)). Alternativ können Sie die verwendeten Zähler auch einzeln beim Gerät unter „Entitäten“ aktivieren.

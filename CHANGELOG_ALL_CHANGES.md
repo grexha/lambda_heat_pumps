@@ -10,11 +10,12 @@
 ### [3.9.0] - Unreleased
 
 **Lambda Cockpit:**
-- New "Analysis" window, opened with the first button under "Actions", with two tabs. "Overview": power, heat, coefficient of performance, hours and starts per mode for today, yesterday, this month, this year and in total. "Months": the table below. The year's coefficient only uses months in which both power and heat were recorded, so it can differ from the "yearly" COP sensor.
-- Monthly table: power, heat, coefficient of performance, hours and starts for the twelve months of a year with their total, for the compressor, heating, hot water, defrosting and, in years with cooling, cooling. Paging between years, a switch with two heat pumps, one group at a time on a phone. The values come from Home Assistant's long-term statistics of the existing counters: nothing to set up, no new sensors, past months included as far as they were recorded. Existing dashboards show it without being rewritten, also with older, translated entity ids. [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#auswertung)
-- The analysis opens at once with the current counters. The browser keeps the past months and afterwards only reads the new ones; once a day it reads all of them again.
-- Monthly values as a CSV file: every recorded month of the chosen heat pump, in the number format of the language (German: semicolon and decimal comma).
-- The cockpit's windows keep their scroll position when a value changes; before, they jumped back to the top.
+- New "Analysis" window, opened with the first button under "Actions". It shows power, heat, coefficient of performance, hours and starts per operating mode. There is nothing to set up and there are no new sensors: the values come from the existing counters and their long-term statistics in Home Assistant, past months included as far as they were recorded. Existing dashboards show it without being rewritten, also with older, translated entity ids. With two heat pumps there is a switch. [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#auswertung)
+  - "Overview" tab: today, yesterday, this month, this year and in total. The year's coefficient only uses months in which both power and heat were recorded, so it can differ from the "yearly" COP sensor.
+  - "Months" tab: the twelve months of a year with their total, for the compressor, heating, hot water, defrosting and, in years with cooling, cooling. You can page between years; on a phone the table shows one group at a time.
+  - CSV file: every recorded month of the chosen heat pump, in the number format of the language (German: semicolon and decimal comma).
+  - The window opens at once with the current counters. The first time in a browser, the months can take a few seconds; after that the browser keeps them and only reads the new ones. Once a day it reads all of them again.
+- Fixed: the cockpit's windows jumped back to the top when a value changed. They now keep their scroll position.
 
 **Internal:**
 - Tests: 266 Python and 53 JavaScript tests green.
@@ -652,11 +653,12 @@ This release contains significant changes to the Entity Registry and sensor nami
 ### [3.9.0] - Unveröffentlicht
 
 **Lambda Cockpit:**
-- Neues Fenster „Auswertung“, zu öffnen über die erste Schaltfläche unter „Aktionen“, mit zwei Reitern. „Übersicht“: Strom, Wärme, Arbeitszahl, Stunden und Starts je Betriebsart für heute, gestern, diesen Monat, dieses Jahr und insgesamt. „Monate“: die Tabelle unten. Die Arbeitszahl des Jahres rechnet nur mit Monaten, in denen Strom und Wärme aufgezeichnet wurden, und kann deshalb vom Sensor „COP Jährlich“ abweichen.
-- Monatstabelle: Strom, Wärme, Arbeitszahl, Stunden und Starts für die zwölf Monate eines Jahres mit Summe, getrennt nach Verdichter, Heizen, Brauchwasser, Abtauen und in Jahren mit Kühlung auch Kühlen. Blättern zwischen den Jahren, Umschalter bei zwei Wärmepumpen, auf dem Handy eine Gruppe nach der anderen. Die Werte kommen aus der Langzeitstatistik von Home Assistant zu den vorhandenen Zählern: nichts einzurichten, keine neuen Sensoren, vergangene Monate inklusive, soweit sie aufgezeichnet wurden. Vorhandene Dashboards zeigen sie, ohne neu geschrieben zu werden, auch mit älteren, übersetzten Entitäts-IDs. [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#auswertung)
-- Die Auswertung öffnet sofort mit den aktuellen Zählerständen. Der Browser merkt sich die vergangenen Monate und liest danach nur die neuen; einmal am Tag liest er alle neu.
-- Monatswerte als CSV-Datei: alle aufgezeichneten Monate der gewählten Wärmepumpe, im Zahlenformat der Sprache (Deutsch: Semikolon und Dezimalkomma).
-- Die Fenster des Cockpits behalten ihre Scrollposition, wenn sich ein Wert ändert; vorher sprangen sie an den Anfang zurück.
+- Neues Fenster „Auswertung“, zu öffnen über die erste Schaltfläche unter „Aktionen“. Es zeigt Strom, Wärme, Arbeitszahl, Stunden und Starts je Betriebsart. Einzurichten ist nichts, neue Sensoren gibt es nicht: Die Werte kommen aus den vorhandenen Zählern und ihrer Langzeitstatistik in Home Assistant, vergangene Monate inklusive, soweit sie aufgezeichnet wurden. Vorhandene Dashboards zeigen es, ohne neu geschrieben zu werden, auch mit älteren, übersetzten Entitäts-IDs. Bei zwei Wärmepumpen gibt es einen Umschalter. [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#auswertung)
+  - Reiter „Übersicht“: heute, gestern, dieser Monat, dieses Jahr und insgesamt. Die Arbeitszahl des Jahres rechnet nur mit Monaten, in denen Strom und Wärme aufgezeichnet wurden, und kann deshalb vom Sensor „COP Jährlich“ abweichen.
+  - Reiter „Monate“: die zwölf Monate eines Jahres mit Summe, getrennt nach Verdichter, Heizen, Brauchwasser, Abtauen und in Jahren mit Kühlung auch Kühlen. Zwischen den Jahren lässt sich blättern; auf dem Handy zeigt die Tabelle eine Gruppe nach der anderen.
+  - CSV-Datei: alle aufgezeichneten Monate der gewählten Wärmepumpe, im Zahlenformat der Sprache (Deutsch: Semikolon und Dezimalkomma).
+  - Das Fenster öffnet sofort mit den aktuellen Zählerständen. Beim ersten Mal in einem Browser können die Monate einige Sekunden dauern; danach merkt er sie sich und liest nur die neuen. Einmal am Tag liest er alle neu.
+- Behoben: Die Fenster des Cockpits sprangen an den Anfang zurück, wenn sich ein Wert änderte. Jetzt behalten sie ihre Scrollposition.
 
 **Intern:**
 - Tests: 266 Python- und 53 JavaScript-Tests grün.

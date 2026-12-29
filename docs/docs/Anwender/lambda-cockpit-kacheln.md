@@ -195,6 +195,8 @@ Jahresarbeitszahlen (JAZ) aus den Zählern:
 - **gesamt:** aus den Energiezählern der Lambda selbst, also über die ganze Laufzeit der Wärmepumpe.
 - **Heizen** und **Warmwasser:** aus den Zählern der Integration, also erst seit sie in Home Assistant zählen („seit HA“).
 
+Arbeitszahlen je Tag, Monat und Jahr zeigt die [Auswertung](#auswertung).
+
 ## Stromquelle und Netzentgelt
 
 Beide Kacheln sind optional und erscheinen nur, wenn die Angaben in der Karten-YAML stehen (siehe [Optionale Angaben in der Karten-YAML](lambda-cockpit.md#optionale-angaben-in-der-karten-yaml)).
@@ -214,33 +216,40 @@ Beide Kacheln sind optional und erscheinen nur, wenn die Angaben in der Karten-Y
 
 ### Auswertung
 
-Die Schaltfläche **Auswertung** öffnet ein Fenster mit zwei Reitern. Bei zwei Wärmepumpen schalten Sie darin zwischen WP 1 und WP 2 um. Sie müssen dafür nichts einrichten.
+Die Schaltfläche **Auswertung** (ab Version 3.9.0) öffnet ein Fenster mit den Reitern **Übersicht** und **Monate**. Sie müssen dafür nichts einrichten: Die Werte kommen aus den vorhandenen Zählern und ihrer Langzeitstatistik in Home Assistant. Sie reichen so weit zurück, wie Home Assistant die Zähler schon aufzeichnet. Bei zwei Wärmepumpen schalten Sie im Fenster zwischen WP 1 und WP 2 um.
 
-**Übersicht** zeigt je Betriebsart Strom, Wärme, Arbeitszahl (AZ), Stunden und Starts für heute, gestern, diesen Monat, dieses Jahr und insgesamt. Ein Klick auf einen Wert unter **Heute** oder **Gesamt** öffnet seinen Verlauf.
+#### Übersicht
 
-- **Heute** und **Gesamt** sind die aktuellen Zählerstände. **Gestern**, **Monat** und **Jahr** kommen aus der Langzeitstatistik von Home Assistant und werden stündlich ergänzt, beim Verdichter auch **Heute**.
-- **Die AZ des Jahres weicht vom Sensor „COP Jährlich“ ab:** Die Übersicht rechnet nur mit Monaten, in denen Strom und Wärme aufgezeichnet wurden. Der Sensor teilt die ganze Wärme durch den ganzen Strom. Begann der Wärmezähler erst im Lauf des Jahres, ist sein Wert zu niedrig.
-- **Gesamt ist kleiner als das Jahr:** Der Zähler wurde in diesem Jahr zurückgesetzt oder über einen [Offset](offsets.md) verringert.
+Die Übersicht zeigt je Betriebsart Strom, Wärme, Arbeitszahl (AZ), Stunden und Starts für heute, gestern, diesen Monat, dieses Jahr und insgesamt. Ein Klick auf einen Wert unter **Heute** oder **Gesamt** öffnet seinen Verlauf.
 
-- **„…“ statt eines Werts:** Home Assistant rechnet die Monate noch zusammen. Beim ersten Öffnen in einem Browser kann das einige Sekunden dauern. Danach merkt sich der Browser die vergangenen Monate und fragt nur noch die neuen ab. Einmal am Tag lädt er alle Monate neu, damit auch Korrekturen an der Statistik erscheinen.
+**Heute** und **Gesamt** sind die aktuellen Zählerstände. **Gestern**, **Monat** und **Jahr** kommen aus der Langzeitstatistik und werden stündlich ergänzt, beim Verdichter auch **Heute**.
 
-**Monate** zeigt eine Tabelle mit den zwölf Monaten eines Jahres und ihrer Summe. Mit **‹** und **›** blättern Sie zwischen den Jahren. Auf dem Handy wählen Sie über der Tabelle, welche Betriebsart Sie sehen.
+#### Monate
+
+Die Tabelle zeigt die zwölf Monate eines Jahres und ihre Summe. Mit **‹** und **›** blättern Sie zwischen den Jahren. Auf dem Handy wählen Sie über der Tabelle, welche Betriebsart Sie sehen.
 
 | Gruppe | Werte |
 |---|---|
-| **Verdichter** | Strom, Wärme und Arbeitszahl (AZ) aus den Energiezählern der Lambda, Kompressorstarts |
+| **Verdichter** | Strom, Wärme und AZ aus den Energiezählern der Lambda, Kompressorstarts |
 | **Heizen**, **Brauchwasser** | Strom, Wärme, AZ, Stunden, Starts aus den Zählern der Integration |
 | **Abtauen** | Strom, Stunden, Starts. Beim Abtauen liefert die Wärmepumpe keine Wärme. |
 | **Kühlen** | Strom, Wärme, AZ, Starts; nur in Jahren, in denen gekühlt wurde |
 
-Die Werte kommen aus der Langzeitstatistik von Home Assistant und reichen so weit zurück, wie Home Assistant die Zähler schon aufzeichnet. Der laufende Monat ist farbig; er wird stündlich ergänzt. Neue Werte lädt das Fenster, wenn Sie es öffnen.
+Der laufende Monat ist farbig; er wird stündlich ergänzt. Neue Werte lädt das Fenster, wenn Sie es öffnen.
 
-**⬇ CSV** speichert alle aufgezeichneten Jahre der gewählten Wärmepumpe als Datei, eine Zeile je Monat und ohne Summen. Auf Deutsch trennt ein Semikolon die Spalten, und die Zahlen haben ein Dezimalkomma, passend zu einem deutschen Excel. Fehlende Werte bleiben leer. Unvollständige Werte nennt die letzte Spalte.
+#### CSV-Datei
 
-- **Stern (\*):** Die Aufzeichnung dieses Zählers begann in diesem Monat, der Wert ist unvollständig. Begann nur einer der beiden Zähler für Strom und Wärme in diesem Monat, zeigt die Tabelle keine AZ, denn sie wäre falsch. Auch in der Summe zählt der Monat dann nicht für die AZ.
-- **Die Betriebsarten ergeben nicht genau den Verdichter:** Die Lambda misst den Strom des Verdichters. Für die Betriebsarten kann ein [externer Stromzähler](Energieverbrauchsberechnung.md) eingetragen sein, der mehr erfasst. Energie, die über einen Neustart von Home Assistant hinweg anfällt, ordnet die Integration keiner Betriebsart zu.
-- **Ein Monat ist viel zu hoch:** Wahrscheinlich wurde in diesem Monat ein [Offset](offsets.md) eingetragen oder geändert. Er hebt den Zähler auf einmal an und erscheint als Verbrauch dieses Monats. Korrigieren lässt er sich unter **Einstellungen** → **Werkzeuge** → **Statistik** beim betreffenden Zähler.
+**⬇ CSV** im Reiter **Monate** speichert alle aufgezeichneten Jahre der gewählten Wärmepumpe als Datei, eine Zeile je Monat und ohne Summen. Auf Deutsch trennt ein Semikolon die Spalten, und die Zahlen haben ein Dezimalkomma, passend zu einem deutschen Excel. Fehlende Werte bleiben leer. Unvollständige Werte nennt die letzte Spalte.
+
+#### Wenn Werte fehlen oder nicht zusammenpassen
+
+- **„…“ statt eines Werts:** Home Assistant rechnet die Monate noch zusammen. Beim ersten Öffnen in einem Browser kann das einige Sekunden dauern. Danach merkt sich der Browser die vergangenen Monate und fragt nur noch die neuen ab. Einmal am Tag lädt er alle Monate neu, damit auch Korrekturen an der Statistik erscheinen.
 - **Keine Werte gefunden:** Die Zähler sind deaktiviert oder vom Recorder ausgeschlossen.
+- **Stern (\*):** Die Aufzeichnung dieses Zählers begann in diesem Monat, der Wert ist unvollständig. Begann nur einer der beiden Zähler für Strom und Wärme in diesem Monat, zeigt die Tabelle keine AZ, denn sie wäre falsch. Auch in der Summe zählt der Monat dann nicht für die AZ.
+- **Die AZ des Jahres weicht vom Sensor „COP Jährlich“ ab:** Die Auswertung rechnet nur mit Monaten, in denen Strom und Wärme aufgezeichnet wurden. Der Sensor teilt die ganze Wärme durch den ganzen Strom. Begann der Wärmezähler erst im Lauf des Jahres, ist sein Wert zu niedrig.
+- **Gesamt ist kleiner als das Jahr:** Der Zähler wurde in diesem Jahr zurückgesetzt oder über einen [Offset](offsets.md) verringert.
+- **Ein Monat ist viel zu hoch:** Wahrscheinlich wurde in diesem Monat ein [Offset](offsets.md) eingetragen oder geändert. Er hebt den Zähler auf einmal an und erscheint als Verbrauch dieses Monats. Korrigieren lässt er sich unter **Einstellungen** → **Werkzeuge** → **Statistik** beim betreffenden Zähler.
+- **Die Betriebsarten ergeben nicht genau den Verdichter:** Die Lambda misst den Strom des Verdichters. Für die Betriebsarten kann ein [externer Stromzähler](Energieverbrauchsberechnung.md) eingetragen sein, der mehr erfasst. Energie, die über einen Neustart von Home Assistant hinweg anfällt, ordnet die Integration keiner Betriebsart zu.
 
 ## Karte Lambda Heizkreis
 

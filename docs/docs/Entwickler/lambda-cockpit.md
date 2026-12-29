@@ -99,7 +99,7 @@ Im oberen Bereich steht der Betriebszustand von Wärmepumpe 2 als zweite, kleine
 
 Fehlermeldung und Heizstab erscheinen für jede Wärmepumpe als eigener Hinweis, mit „WP 1“ bzw. „WP 2“ davor.
 
-Die Kacheln **Laufzeiten heute**, **Energie heute** und **Effizienz** haben oben einen Umschalter „WP 1 | WP 2“ (`_hpSwitch`). Jede Kachel merkt sich ihre Wahl im `localStorage` des Browsers (Schlüssel `lambda-cockpit-hp-tiles`, Werte `""` oder `"2"` je Kachel). Ohne zweite Wärmepumpe gibt es keinen Umschalter, und die Kacheln zeigen Wärmepumpe 1, auch wenn noch eine alte Wahl gespeichert ist. Im Popup „Funktionen“ stehen die Abtauungen (heute, gesamt) beider Wärmepumpen nebeneinander.
+Die Kacheln **Laufzeiten heute**, **Energie heute** und **Effizienz** und das Fenster **Auswertung** (Schlüssel `months`) haben oben einen Umschalter „WP 1 | WP 2“ (`_hpSwitch`). Jede Kachel merkt sich ihre Wahl im `localStorage` des Browsers (Schlüssel `lambda-cockpit-hp-tiles`, Werte `""` oder `"2"` je Kachel). Ohne zweite Wärmepumpe gibt es keinen Umschalter, und die Kacheln zeigen Wärmepumpe 1, auch wenn noch eine alte Wahl gespeichert ist. Im Popup „Funktionen“ stehen die Abtauungen (heute, gesamt) beider Wärmepumpen nebeneinander.
 
 Bei Wärmepumpe 1 bzw. der Anlage bleiben: Soll-VL bzw. Soll WW, PV-Überschuss, „seit …“, Herkunft des Stroms, Brauchwasser, Heizkreise und Puffer.
 
@@ -107,7 +107,7 @@ Bei Wärmepumpe 1 bzw. der Anlage bleiben: Soll-VL bzw. Soll WW, PV-Überschuss,
 
 ## Auswertung
 
-Das Fenster „Auswertung“ mit den Reitern „Übersicht“ und „Monate“ (`_renderMonthsPopup`, geöffnet über die Schaltfläche unter „Aktionen“) braucht keine eigenen Sensoren. `_loadMonths` fragt beim Öffnen `recorder/statistics_during_period` mit `types: ["change"]` ab, einmal je Monat über alle Jahre und einmal je Tag für heute und gestern; `units` rechnet auf kWh und Stunden um.
+Das Fenster „Auswertung“ mit den Reitern „Übersicht“ und „Monate“ (`_renderMonthsPopup`, geöffnet über die Schaltfläche unter „Aktionen“) braucht keine eigenen Sensoren. `_loadMonths` fragt beim Öffnen `recorder/statistics_during_period` mit `types: ["change"]` ab, einmal mit `period: "month"` und einmal mit `period: "day"` für heute und gestern; `units` rechnet auf kWh und Stunden um.
 
 Home Assistant bildet Monatswerte aus allen Stundenwerten, was über Jahre Sekunden dauert. Deshalb liegen die Monate je Statistik-ID im `localStorage` (Schlüssel `lambda-cockpit-months`): `upto` ist der letzte Abruf, ab dessen Monat neu gefragt wird, `full` der letzte Abruf über alle Jahre, der nach 24 Stunden im Hintergrund wiederholt wird. Bis Werte da sind, zeigt die Übersicht „…“; die aktuellen Zählerstände stehen sofort da.
 
