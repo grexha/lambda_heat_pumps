@@ -220,7 +220,7 @@ Die Schaltfläche **Auswertung** (ab Version 3.9.0) öffnet ein Fenster mit den 
 
 #### Übersicht
 
-Die Übersicht zeigt für die ganze Wärmepumpe und je Betriebsart Strom, Wärme, Arbeitszahl (AZ), Stunden und Starts für heute, gestern, diesen Monat, dieses Jahr und insgesamt. Ein Klick auf einen Wert unter **Heute** oder **Gesamt** öffnet seinen Verlauf.
+Die Übersicht zeigt für die ganze Wärmepumpe und je Betriebsart Strom, Wärme, Arbeitszahl (AZ), Stunden und Starts für heute, gestern, diesen Monat, dieses Jahr und insgesamt. Ein Klick auf einen Wert unter **Heute** oder **Gesamt** öffnet seinen Verlauf, wenn eine Entität dahintersteht. Summen wie „Wärmepumpe gesamt“ mit externem Stromzähler und die AZ haben keinen.
 
 **Heute** und **Gesamt** sind die aktuellen Zählerstände. **Gestern**, **Monat** und **Jahr** kommen aus der Langzeitstatistik und werden stündlich ergänzt. Das gilt auch für **Heute** bei „Wärmepumpe gesamt“ ohne externen Stromzähler und bei Werten, deren Tageszähler deaktiviert ist.
 
