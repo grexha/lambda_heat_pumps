@@ -4,7 +4,7 @@ title: "Lambda Cockpit (technisch)"
 
 # Lambda Cockpit (technisch)
 
-*Zuletzt geändert am 23.12.2026*
+*Zuletzt geändert am 30.12.2026*
 
 Diese Seite beschreibt, wie das Dashboard „Lambda Cockpit“ aufgebaut ist: wer was schreibt, wie die Karte ihre Entitäten findet und wie die Grafik der Wärmepumpe entsteht. Was das Cockpit Anwendern zeigt, steht unter [Lambda Cockpit](../Anwender/lambda-cockpit.md) und [die Kacheln](../Anwender/lambda-cockpit-kacheln.md).
 
@@ -99,11 +99,27 @@ Im oberen Bereich steht der Betriebszustand von Wärmepumpe 2 als zweite, kleine
 
 Fehlermeldung und Heizstab erscheinen für jede Wärmepumpe als eigener Hinweis, mit „WP 1“ bzw. „WP 2“ davor.
 
-Die Kacheln **Laufzeiten heute**, **Energie heute** und **Effizienz** haben oben einen Umschalter „WP 1 | WP 2“ (`_hpSwitch`). Jede Kachel merkt sich ihre Wahl im `localStorage` des Browsers (Schlüssel `lambda-cockpit-hp-tiles`, Werte `""` oder `"2"` je Kachel). Ohne zweite Wärmepumpe gibt es keinen Umschalter, und die Kacheln zeigen Wärmepumpe 1, auch wenn noch eine alte Wahl gespeichert ist. Im Popup „Funktionen“ stehen die Abtauungen (heute, gesamt) beider Wärmepumpen nebeneinander.
+Die Kacheln **Laufzeiten heute**, **Energie heute** und **Effizienz** und das Fenster **Auswertung** (Schlüssel `months`) haben oben einen Umschalter „WP 1 | WP 2“ (`_hpSwitch`). Jede Kachel merkt sich ihre Wahl im `localStorage` des Browsers (Schlüssel `lambda-cockpit-hp-tiles`, Werte `""` oder `"2"` je Kachel). Ohne zweite Wärmepumpe gibt es keinen Umschalter, und die Kacheln zeigen Wärmepumpe 1, auch wenn noch eine alte Wahl gespeichert ist. Im Popup „Funktionen“ stehen die Abtauungen (heute, gesamt) beider Wärmepumpen nebeneinander.
 
 Bei Wärmepumpe 1 bzw. der Anlage bleiben: Soll-VL bzw. Soll WW, PV-Überschuss, „seit …“, Herkunft des Stroms, Brauchwasser, Heizkreise und Puffer.
 
 `_unitFactor` rechnet die Slots der zweiten Wärmepumpe wie die der ersten um (z. B. `power2` von kW in W).
+
+## Auswertung
+
+Das Fenster „Auswertung“ mit den Reitern „Übersicht“ und „Monate“ (`_renderMonthsPopup`, geöffnet über die Schaltfläche unter „Aktionen“) braucht keine eigenen Sensoren. `_loadMonths` fragt beim Öffnen `recorder/statistics_during_period` mit `types: ["change"]` ab, einmal mit `period: "month"` und einmal mit `period: "day"` für heute und gestern; `units` rechnet auf kWh und Stunden um.
+
+Home Assistant bildet Monatswerte aus allen Stundenwerten, was über Jahre Sekunden dauert. Deshalb liegen die Monate je Statistik-ID im `localStorage` (Schlüssel `lambda-cockpit-months`): `upto` ist der letzte Abruf, ab dessen Monat neu gefragt wird, `full` der letzte Abruf über alle Jahre, der nach 24 Stunden im Hintergrund wiederholt wird. Bis Werte da sind, zeigt die Übersicht „…“; die aktuellen Zählerstände stehen sofort da.
+
+`LCC_MONTH_MODES` legt die Betriebsarten und ihre Zähler fest; `_monthGroups` stellt „Wärmepumpe gesamt“ (`all_modes`) davor. `_monthEntities` findet die Zähler über den `translation_key` auf dem Gerät der Wärmepumpe (dem Gerät von `op` bzw. `op2`), nicht über die Entitäts-ID. Deshalb funktionieren auch alte, übersetzte IDs, und das Dashboard muss nicht neu geschrieben werden. Zähler mit eigenem Slot (`LCC_MONTH_SLOTS`) folgen dem Slot, damit eine Angabe in der Karten-YAML gilt.
+
+Ohne externen Zähler (`LCC_MONTH_TOTAL`) nimmt `all_modes` die Zähler der Lambda (Register 1020/1022). Mit externem Zähler (`LCC_MONTH_METERED`) hat die Gruppe Listen von Zählern: `input` alle Betriebsarten und Standby, `heat` die Wärmezähler dazu in derselben Reihenfolge, also dieselben Zähler wie „AZ Tag“ (`_powerToday`, `_heatToday`). So folgt sie dem externen Zähler. Ob einer eingetragen ist, liest `_metered` aus dem Attribut `meter` der Energie-Gesamtzähler; der Ring „gesamt“ (`_tileEff`) richtet sich ebenfalls danach.
+
+`lccMonthly` merkt sich je Zähler den ersten Monat. `_monthRows` lässt die AZ weg, wenn nur einer der beiden Zähler in diesem Monat begann, und rechnet die AZ des Jahres aus den Summen.
+
+`_overview` nimmt „Heute“ und „Gesamt“ aus den Sensoren (`*_daily`, `*_total`), „Gestern“ aus der Tagesstatistik und „Monat“ und „Jahr“ aus `_monthRows`, damit beide Reiter dieselben Zahlen zeigen. Zähler ohne Tagessensor (Verdichter 1020/1022 oder deaktivierte Tageszähler) füllt die Tagesstatistik. `_reportButton` zeigt die Schaltfläche nur, wenn `_monthEntities` mindestens einen Zähler findet; deaktivierte Entitäten stehen nicht in `hass.entities`.
+
+`_monthsCsv` baut aus denselben geladenen Werten den CSV-Text, `_saveMonthsCsv` bietet ihn im Browser als Download an. Der Server ist daran nicht beteiligt.
 
 ## Solar-Kachel
 
@@ -138,7 +154,7 @@ Die Farbe kommt aus dem Betriebszustand der Wärmepumpe (`sensor.*_hp1_operating
 ## Tests
 
 - Python, mit der übrigen Testsuite: `tests/test_cockpit.py` (Dashboard, Slots, zweite Wärmepumpe, Solarmodul, Einstellungen).
-- JavaScript, ohne Browser: `tests/js/*.test.mjs` laden die Karte in `node:vm` und prüfen einzelne Methoden (Schaltpunkte, Grafik, Verdichter-Kachel, Solar-Kachel). Aufruf aus dem Repository:
+- JavaScript, ohne Browser: `tests/js/*.test.mjs` laden die Karte in `node:vm` und prüfen einzelne Methoden (Schaltpunkte, Grafik, Verdichter-Kachel, Solar-Kachel, Auswertung). Aufruf aus dem Repository:
 
 ```bash
 node --test "tests/js/*.test.mjs"

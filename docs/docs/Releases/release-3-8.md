@@ -4,9 +4,9 @@ title: "Release 3.8"
 
 # Release 3.8
 
-*Zuletzt geändert am 28.12.2026*
+*Zuletzt geändert am 30.12.2026*
 
-**3.8.1 ist das aktuelle Release** (28.12.2026). Es bringt im Cockpit eine Kachel für das Solarmodul und die Firmware V1.0.9-3K. 3.8.0 (22.12.2026) brachte Korrekturen bei der Außentemperatur und am Solarmodul und zeigt in der Karte „Alle Lambda-Entitäten“ die Registernummern. Voraussetzung bleibt **Home Assistant 2026.9.0 oder neuer**.
+Das aktuelle Release steht unter [Release 3.9](release-3-9.md). 3.8.1 (28.12.2026) brachte im Cockpit eine Kachel für das Solarmodul und die Firmware V1.0.9-3K. 3.8.0 (22.12.2026) brachte Korrekturen bei der Außentemperatur und am Solarmodul und zeigt in der Karte „Alle Lambda-Entitäten“ die Registernummern. Voraussetzung bleibt **Home Assistant 2026.9.0 oder neuer**.
 
 Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_heat_pumps/blob/main/CHANGELOG.md){:target="_blank" rel="noopener noreferrer"}. Die Releases davor stehen unter [Release 3.7](release-3-7.md).
 

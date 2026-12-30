@@ -1,6 +1,6 @@
 # Lambda Heat Pumps Integration – Ablaufdiagramm & Entwicklerreferenz
 
-*Zuletzt geändert am 17.10.2026*
+*Zuletzt geändert am 30.12.2026*
 
 **Stand:** Release 3.5.2 (Rewrite auf [`modbus-connection`](https://github.com/home-assistant-libs/modbus-connection)/`tmodbus`, Branch `3.5`; Hintergrund zum Rewrite: [Issue #99](https://github.com/grexha/lambda_heat_pumps/issues/99))
 
@@ -41,6 +41,10 @@ Entwicklung und Debugging.
 | `firmware.py` | Firmware→Register-Kompatibilität | `firmware_level`, `serves`, `default_register_order` |
 | `config_file.py` | `lambda_wp_config.yaml` (Offsets, externe Zähler) | `LambdaFileConfig`, `async_load` |
 | `diagnostics.py` | Rohregister-Dump für den Diagnose-Download | `async_get_config_entry_diagnostics` |
+| `button.py` | Zirkulation und Warmwasser sofort starten | — |
+| `dashboard.py` | Lambda Cockpit: Karten ausliefern, Dashboard schreiben | — |
+| `cockpit_settings.py` | Einstellungen des Cockpits, siehe [Lambda Cockpit](lambda-cockpit.md) | — |
+| `repairs.py` | Reparatur-Einträge | — |
 | `lambda_modbus/` | Das Register-Modell selbst (Modbus-Client-neutral, kein HA-Import) | `LambdaHeatPump`, `HeatPump`, `Boiler`, `Buffer`, `Solar`, `HeatingCircuit`, `Ambient`, `EManager` |
 
 **Was es nicht mehr gibt** (ersatzlos, nicht umbenannt): `modbus_utils.py`,

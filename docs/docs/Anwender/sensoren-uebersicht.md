@@ -4,7 +4,7 @@ title: "Alle Sensoren der Integration"
 
 # Alle Sensoren der Integration
 
-*Zuletzt geändert am 23.12.2026*
+*Zuletzt geändert am 30.12.2026*
 
 Diese Seite listet alle Sensoren auf, die die Lambda Heat Pumps Integration in Home Assistant erzeugt. Die Sensoren sind nach Gerät und Funktion gruppiert.
 
@@ -197,6 +197,18 @@ Verfügbare Zähler mit Präfix `sensor.eu08l_hp1_`:
 | Kühlen | `cooling_cycling_…` |
 | Abtauen | `defrost_cycling_…` |
 
+### Umschaltungen und Laufzeiten (berechnet, ab 3.7.0)
+
+Je Zähler gesamt (`_total`) und täglich (`_daily`), Präfix `sensor.eu08l_hp1_`:
+
+| Basis-Name | Beschreibung |
+|---|---|
+| `heating_to_hot_water_cycling_…` | Umschaltungen von Heizen auf Warmwasser |
+| `heating_runtime_…` | Laufzeit Heizen in Stunden |
+| `hot_water_runtime_…` | Laufzeit Warmwasser in Stunden |
+| `defrost_runtime_…` | Laufzeit Abtauen in Stunden |
+| `heating_rod_runtime_…` | Laufzeit Heizstab in Stunden |
+
 > Mehr Infos: [Energieverbrauchsberechnung](Energieverbrauchsberechnung.md)
 
 ---
@@ -290,11 +302,12 @@ Bei mehreren Heizkreisen: `hc1`, `hc2`, `hc3`, …
 | `sensor.eu08l_hc1_target_room_temperature` | °C | Raum-Solltemperatur |
 | `sensor.eu08l_hc1_set_cooling_mode_room_temperature` | °C | Soll-Raumtemperatur im Kühlbetrieb |
 
-### Berechneter Sensor
+### Berechnete Sensoren
 
 | Sensor | Einheit | Beschreibung |
 |--------|---------|--------------|
 | `sensor.eu08l_hc1_heating_curve_flow_line_temperature_calc` | °C | Heizkurve: berechnete Vorlauftemperatur auf Basis der Außentemperatur |
+| `sensor.eu08l_hc1_schedule_outside_temperature_calc` | °C | Außentemperatur, mit der die Lambda laut Wärmefahrplan rechnet, aus dem Soll-Vorlauf über die Heizkurve zurückgerechnet (ab 3.7.0) |
 
 > Mehr Infos zur Heizkurve: [Heizkurve](heizkurve.md)
 
@@ -317,6 +330,8 @@ Neben den Sensoren legt die Integration pro Modul diese Entitäten an:
 | `number.eu08l_hc1_room_thermostat_offset_number` | Raumthermostat-Offset (nur mit Raumthermostat-Steuerung) |
 | `number.eu08l_hc1_room_thermostat_factor_number` | Raumthermostat-Faktor (nur mit Raumthermostat-Steuerung) |
 
+Ist die Option [Lambda Cockpit](lambda-cockpit.md) eingeschaltet, kommen die Einstellwerte für Schaltpunkte und Grenzen als weitere `number`-Entitäten dazu. Sie sind Kopien der Werte vom Lambda-Display, siehe [Lambda Cockpit](lambda-cockpit.md#was-die-integration-dafur-anlegt).
+
 Nach einem Update von 2.x können `climate`-Entitäten noch eine `sensor.`-ID tragen; siehe den Hinweis auf der Seite [Warmwasser](warmwasser-solltemperatur.md).
 
 ---
@@ -326,13 +341,13 @@ Nach einem Update von 2.x können `climate`-Entitäten noch eine `sensor.`-ID tr
 | Gerät | Nativ | Berechnet | Gesamt |
 |-------|-------|-----------|--------|
 | Hauptgerät (Main) | 10 | 0 | 10 |
-| Wärmepumpe (HP) | 42 (31 + 11 Konfigurationsparameter) | 78 | 120 |
+| Wärmepumpe (HP) | 42 (31 + 11 Konfigurationsparameter) | 88 | 130 |
 | Boiler | 7 | 0 | 7 |
 | Pufferspeicher | 11 | 0 | 11 |
 | Solarmodul | 7 | 0 | 7 |
-| Heizkreis | 11 (je nach Firmware einer der beiden Vorlauf-Sollwerte) | 1 | 12 |
+| Heizkreis | 11 (je nach Firmware einer der beiden Vorlauf-Sollwerte) | 2 | 13 |
 
-Von den 78 berechneten Sensoren pro Wärmepumpe sind standardmäßig 18 aktiviert (die Total-Zähler, die drei Total-COPs und der Lifetime-COP); der Rest lässt sich bei Bedarf in der Entity-Registry aktivieren.
+Von den 88 berechneten Sensoren pro Wärmepumpe sind standardmäßig 23 aktiviert (die Total-Zähler, die drei Total-COPs und der Lifetime-COP); der Rest lässt sich bei Bedarf in der Entity-Registry aktivieren.
 
 > Alle Sensoren außer dem Hauptgerät werden je Instanz erstellt. Mit 2 Wärmepumpen, 2 Heizkreisen, 1 Boiler usw. verdoppeln sich die entsprechenden Sensoren.
 

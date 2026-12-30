@@ -4,13 +4,14 @@ title: "Attribute eines Sensors auslesen"
 
 # Attribute auslesen
 
-*Zuletzt geändert am 29.11.2026*
+*Zuletzt geändert am 30.12.2026*
 
 Attribute sind Zusatzinformationen einer Entität neben ihrem Wert, z. B. Einheit, Geräteklasse oder Anzeigename.
 
 !!! info "Eigene Attribute der Integration"
     - **`modbus_register`** (ab 3.7.3): an jedem Sensor, der ein Register der Lambda liest, die Modbus-Adresse, z. B. `1026`. Bei 32-Bit-Werten steht der Bereich da, z. B. `1020-1021`. Bis Version 2.x hieß das Attribut `register`; in 3.5 bis 3.7.2 gab es keines.
     - **`applied_offset`** an den Gesamtzählern: der Offset aus der `lambda_wp_config.yaml`, der im Wert bereits enthalten ist (siehe [Offsets](offsets.md)).
+    - **`meter`** (ab 3.9.0) an den Energie-Gesamtzählern (`…_energy_total`): der externe Zähler aus `energy_consumption_sensors`, wenn einer eingetragen ist (siehe [Energieverbrauchsberechnung](Energieverbrauchsberechnung.md)).
     - **`room_thermostat`, `room_sensor`** (ab 3.7.4) am Betriebsstatus jedes Heizkreises (`…_hcN_operating_state`): ob der Heizkreis einen Raumfühler hat, und welchen.
     - **`pv_surplus`, `pv_surplus_mode`, `pv_source`** (ab 3.7.4) an der E-Manager-Leistung (`…_emgr_actual_power`): ob die PV-Überschuss-Steuerung an ist, mit welcher Kodierung und aus welchem Sensor.
 

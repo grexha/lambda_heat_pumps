@@ -1,0 +1,469 @@
+// The analysis window (overview and monthly table) in the Lambda Cockpit card.
+//
+// Run from the repository root:  node --test tests/js/cockpit_months.test.mjs
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const SOURCE = readFileSync(
+  new URL("../../custom_components/lambda_heat_pumps/frontend/lambda-cockpit-card.js", import.meta.url),
+  "utf8",
+);
+
+function loadCard(storage = new Map()) {
+  const defined = new Map();
+  const context = {
+    HTMLElement: class {},
+    customElements: { get: (n) => defined.get(n), define: (n, c) => defined.set(n, c) },
+    localStorage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) },
+    navigator: { language: "de" },
+    console: { info() {}, error() {}, warn() {}, log() {} },
+    setInterval: () => 0,
+    clearInterval: () => {},
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+  };
+  context.window = context;
+  vm.createContext(context);
+  vm.runInContext(SOURCE, context);
+  const card = defined.get("lambda-cockpit-card");
+  card.prototype.english = () => vm.runInContext('LCC_LANG = "en"', context);
+  return card;
+}
+
+const start = (year, month) => new Date(year, month - 1, 1).getTime();
+const rows = (...list) => list.map(([year, month, change]) => ({ start: start(year, month), change }));
+
+// Ids as an old German installation has them; only the translation key tells them apart.
+const COUNTERS = {
+  compressor_power_consumption_accumulated: "verdichter_energie_gesamt",
+  compressor_thermal_energy_output_accumulated: "warmeenergie_gesamt",
+  compressor_start_cycling_total: "kompressor_starts_gesamt",
+  heating_energy_total: "heizenergie_gesamt",
+  heating_thermal_energy_total: "heizwarmeenergie_gesamt",
+  heating_runtime_total: "heating_runtime_total",
+  stby_energy_total: "stby_energy_total",
+  heating_cycling_total: "heizzyklen_gesamt",
+  cooling_energy_total: "kuhlenergie_gesamt",
+  cooling_cycling_total: "kuhlzyklen_gesamt",
+};
+
+function card(stats, { pumps = 1, entities = {}, days = {}, live = {}, storage } = {}) {
+  const c = Object.create(loadCard(storage).prototype);
+  c._config = { entities: { op: "sensor.eu08l_hp1_status", ...entities } };
+  c._hass = { states: {}, entities: {} };
+  for (let hp = 1; hp <= pumps; hp++) {
+    const add = (name, key) => {
+      const id = `sensor.eu08l_hp${hp}_${name}`;
+      c._hass.entities[id] = { entity_id: id, platform: "lambda_heat_pumps", device_id: `dev${hp}`, translation_key: key };
+      c._hass.states[id] = { entity_id: id, state: "1", attributes: {} };
+    };
+    add("status", "operating_state");
+    for (const [key, name] of Object.entries(COUNTERS)) add(name, key);
+    for (const key of Object.keys(live)) if (!COUNTERS[key]) add(key, key);
+  }
+  if (pumps > 1) c._config.entities.op2 = "sensor.eu08l_hp2_status";
+  c._hass.callWS = async (message) => {
+    c.asked = { ...c.asked, [message.period]: message };
+    if (message.period === "month") c.starts = [...(c.starts || []), new Date(message.start_time).getFullYear()];
+    if (stats instanceof Error) throw stats;
+    return message.period === "day" ? days : stats;
+  };
+  for (const [key, [state, unit]] of Object.entries(live)) {
+    const entity = Object.values(c._hass.entities).find((e) => e.translation_key === key);
+    c._hass.states[entity.entity_id] = { state, attributes: { unit_of_measurement: unit } };
+  }
+  c._monthTab = "months";
+  c._render = () => {};
+  return c;
+}
+
+const id = (key, hp = 1) => `sensor.eu08l_hp${hp}_${COUNTERS[key]}`;
+const group = (c, name, year, sfx = "") => c._monthRows(c._months[sfx], year, c._monthGroups(sfx)).find((g) => g.id === name);
+
+// Marks heating's total as counted from an external meter, as the integration does.
+const metered = (c) => {
+  c._hass.states[id("heating_energy_total")].attributes.meter = "sensor.meter";
+  return c;
+};
+
+test("counters are found by their key, whatever language the id is in", async () => {
+  const c = card({});
+  // Standby and the Lambda's own energy counters only where they are used.
+  const all = (...without) => Object.fromEntries(Object.keys(COUNTERS).filter((k) => !without.includes(k)).map((k) => [k, id(k)]));
+  assert.deepEqual({ ...c._monthEntities("") }, all("stby_energy_total"));
+  assert.deepEqual({ ...metered(c)._monthEntities("") }, all("compressor_power_consumption_accumulated", "compressor_thermal_energy_output_accumulated"));
+});
+
+test("an entity set in the card YAML wins, one that is gone does not", () => {
+  const own = card({}, { entities: { e_in: "sensor.meter" } });
+  assert.equal(own._monthEntities("").compressor_power_consumption_accumulated, id("compressor_power_consumption_accumulated"));
+  own._hass.states["sensor.meter"] = { state: "1", attributes: {} };
+  assert.equal(own._monthEntities("").compressor_power_consumption_accumulated, "sensor.meter");
+});
+
+test("the button is only there with a counter to show; the totals alone are enough", () => {
+  const c = card({});
+  assert.deepEqual(Object.keys(c._monthEntities("", true)), []); // period sensors off
+  assert.match(c._reportButton(), /data-act="months"/);
+  for (const [key, e] of Object.entries(c._hass.entities)) if (e.translation_key !== "operating_state") delete c._hass.entities[key];
+  assert.equal(c._reportButton(), "");
+});
+
+test("without the daily sensors the overview takes today from the statistics", async () => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const c = card({}, { days: { [id("heating_energy_total")]: [{ start: today.getTime(), change: 7.5 }] } });
+  await c._loadMonths();
+  const today_ = c._overview("", new Date()).find((g) => g.id === "heating").rows.input.today;
+  assert.equal(today_.v, 7.5);
+  assert.equal(today_.ent, undefined);
+});
+
+test("Home Assistant is asked for the change per month, in kWh and hours", async () => {
+  const c = card({});
+  await c._loadMonths();
+  assert.deepEqual(Object.keys(c.asked).sort(), ["day", "month"]);
+  for (const asked of Object.values(c.asked)) {
+    assert.equal(asked.type, "recorder/statistics_during_period");
+    assert.deepEqual([...asked.types], ["change"]);
+    assert.deepEqual({ ...asked.units }, { energy: "kWh", duration: "h" });
+  }
+});
+
+test("months, coefficient and sum of a year", async () => {
+  const c = card({
+    [id("compressor_power_consumption_accumulated")]: rows([2025, 12, 478.233], [2026, 1, 646.365], [2026, 7, 14.115]),
+    [id("compressor_thermal_energy_output_accumulated")]: rows([2025, 12, 2404.65], [2026, 1, 2869.921], [2026, 7, 86.67]),
+    [id("compressor_start_cycling_total")]: rows([2025, 12, 39], [2026, 1, 141], [2026, 7, 24]),
+  });
+  await c._loadMonths();
+  const g = group(c, "all_modes", 2026);
+  assert.equal(g.months[0].input.v, 646.365);
+  assert.ok(Number.isNaN(g.months[1].input.v));
+  assert.equal(g.sum.starts.v, 165);
+  assert.equal(g.months[0].cop.v.toFixed(2), "4.44");
+  // December 2025 belongs to its own year.
+  assert.equal(group(c, "all_modes", 2025).months[11].input.v, 478.233);
+  assert.ok(!g.cols.includes("hours"));
+});
+
+test("the year's coefficient is the ratio of the sums, not the mean of the months'", async () => {
+  const c = card({
+    [id("heating_energy_total")]: rows([2025, 12, 1], [2026, 1, 600], [2026, 7, 10]),
+    [id("heating_thermal_energy_total")]: rows([2025, 12, 4], [2026, 1, 2400], [2026, 7, 60]),
+  });
+  await c._loadMonths();
+  assert.equal(group(c, "heating", 2026).sum.cop.v.toFixed(2), (2460 / 610).toFixed(2));
+});
+
+test("with an external meter the total adds up the modes and standby", async () => {
+  const c = metered(card({
+    [id("compressor_power_consumption_accumulated")]: rows([2025, 12, 1], [2026, 1, 392]),
+    [id("compressor_thermal_energy_output_accumulated")]: rows([2025, 12, 1], [2026, 1, 2256]),
+    [id("heating_energy_total")]: rows([2025, 12, 1], [2026, 1, 440]),
+    [id("heating_thermal_energy_total")]: rows([2025, 12, 1], [2026, 1, 2100]),
+    [id("stby_energy_total")]: rows([2025, 12, 1], [2026, 1, 10]),
+    [id("compressor_start_cycling_total")]: rows([2025, 12, 1], [2026, 1, 19]),
+  }));
+  await c._loadMonths();
+  const january = group(c, "all_modes", 2026).months[0];
+  assert.equal(january.input.v, 450);
+  assert.equal(january.heat.v, 2100);
+  assert.equal(january.cop.v.toFixed(2), "4.67");
+  assert.equal(january.starts.v, 19);
+  c._monthYear = 2026;
+  for (const tab of ["overview", "months"]) {
+    c._monthTab = tab;
+    const html = c._renderMonthsPopup();
+    assert.match(html, /Wärmepumpe gesamt/);
+    assert.match(html, /mit dem externen Zähler/);
+    assert.doesNotMatch(html, /Verdichter|Zähler der Lambda/);
+  }
+});
+
+test("the total has no coefficient for a month in which a mode's heat is missing", async () => {
+  const c = metered(card({
+    [id("heating_energy_total")]: rows([2025, 12, 1], [2026, 1, 100]),
+    [id("heating_thermal_energy_total")]: rows([2025, 12, 1], [2026, 1, 450]),
+    [id("cooling_energy_total")]: rows([2025, 12, 0], [2026, 1, 20]),
+  }));
+  await c._loadMonths();
+  assert.ok(Number.isNaN(group(c, "all_modes", 2026).months[0].cop.v));
+});
+
+test("the efficiency ring follows an external meter, without one the Lambda's counters", () => {
+  const c = card({}, {
+    entities: { e_in: id("compressor_power_consumption_accumulated"), e_out: id("compressor_thermal_energy_output_accumulated") },
+    live: {
+      compressor_power_consumption_accumulated: ["5000", "kWh"], compressor_thermal_energy_output_accumulated: ["27500", "kWh"],
+      heating_energy_total: ["1600", "kWh"], heating_thermal_energy_total: ["7650", "kWh"],
+      stby_energy_total: ["100", "kWh"], cooling_energy_total: ["0", "kWh"],
+    },
+  });
+  c._ring = (pct, color, label, value) => `[${label} ${value}]`;
+  assert.match(c._tileEff(), /\[gesamt 5,50\]/);
+  c._hass.states[id("heating_energy_total")].attributes.meter = "sensor.meter";
+  assert.match(c._tileEff(), /\[gesamt 4,50\]/);
+  // Cooling used power, but its heat counter is missing: no number beats a wrong one.
+  c._hass.states[id("cooling_energy_total")].state = "50";
+  assert.match(c._tileEff(), /\[gesamt –\]/);
+});
+
+test("a month of standby only has no coefficient, but counts for the year's", async () => {
+  const c = metered(card({
+    [id("heating_energy_total")]: rows([2025, 12, 1], [2026, 5, 90], [2026, 7, 0]),
+    [id("heating_thermal_energy_total")]: rows([2025, 12, 1], [2026, 5, 500], [2026, 7, 0]),
+    [id("stby_energy_total")]: rows([2025, 12, 1], [2026, 7, 10]),
+  }));
+  await c._loadMonths();
+  const g = group(c, "all_modes", 2026);
+  assert.ok(Number.isNaN(g.months[6].cop.v));
+  assert.equal(g.sum.cop.v, 5);
+});
+
+test("no coefficient for the month in which only one of the counters began", async () => {
+  const c = card({
+    [id("heating_energy_total")]: rows([2026, 2, 422.63], [2026, 3, 315.794], [2026, 4, 152.56]),
+    [id("heating_thermal_energy_total")]: rows([2026, 3, 1276.64], [2026, 4, 792.49]),
+  });
+  await c._loadMonths();
+  const g = group(c, "heating", 2026);
+  assert.ok(Number.isNaN(g.months[1].cop.v));
+  assert.ok(Number.isNaN(g.months[2].cop.v));
+  assert.equal(g.months[2].heat.began, true);
+  assert.equal(g.sum.cop.v.toFixed(2), (792.49 / 152.56).toFixed(2));
+});
+
+test("a new installation gets a coefficient for its first month", async () => {
+  const c = card({
+    [id("heating_energy_total")]: rows([2026, 3, 100]),
+    [id("heating_thermal_energy_total")]: rows([2026, 3, 450]),
+  });
+  await c._loadMonths();
+  assert.equal(group(c, "heating", 2026).months[2].cop.v, 4.5);
+});
+
+test("a month without power has no coefficient", async () => {
+  const c = card({
+    [id("heating_energy_total")]: rows([2026, 5, 95.08], [2026, 6, 0]),
+    [id("heating_thermal_energy_total")]: rows([2026, 5, 519.32], [2026, 6, 0]),
+  });
+  await c._loadMonths();
+  assert.ok(Number.isNaN(group(c, "heating", 2026).months[5].cop.v));
+});
+
+test("each heat pump has its own values", async () => {
+  const c = card(
+    { [id("heating_energy_total", 1)]: rows([2026, 1, 10]), [id("heating_energy_total", 2)]: rows([2026, 1, 20]) },
+    { pumps: 2 },
+  );
+  await c._loadMonths();
+  assert.equal(group(c, "heating", 2026).months[0].input.v, 10);
+  assert.equal(group(c, "heating", 2026, "2").months[0].input.v, 20);
+});
+
+test("the popup marks a counter's first month and shows cooling only when there was some", async () => {
+  const year = new Date().getFullYear();
+  const heating = { [id("heating_energy_total")]: rows([year - 1, 3, 315.794]) };
+  const c = card({ ...heating, [id("cooling_energy_total")]: rows([year - 1, 3, 0]) });
+  await c._loadMonths();
+  c._monthYear = year - 1;
+  let html = c._renderMonthsPopup();
+  assert.match(html, />315,8<sup>\*<\/sup>/);
+  assert.doesNotMatch(html, /Kühlen/);
+  const cooled = card({ ...heating, [id("cooling_energy_total")]: rows([year - 1, 7, 12]) });
+  await cooled._loadMonths();
+  cooled._monthYear = year - 1;
+  html = cooled._renderMonthsPopup();
+  assert.match(html, /Kühlen/);
+});
+
+test("the years end at the first one recorded and at the current one", async () => {
+  const year = new Date().getFullYear();
+  const c = card({ [id("heating_energy_total")]: rows([year - 1, 3, 1]) });
+  await c._loadMonths();
+  c._monthYear = year;
+  assert.match(c._renderMonthsPopup(), /data-dir="-1"/);
+  assert.doesNotMatch(c._renderMonthsPopup(), /data-dir="1"/);
+  c._monthYear = year - 1;
+  assert.doesNotMatch(c._renderMonthsPopup(), /data-dir="-1"/);
+});
+
+test("the CSV has every month since recording began, readable for a German spreadsheet", async () => {
+  const year = new Date().getFullYear();
+  const c = card({
+    [id("heating_energy_total")]: rows([year - 1, 2, 422.63], [year - 1, 3, 1315.794], [year, 1, 700]),
+    [id("heating_thermal_energy_total")]: rows([year - 1, 3, 1276.64], [year, 1, 2800]),
+    [id("compressor_start_cycling_total")]: rows([year - 1, 2, 84]),
+  });
+  await c._loadMonths();
+  const { name, text } = c._monthsCsv();
+  assert.equal(name, `lambda-monatswerte-wp1-${year - 1}-${year}.csv`);
+  assert.equal(text.charCodeAt(0), 0xfeff);
+  const lines = text.slice(1).trimEnd().split("\r\n").map((l) => l.split(";"));
+  const cell = (month, column) => lines.find((l) => l[0] === month)[lines[0].indexOf(column)];
+  assert.ok(lines.every((l) => l.length === lines[0].length));
+  assert.equal(lines[1][0], `${year - 1}-02`);
+  // February to December, then this year up to the current month.
+  assert.equal(lines.length - 1, 11 + new Date().getMonth() + 1);
+  assert.equal(cell(`${year - 1}-03`, "Heizen Strom (kWh)"), "1315,79");
+  assert.equal(cell(`${year - 1}-02`, "Wärmepumpe gesamt Starts"), "84");
+  assert.equal(cell(`${year - 1}-02`, "Heizen Wärme (kWh)"), "");
+  assert.equal(cell(`${year - 1}-03`, "Heizen AZ"), "");
+  assert.equal(cell(`${year}-01`, "Heizen AZ"), "4,00");
+  assert.equal(cell(`${year - 1}-02`, "Unvollständig"), "Wärmepumpe gesamt Starts / Heizen Strom (kWh)");
+  assert.equal(cell(`${year - 1}-03`, "Unvollständig"), "Heizen Wärme (kWh)");
+  assert.ok(!lines[0].some((h) => h.startsWith("Kühlen")));
+});
+
+test("the CSV in English, of heat pump 2, with cooling from any year", async () => {
+  const year = new Date().getFullYear();
+  const c = card(
+    { [id("heating_energy_total", 2)]: rows([year, 1, 10.5]), [id("cooling_energy_total", 2)]: rows([year, 1, 3]) },
+    { pumps: 2 },
+  );
+  await c._loadMonths();
+  c._hpSelected = { months: "2" };
+  c.english();
+  const { name, text } = c._monthsCsv();
+  assert.equal(name, `lambda-monthly-values-hp2-${year}.csv`);
+  const lines = text.slice(1).split("\r\n").map((l) => l.split(","));
+  assert.equal(lines[1][lines[0].indexOf("Heating Power (kWh)")], "10.50");
+  assert.equal(lines[1][lines[0].indexOf("Cooling Power (kWh)")], "3.00");
+});
+
+const NOW = new Date();
+const midnight = (back) => new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() - back).getTime();
+const overview = (c, name) => c._overview("", NOW).find((g) => g.id === name).rows;
+
+test("the overview takes today and total from the counters, the rest from the statistics", async () => {
+  const c = card(
+    {
+      [id("heating_energy_total")]: rows([NOW.getFullYear(), NOW.getMonth() + 1, 425.17]),
+      [id("heating_thermal_energy_total")]: rows([NOW.getFullYear(), NOW.getMonth() + 1, 2005.71]),
+    },
+    {
+      days: {
+        [id("heating_energy_total")]: [{ start: midnight(1), change: 18 }, { start: midnight(0), change: 14 }],
+        [id("heating_thermal_energy_total")]: [{ start: midnight(1), change: 90 }],
+        [id("compressor_power_consumption_accumulated")]: [{ start: midnight(0), change: 11.5 }],
+      },
+      live: {
+        heating_energy_daily: ["15.66", "kWh"], heating_thermal_energy_daily: ["75.57", "kWh"],
+        heating_energy_total: ["1625.6", "kWh"], heating_thermal_energy_total: ["7571.74", "kWh"],
+        compressor_power_consumption_accumulated: ["5898708", "Wh"],
+      },
+    },
+  );
+  await c._loadMonths();
+  const heating = overview(c, "heating");
+  assert.deepEqual(["today", "yesterday", "month", "year", "total"].map((p) => heating.input[p].v), [15.66, 18, 425.17, 425.17, 1625.6]);
+  assert.deepEqual(["today", "yesterday", "month", "year", "total"].map((p) => heating.cop[p].v.toFixed(2)), ["4.83", "5.00", "4.72", "4.72", "4.66"]);
+  // The Lambda's own counter has none for today, so the statistics fill in; its total comes in Wh.
+  const compressor = overview(c, "all_modes");
+  assert.equal(compressor.input.today.v, 11.5);
+  assert.equal(compressor.input.total.v.toFixed(1), "5898.7");
+});
+
+test("the year's coefficient leaves out months in which only power was recorded", async () => {
+  const year = NOW.getFullYear();
+  const c = card({
+    [id("heating_energy_total")]: rows([year, 1, 1000], [year, 2, 100]),
+    [id("heating_thermal_energy_total")]: rows([year - 1, 12, 1], [year, 2, 480]),
+  });
+  await c._loadMonths();
+  const heating = overview(c, "heating");
+  assert.equal(heating.input.year.v, 1100);
+  assert.equal(heating.cop.year.v, 4.8);
+});
+
+test("the window opens on the overview, without cooling if there never was any", async () => {
+  const live = { heating_energy_total: ["10", "kWh"], cooling_energy_total: ["0", "kWh"], cooling_cycling_total: ["0", "cycles"] };
+  const c = card({}, { live });
+  c._monthTab = undefined;
+  await c._loadMonths();
+  const html = c._renderMonthsPopup();
+  assert.match(html, /class="panel ov"/);
+  assert.match(html, /Heizen/);
+  assert.doesNotMatch(html, /Kühlen/);
+  assert.doesNotMatch(html, /class="csv"/);
+  c._hass.states[id("cooling_energy_total")].state = "5.25";
+  assert.match(c._renderMonthsPopup(), /Kühlen/);
+});
+
+// The browser's store as a visit `daysAgo` left it, the whole history read `fullAgo` days ago.
+const visited = (id, values, first, daysAgo, fullAgo) =>
+  new Map([["lambda-cockpit-months", JSON.stringify(Object.fromEntries(Object.keys(COUNTERS).map((k) => {
+    const mine = COUNTERS[k] && id === `sensor.eu08l_hp1_${COUNTERS[k]}`;
+    return [`sensor.eu08l_hp1_${COUNTERS[k]}`, { values: mine ? values : {}, first: mine ? first : null, upto: Date.now() - daysAgo * 864e5, full: Date.now() - fullAgo * 864e5 }];
+  })))]]);
+
+test("the overview shows the counters at once, while the statistics are still being read", async () => {
+  const c = card({}, { live: { heating_energy_total: ["1625.6", "kWh"] } });
+  c._monthTab = undefined;
+  const drawn = [];
+  c._render = () => drawn.push(c._renderMonthsPopup());
+  const loading = c._loadMonths();
+  const html = drawn[0];
+  assert.match(html, />1\.626</);
+  assert.match(html, />…</);
+  await loading;
+  assert.doesNotMatch(drawn.at(-1), />…</);
+});
+
+test("a second visit shows the kept months at once and reads only the recent ones", async () => {
+  const [y, m] = [NOW.getFullYear(), NOW.getMonth() + 1];
+  const heating = id("heating_energy_total");
+  const storage = visited(heating, { "2024-10": 35, [`${y}-${m}`]: 5 }, "2024-10", 0.1, 0.5);
+  const c = card({ [heating]: rows([y, m, 7]) }, { storage });
+  const loading = c._loadMonths();
+  assert.equal(group(c, "heating", 2024).months[9].input.v, 35);
+  await loading;
+  assert.equal(c.starts.length, 1);
+  assert.ok(c.starts[0] >= y - 1);
+  assert.equal(group(c, "heating", y).months[m - 1].input.v, 7);
+  assert.equal(group(c, "heating", 2024).months[9].input.v, 35);
+  // The first month stays the first.
+  assert.equal(group(c, "heating", 2024).months[9].input.began, true);
+  assert.equal(JSON.parse(storage.get("lambda-cockpit-months"))[heating].values[`${y}-${m}`], 7);
+});
+
+test("months since a visit long ago are read again from the one it was in", async () => {
+  const storage = visited(id("heating_energy_total"), {}, null, 400, 0);
+  const c = card({}, { storage });
+  await c._loadMonths();
+  assert.equal(c.asked.month.start_time.slice(0, 10), new Date(Date.now() - 401 * 864e5).toISOString().slice(0, 10));
+});
+
+test("once a day the whole history is read again and replaces what was kept", async () => {
+  const heating = id("heating_energy_total");
+  const storage = visited(heating, { "2024-10": 999 }, "2024-10", 1.5, 1.5);
+  const c = card({ [heating]: rows([2024, 11, 30]) }, { storage });
+  await c._loadMonths();
+  assert.equal(c.starts.at(-1), 2000);
+  assert.ok(Number.isNaN(group(c, "heating", 2024).months[9].input.v));
+  assert.equal(group(c, "heating", 2024).months[10].input.v, 30);
+});
+
+test("a failed query leaves the kept months on screen", async () => {
+  const heating = id("heating_energy_total");
+  const storage = visited(heating, { [`${NOW.getFullYear()}-1`]: 12.5 }, `${NOW.getFullYear()}-1`, 0.1, 0.1);
+  const c = card(new Error("down"), { storage });
+  c._monthYear = NOW.getFullYear();
+  await c._loadMonths();
+  const html = c._renderMonthsPopup();
+  assert.match(html, /down/);
+  assert.match(html, />12,5/);
+});
+
+test("nothing recorded and a failed query say so", async () => {
+  const empty = card({});
+  await empty._loadMonths();
+  assert.match(empty._renderMonthsPopup(), /Keine Werte/);
+  const failed = card(new Error("recorder <off>"));
+  await failed._loadMonths();
+  assert.match(failed._renderMonthsPopup(), /recorder &lt;off&gt;/);
+});

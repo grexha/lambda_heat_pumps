@@ -4,7 +4,7 @@ title: "Sensoren-Übersicht - Technische Dokumentation"
 
 # Sensoren-Übersicht - Technische Dokumentation
 
-*Zuletzt geändert am 23.12.2026*
+*Zuletzt geändert am 30.12.2026*
 
 **Stand:** Release 3.5.2 (Rewrite auf [`modbus-connection`](https://github.com/home-assistant-libs/modbus-connection)/`tmodbus`, Branch `3.5`; Hintergrund zum Rewrite: [Issue #99](https://github.com/grexha/lambda_heat_pumps/issues/99))
 
@@ -122,14 +122,16 @@ Vollständige Aufschlüsselung nach Modus und Periode:
 | Cycling | heating, hot_water, cooling, defrost | total, daily, 2h, 4h | 16 |
 | Cycling | compressor_start | total, daily, 2h, 4h, monthly | 5 |
 | Yesterday (Cycling) | alle fünf Cycling-Modi | — (1 Wert je Modus) | 5 |
+| Umschaltungen Heizen → Warmwasser | — | total, daily | 2 |
+| Laufzeit | heating, hot_water, defrost, heating_rod | total, daily | 8 |
 | Energie elektrisch | heating, hot_water, cooling, defrost, stby | total, daily, monthly, yearly (heating zusätzlich hourly) | 21 |
 | Energie thermisch | heating, hot_water, cooling, defrost | total, daily, monthly, yearly (heating zusätzlich hourly) | 17 |
 | COP | heating, hot_water, cooling | total, daily, monthly, yearly (heating zusätzlich hourly) | 13 |
 | COP Lifetime | — | — | 1 |
 
-**Summe: 78 berechnete Sensoren pro Wärmepumpe**, davon standardmäßig aktiv
-nur die Total-Zähler (5 Cycling + 5 elektrisch + 4 thermisch), die drei
-Total-COPs und `cop_calc` — 18 von 78. Der Rest (Perioden-Zähler, Yesterday,
+**Summe: 88 berechnete Sensoren pro Wärmepumpe**, davon standardmäßig aktiv
+nur die Total-Zähler (5 Cycling + 1 Umschaltung + 4 Laufzeit + 5 elektrisch +
+4 thermisch), die drei Total-COPs und `cop_calc` — 23 von 88. Der Rest (Perioden-Zähler, Yesterday,
 Perioden-COPs) ist in der Entity-Registry deaktiviert, aber jederzeit
 aktivierbar.
 
@@ -201,6 +203,7 @@ Register 4 ist laut Lambda-Protokoll v1.2 (Abschnitt 3.6) „Temperatur Speicher
 | unique_id (Legacy) | sensor_id | State Class | Device Class | Name |
 |-----------|-----------|-------------|--------------|------|
 | `eu08l_hc1_heating_curve_flow_line_temperature_calc` | `heating_curve_flow_line_temperature_calc` | measurement | temperature | Heating Curve Flow Line Temperature Calc |
+| `eu08l_hc1_schedule_outside_temperature_calc` | `schedule_outside_temperature_calc` | measurement | temperature | Schedule Outside Temperature Calc |
 
 Berechnung: [Heizkurve](heizkurve.md).
 

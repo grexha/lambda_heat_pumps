@@ -4,7 +4,7 @@ title: "Lambda Cockpit: die Kacheln"
 
 # Lambda Cockpit: die Kacheln
 
-*Zuletzt geändert am 23.12.2026*
+*Zuletzt geändert am 30.12.2026*
 
 Diese Seite erklärt jeden Teil des [Lambda Cockpits](lambda-cockpit.md). Das Symbol **?** oben an einer Kachel führt direkt zum passenden Abschnitt. Die kleinen **i** in den Kacheln klappen dagegen eine Kurzinfo direkt im Cockpit auf.
 
@@ -192,8 +192,10 @@ Strom und Wärme seit Mitternacht, getrennt für Heizen und Warmwasser, jeweils 
 
 Jahresarbeitszahlen (JAZ) aus den Zählern:
 
-- **gesamt:** aus den Energiezählern der Lambda selbst, also über die ganze Laufzeit der Wärmepumpe.
+- **gesamt:** aus den Energiezählern der Lambda selbst, also über die ganze Laufzeit der Wärmepumpe. Ist ein [externer Stromzähler](Energieverbrauchsberechnung.md) eingetragen (ab Version 3.9.0), zählt dessen Strom: Der Ring rechnet dann mit allen Betriebsarten samt Standby aus den Zählern der Integration („seit HA“).
 - **Heizen** und **Warmwasser:** aus den Zählern der Integration, also erst seit sie in Home Assistant zählen („seit HA“).
+
+Arbeitszahlen je Tag, Monat und Jahr zeigt die [Auswertung](#auswertung).
 
 ## Stromquelle und Netzentgelt
 
@@ -204,11 +206,51 @@ Beide Kacheln sind optional und erscheinen nur, wenn die Angaben in der Karten-Y
 
 ## Aktionen
 
+**Auswertung** zeigt Energie, Arbeitszahlen, Stunden und Starts für heute bis gesamt und je Monat, siehe [Auswertung](#auswertung).
+
 **Funktionen & Zähler** öffnet ein Fenster mit:
 
 - **Zähler:** Abtauungen heute und gesamt, Laufzeit seit dem Start bzw. Stillstand seit.
 - **Alle Lambda-Entitäten:** die Übersicht aller Entitäten der Integration mit Erklärung und Suche. Bei Werten, die die Integration aus der Lambda liest, steht unter der Entitäts-ID das Register, z. B. „Reg. 1022-1023“ für einen 32-Bit-Wert. Die Suche findet auch die Registernummer.
 - **Funktionen der Integration:** ob PV-Überschuss an Lambda und Raumtemperatur an Lambda eingeschaltet sind. Geschaltet werden sie unter **Einstellungen** → **Geräte & Dienste** → Lambda → **Konfigurieren**.
+
+### Auswertung
+
+Die Schaltfläche **Auswertung** (ab Version 3.9.0) öffnet ein Fenster mit den Reitern **Übersicht** und **Monate**. Sie müssen dafür nichts einrichten: Die Werte kommen aus den vorhandenen Zählern und ihrer Langzeitstatistik in Home Assistant. Sie reichen so weit zurück, wie Home Assistant die Zähler schon aufzeichnet. Die Option **Perioden-Energiesensoren aktivieren** ist dafür nicht nötig. Bei zwei Wärmepumpen schalten Sie im Fenster zwischen WP 1 und WP 2 um.
+
+#### Übersicht
+
+Die Übersicht zeigt für die ganze Wärmepumpe und je Betriebsart Strom, Wärme, Arbeitszahl (AZ), Stunden und Starts für heute, gestern, diesen Monat, dieses Jahr und insgesamt. Ein Klick auf einen Wert unter **Heute** oder **Gesamt** öffnet seinen Verlauf, wenn eine Entität dahintersteht. Summen wie „Wärmepumpe gesamt“ mit externem Stromzähler und die AZ haben keinen.
+
+**Heute** und **Gesamt** sind die aktuellen Zählerstände. **Gestern**, **Monat** und **Jahr** kommen aus der Langzeitstatistik und werden stündlich ergänzt. Das gilt auch für **Heute** bei „Wärmepumpe gesamt“ ohne externen Stromzähler und bei Werten, deren Tageszähler deaktiviert ist.
+
+#### Monate
+
+Die Tabelle zeigt die zwölf Monate eines Jahres und ihre Summe. Mit **‹** und **›** blättern Sie zwischen den Jahren. Auf dem Handy wählen Sie über der Tabelle, welche Betriebsart Sie sehen.
+
+| Gruppe | Werte |
+|---|---|
+| **Wärmepumpe gesamt** | Strom, Wärme, AZ und Kompressorstarts. Ist ein [externer Stromzähler](Energieverbrauchsberechnung.md) eingetragen, sind es alle Betriebsarten samt Standby mit dem Strom dieses Zählers. Sonst kommen Strom und Wärme aus den Energiezählern der Lambda. |
+| **Heizen**, **Brauchwasser** | Strom, Wärme, AZ, Stunden, Starts aus den Zählern der Integration |
+| **Abtauen** | Strom, Stunden, Starts. Beim Abtauen liefert die Wärmepumpe keine Wärme. |
+| **Kühlen** | Strom, Wärme, AZ, Starts; nur in Jahren, in denen gekühlt wurde |
+
+Der laufende Monat ist farbig; er wird stündlich ergänzt. Neue Werte lädt das Fenster, wenn Sie es öffnen.
+
+#### CSV-Datei
+
+**⬇ CSV** im Reiter **Monate** speichert alle aufgezeichneten Jahre der gewählten Wärmepumpe als Datei, eine Zeile je Monat und ohne Summen. Auf Deutsch trennt ein Semikolon die Spalten, und die Zahlen haben ein Dezimalkomma, passend zu einem deutschen Excel. Fehlende Werte bleiben leer. Unvollständige Werte nennt die letzte Spalte.
+
+#### Wenn Werte fehlen oder nicht zusammenpassen
+
+- **„…“ statt eines Werts:** Home Assistant rechnet die Monate noch zusammen. Beim ersten Öffnen in einem Browser kann das einige Sekunden dauern. Danach merkt sich der Browser die vergangenen Monate und fragt nur noch die neuen ab. Einmal am Tag lädt er alle Monate neu, damit auch Korrekturen an der Statistik erscheinen.
+- **Die Schaltfläche fehlt:** Alle Gesamtzähler der Wärmepumpe sind deaktiviert. Aktivieren Sie sie beim Gerät, z. B. „Heizenergie Gesamt“.
+- **Keine Werte gefunden:** Die Zähler sind vom Recorder ausgeschlossen, oder es gibt noch keine Statistik.
+- **Stern (\*):** Die Aufzeichnung dieses Zählers begann in diesem Monat, der Wert ist unvollständig. Begann nur einer der beiden Zähler für Strom und Wärme in diesem Monat, zeigt die Tabelle keine AZ, denn sie wäre falsch. Auch in der Summe zählt der Monat dann nicht für die AZ.
+- **Die AZ des Jahres weicht vom Sensor „COP Jährlich“ ab:** Die Auswertung rechnet nur mit Monaten, in denen Strom und Wärme aufgezeichnet wurden. Der Sensor teilt die ganze Wärme durch den ganzen Strom. Begann der Wärmezähler erst im Lauf des Jahres, ist sein Wert zu niedrig.
+- **Gesamt ist kleiner als das Jahr:** Der Zähler wurde in diesem Jahr zurückgesetzt oder über einen [Offset](offsets.md) verringert.
+- **Ein Monat ist viel zu hoch:** Wahrscheinlich wurde in diesem Monat ein [Offset](offsets.md) eingetragen oder geändert. Er hebt den Zähler auf einmal an und erscheint als Verbrauch dieses Monats. Korrigieren lässt er sich unter **Einstellungen** → **Werkzeuge** → **Statistik** beim betreffenden Zähler.
+- **Die Betriebsarten ergeben nicht genau „Wärmepumpe gesamt“:** Mit externem Stromzähler enthält die Summe auch den Standby-Strom. Ohne ihn stehen dort die Zähler der Lambda: Energie, die über einen Neustart von Home Assistant hinweg anfällt, ordnet die Integration keiner Betriebsart zu.
 
 ## Karte Lambda Heizkreis
 

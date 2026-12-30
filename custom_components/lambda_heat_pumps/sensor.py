@@ -52,6 +52,7 @@ from homeassistant.helpers.storage import Store
 
 from .const import (
     ATTR_APPLIED_OFFSET,
+    ATTR_METER,
     COCKPIT_COUNTER_KEYS,
     CONF_INSTALL_DASHBOARD,
     CONF_PERIOD_SENSORS_ENABLED,
@@ -1159,11 +1160,20 @@ class LambdaCounterSensor(LambdaEntity, RestoreSensor):
         self._applied_offset = offset
 
     @property
-    def extra_state_attributes(self) -> dict[str, float] | None:
-        """The offset already counted, so a changed one moves the total once."""
-        if not self._applied_offset:
-            return None
-        return {ATTR_APPLIED_OFFSET: self._applied_offset}
+    def extra_state_attributes(self) -> dict[str, float | str] | None:
+        """The offset already counted, so a changed one moves the total once,
+        and the external meter behind an energy total, for the cockpit."""
+        attributes: dict[str, float | str] = {}
+        if self._applied_offset:
+            attributes[ATTR_APPLIED_OFFSET] = self._applied_offset
+        key = self.entity_description.key
+        if key.endswith("_energy_total") and (
+            meter := self.coordinator.file_config.meter(
+                self._index, "_thermal_" in key
+            )
+        ):
+            attributes[ATTR_METER] = meter
+        return attributes or None
 
     def _total(self) -> float:
         """The coordinator's running total for this counter's mode."""

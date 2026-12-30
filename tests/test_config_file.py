@@ -204,6 +204,53 @@ async def test_energy_is_counted_from_a_meter_when_one_is_given(
     await hass.async_block_till_done()
 
     assert coordinator.totals[1].electrical["heating"] == pytest.approx(2.5)
+    # The cockpit reads from the total which meter it follows.
+    total = hass.states.get("sensor.eu08l_hp1_heating_energy_total")
+    assert total.attributes["meter"] == "sensor.house_heat_pump_meter"
+    thermal = hass.states.get("sensor.eu08l_hp1_heating_thermal_energy_total")
+    assert "meter" not in thermal.attributes
+
+
+@pytest.mark.parametrize("metered", [True, False])
+@pytest.mark.parametrize(
+    ("operating_state", "mode"),
+    [(0, "stby"), (1, "heating"), (2, "hot_water"), (3, "cooling"), (4, "stby"), (5, "defrost")],
+)
+async def test_every_mode_counts_its_power_from_the_same_counter(
+    hass: HomeAssistant,
+    controller: Controller,
+    operating_state: int,
+    mode: str,
+    metered: bool,
+) -> None:
+    """With a meter no mode takes its power from the register, without one all do."""
+    if metered:
+        write_config(
+            hass,
+            "energy_consumption_sensors:\n"
+            "  hp1:\n"
+            "    sensor_entity_id: sensor.house_heat_pump_meter\n",
+        )
+        hass.states.async_set(
+            "sensor.house_heat_pump_meter", "40", {"unit_of_measurement": "kWh"}
+        )
+    controller.registers[1003] = operating_state
+    entry = await setup_entry(hass, controller, legacy=True)
+    coordinator = entry.runtime_data
+
+    if metered:
+        hass.states.async_set(
+            "sensor.house_heat_pump_meter", "42.5", {"unit_of_measurement": "kWh"}
+        )
+    controller.registers[1021] += 100
+    controller.registers[1023] += 400
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+
+    totals = coordinator.totals[1]
+    assert totals.electrical == {mode: pytest.approx(2.5 if metered else 0.1)}
+    # Heat always comes from the Lambda here; standby has none.
+    assert totals.thermal == ({} if mode == "stby" else {mode: pytest.approx(0.4)})
 
 
 async def test_a_meter_that_is_not_reporting_books_nothing(

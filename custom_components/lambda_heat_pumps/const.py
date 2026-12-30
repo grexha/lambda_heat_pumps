@@ -213,6 +213,9 @@ THERMAL_ENERGY_MODES: Final = (
 # difference instead of adding it again.
 ATTR_APPLIED_OFFSET: Final = "applied_offset"
 
+# The external meter an energy total is counted from, if one is configured.
+ATTR_METER: Final = "meter"
+
 # A single poll can never legitimately add more than this; a larger jump means
 # the controller's counter was reset or replaced.
 MAX_ENERGY_DELTA_KWH: Final = 100.0

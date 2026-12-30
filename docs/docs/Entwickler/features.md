@@ -4,7 +4,7 @@ title: "Features (Technische Übersicht)"
 
 # Features – Technische Übersicht
 
-*Zuletzt geändert am 23.12.2026*
+*Zuletzt geändert am 30.12.2026*
 
 **Stand:** Release 3.5.7 (Rewrite auf [`modbus-connection`](https://github.com/home-assistant-libs/modbus-connection)/`tmodbus`, Branch `3.5`; Hintergrund zum Rewrite: [Issue #99](https://github.com/grexha/lambda_heat_pumps/issues/99))
 
@@ -28,6 +28,11 @@ custom_components/lambda_heat_pumps/
 ├── firmware.py           Firmware→Register-Kompatibilität
 ├── config_file.py        lambda_wp_config.yaml (Offsets, externe Zähler)
 ├── diagnostics.py        Rohregister-Dump
+├── button.py             Zirkulation und Warmwasser sofort starten
+├── dashboard.py          Lambda Cockpit: Karten ausliefern, Dashboard schreiben
+├── cockpit_settings.py   Einstellungen des Cockpits (Speicher, Websocket)
+├── repairs.py            Reparatur-Einträge
+├── frontend/             Cockpit- und Entitäten-Karte (JavaScript)
 └── lambda_modbus/        Das Register-Modell selbst (kein HA-Import)
     ├── model.py           Basisklasse, Sentinel-Behandlung (gauge/enum)
     ├── ranges.py          Adress-Layout, lesbare Register-Läufe

@@ -153,6 +153,8 @@ test("the tiles below switch between the heat pumps, each on its own", () => {
   const c = heroCard(r);
   c._help = () => "";
   c._ring = (p, col, label, value) => `[${label} ${value}]`;
+  c._hass = { states: {}, entities: {} };
+  c._config = { entities: {} };
   // Heat pump 1 to start with, and a switch in each tile.
   assert.match(c._tileRuntime(), /data-ent="sensor\.lz_hz"[^>]*>.*?<b>5 h 00<\/b>/s);
   assert.match(c._tileEnergy(), /data-act="hp" data-tile="energy" data-hp="2"/);
