@@ -4,7 +4,7 @@ title: "Initiale Konfiguration"
 
 # Initiale Konfiguration
 
-*Zuletzt geändert am 17.10.2026*
+*Zuletzt geändert am 30.12.2026*
 
 Nach der [Installation](installation.md) richten Sie die Integration in Home Assistant ein. Die Einrichtung besteht aus einem einzigen Dialog.
 
@@ -33,6 +33,8 @@ Nach der [Installation](installation.md) richten Sie die Integration in Home Ass
 - Die Firmware Ihrer Lambda im Format `V…-3K`, z. B. `V0.0.9-3K` oder `V1.1.0-3K`. Sie steht unten in der Statuszeile der Wärmepumpen-Seite der Lambda-Bedienoberfläche. Alternativ: auf der Bedienoberfläche die Wärmepumpe anklicken → „i“-Taste links → rechts die Taste mit dem Computerchip (letzte Taste).
 - **Wichtig:** Die Firmware-Version bestimmt, welche Sensoren angelegt werden und in welcher Register-Reihenfolge die Energiezähler gelesen werden. Gemeint ist **nicht** die Software-Version der Steuerung (z. B. `V1.3.10`).
 - Steht Ihre Version nicht in der Liste, wählen Sie die neueste und lesen Sie [Firmware-Version ändern](firmware-wechsel.md#meine-firmware-version-steht-nicht-in-der-liste).
+
+<img src="../assets/find_fw_version.gif" alt="Klick auf die Wärmepumpe, danach steht die Firmware-Version unten in der Statuszeile" style="width: 100%; max-width: 800px; height: auto; border-radius: 8px;">
 
 Nach **Absenden** prüft die Integration, ob die Lambda unter der Adresse antwortet. Erst dann wird der Eintrag angelegt.
 

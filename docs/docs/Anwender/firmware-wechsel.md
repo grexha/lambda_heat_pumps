@@ -4,7 +4,7 @@ title: "Firmware-Version ändern"
 
 # Firmware-Version ändern
 
-*Zuletzt geändert am 23.12.2026*
+*Zuletzt geändert am 30.12.2026*
 
 Die in der Integration eingestellte Firmware-Version muss zur Firmware Ihrer Lambda passen. Sie bestimmt, welche Sensoren angelegt werden und wie die beiden 32-Bit-Energiezähler gelesen werden (Register-Reihenfolge). Diese Seite beschreibt, wann und wie Sie die Firmware-Version in Home Assistant ändern.
 
@@ -20,7 +20,11 @@ Die in der Integration eingestellte Firmware-Version muss zur Firmware Ihrer Lam
 
 ## Welche Firmware-Version hat meine Lambda?
 
-Gemeint ist die Version im Format **`V…-3K`**, z. B. `V0.0.9-3K` oder `V1.1.0-3K`. Sie steht unten in der Statuszeile der Wärmepumpen-Seite der Lambda-Bedienoberfläche. Alternativ:
+Gemeint ist die Version im Format **`V…-3K`**, z. B. `V0.0.9-3K` oder `V1.1.0-3K`. Sie steht unten in der Statuszeile der Wärmepumpen-Seite der Lambda-Bedienoberfläche, im Beispiel „SW: V1.0.4 - 3K“:
+
+<img src="../assets/find_fw_version.gif" alt="Klick auf die Wärmepumpe, danach steht die Firmware-Version unten in der Statuszeile" style="width: 100%; max-width: 800px; height: auto; border-radius: 8px;">
+
+Alternativ:
 
 1. Klicken Sie auf der Lambda-Bedienoberfläche auf die Wärmepumpe.
 2. Klicken Sie auf die „i“-Taste auf der linken Seite.
