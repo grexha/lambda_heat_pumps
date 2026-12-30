@@ -91,10 +91,10 @@ const metered = (c) => {
 
 test("counters are found by their key, whatever language the id is in", async () => {
   const c = card({});
-  // Standby and the Lambda's own energy counters only where they are used.
+  // Standby only where it is used.
   const all = (...without) => Object.fromEntries(Object.keys(COUNTERS).filter((k) => !without.includes(k)).map((k) => [k, id(k)]));
   assert.deepEqual({ ...c._monthEntities("") }, all("stby_energy_total"));
-  assert.deepEqual({ ...metered(c)._monthEntities("") }, all("compressor_power_consumption_accumulated", "compressor_thermal_energy_output_accumulated"));
+  assert.deepEqual({ ...metered(c)._monthEntities("") }, all());
 });
 
 test("an entity set in the card YAML wins, one that is gone does not", () => {
@@ -182,6 +182,87 @@ test("with an external meter the total adds up the modes and standby", async () 
     assert.match(html, /mit dem externen Zähler/);
     assert.doesNotMatch(html, /Verdichter|Zähler der Lambda/);
   }
+});
+
+// As on an installation whose modes were counted later than the Lambda's own counters.
+const later = () => metered(card({
+  [id("compressor_power_consumption_accumulated")]: rows([2024, 10, 35], [2025, 11, 332], [2025, 12, 478], [2026, 1, 646], [2026, 3, 281], [2026, 4, 130]),
+  [id("compressor_thermal_energy_output_accumulated")]: rows([2024, 10, 251], [2025, 11, 1883], [2025, 12, 2405], [2026, 1, 2870], [2026, 3, 1581], [2026, 4, 930]),
+  [id("heating_energy_total")]: rows([2025, 12, 256], [2026, 1, 763], [2026, 3, 353], [2026, 4, 191]),
+  [id("heating_thermal_energy_total")]: rows([2026, 3, 1394], [2026, 4, 934]),
+}));
+
+test("months before the external meter are filled from the Lambda's own counters", async () => {
+  const c = later();
+  await c._loadMonths();
+  const cells = (year, month) => {
+    const { input, heat, cop } = group(c, "all_modes", year).months[month - 1];
+    return [input.v, !!input.lambda, heat.v, !!heat.lambda, cop.v.toFixed(2), !!cop.lambda];
+  };
+  assert.deepEqual(cells(2025, 11), [332, true, 1883, false, "5.67", true]);
+  // Counted by the modes only from some day in December on.
+  assert.deepEqual(cells(2025, 12), [478, true, 2405, false, "5.03", true]);
+  // The meter's power is complete, only the modes' heat is missing or began in the month.
+  assert.deepEqual(cells(2026, 1), [763, false, 2870, false, "3.76", false]);
+  assert.deepEqual(cells(2026, 3), [353, false, 1581, false, "4.48", false]);
+  assert.deepEqual(cells(2026, 4), [191, false, 934, false, "4.89", false]);
+  // The modes themselves have nothing to fall back on.
+  assert.ok(Number.isNaN(group(c, "heating", 2025).months[10].input.v));
+});
+
+test("the year's coefficient never mixes the external meter with the Lambda's counter", async () => {
+  const c = later();
+  await c._loadMonths();
+  const only = group(c, "all_modes", 2025).sum;
+  assert.equal(only.cop.v, (1883 + 2405) / (332 + 478));
+  assert.equal(only.cop.lambda, true);
+  assert.equal(only.input.lambda, true);
+  // A meter from February on, after a January of the Lambda's counter.
+  const mixed = metered(card({
+    [id("compressor_power_consumption_accumulated")]: rows([2024, 12, 1], [2025, 1, 100], [2025, 2, 80], [2025, 3, 80]),
+    [id("compressor_thermal_energy_output_accumulated")]: rows([2024, 12, 1], [2025, 1, 500], [2025, 2, 400], [2025, 3, 400]),
+    [id("heating_energy_total")]: rows([2025, 2, 50], [2025, 3, 100]),
+    [id("heating_thermal_energy_total")]: rows([2025, 2, 200], [2025, 3, 400]),
+  }));
+  await mixed._loadMonths();
+  const { input, cop } = group(mixed, "all_modes", 2025).sum;
+  assert.deepEqual([input.v, input.lambda, cop.v, cop.lambda], [280, true, 4, false]);
+});
+
+test("a heat meter of its own is marked as well, the Lambda's power then is not", async () => {
+  const c = later();
+  c._hass.states[id("heating_energy_total")].attributes = {};
+  c._hass.states[id("heating_thermal_energy_total")].attributes.meter = "sensor.heat";
+  await c._loadMonths();
+  const { input, heat, cop } = group(c, "all_modes", 2025).months[10];
+  assert.deepEqual([!!input.lambda, !!heat.lambda, cop.lambda], [false, true, true]);
+});
+
+test("a new installation keeps the external meter in its first month", async () => {
+  const c = metered(card({
+    [id("compressor_power_consumption_accumulated")]: rows([2026, 3, 80]),
+    [id("compressor_thermal_energy_output_accumulated")]: rows([2026, 3, 450]),
+    [id("heating_energy_total")]: rows([2026, 3, 100]),
+    [id("heating_thermal_energy_total")]: rows([2026, 3, 450]),
+  }));
+  await c._loadMonths();
+  const { input, cop } = group(c, "all_modes", 2026).months[2];
+  assert.deepEqual([input.v, input.began, !!input.lambda, cop.v], [100, true, false, 4.5]);
+});
+
+test("window and CSV mark the Lambda's counter and explain it only where it is shown", async () => {
+  const c = later();
+  await c._loadMonths();
+  c._monthYear = 2025;
+  assert.match(c._renderMonthsPopup(), />478,0<sup>L<\/sup>/);
+  assert.match(c._renderMonthsPopup(), /L = Zähler der Lambda/);
+  c._monthYear = 2026;
+  assert.doesNotMatch(c._renderMonthsPopup(), /<sup>L|L = Zähler/);
+  const lines = c._monthsCsv().text.slice(1).trimEnd().split("\r\n").map((l) => l.split(";"));
+  assert.ok(lines.every((l) => l.length === lines[0].length));
+  assert.equal(lines[0].at(-1), "Zähler der Lambda");
+  assert.equal(lines.find((l) => l[0] === "2025-12").at(-1), "Wärmepumpe gesamt Strom (kWh) / Wärmepumpe gesamt AZ");
+  assert.equal(lines.find((l) => l[0] === "2026-01").at(-1), "");
 });
 
 test("the total has no coefficient for a month in which a mode's heat is missing", async () => {
@@ -446,6 +527,21 @@ test("once a day the whole history is read again and replaces what was kept", as
   assert.equal(c.starts.at(-1), 2000);
   assert.ok(Number.isNaN(group(c, "heating", 2024).months[9].input.v));
   assert.equal(group(c, "heating", 2024).months[10].input.v, 30);
+});
+
+test("the overview marks the Lambda's counter for month and year as well", async () => {
+  const [y, m] = [NOW.getFullYear(), NOW.getMonth() + 1];
+  const c = metered(card({
+    [id("compressor_power_consumption_accumulated")]: rows([y - 1, 1, 1], [y, m, 80]),
+    [id("compressor_thermal_energy_output_accumulated")]: rows([y - 1, 1, 1], [y, m, 400]),
+    [id("heating_energy_total")]: rows([y, m, 20]),
+    [id("heating_thermal_energy_total")]: rows([y, m, 80]),
+  }));
+  await c._loadMonths();
+  c._monthTab = "overview";
+  const html = c._renderMonthsPopup();
+  assert.equal(html.match(/80,0<\/span><sup>L<\/sup>/g).length, 2);
+  assert.match(html, /L = Zähler der Lambda/);
 });
 
 test("a failed query leaves the kept months on screen", async () => {

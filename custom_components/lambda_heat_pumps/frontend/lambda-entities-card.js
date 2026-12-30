@@ -5,7 +5,7 @@
 // Card:  type: custom:lambda-entities-card
 // Options: config_entry (only that controller), back_path (the back button).
 // =====================================================================
-const LEC_VERSION = "3.9.0";
+const LEC_VERSION = "3.9.1";
 
 const LEC_T = {
   de: {

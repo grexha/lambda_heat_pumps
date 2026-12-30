@@ -230,7 +230,7 @@ Die Tabelle zeigt die zwölf Monate eines Jahres und ihre Summe. Mit **‹** und
 
 | Gruppe | Werte |
 |---|---|
-| **Wärmepumpe gesamt** | Strom, Wärme, AZ und Kompressorstarts. Ist ein [externer Stromzähler](Energieverbrauchsberechnung.md) eingetragen, sind es alle Betriebsarten samt Standby mit dem Strom dieses Zählers. Sonst kommen Strom und Wärme aus den Energiezählern der Lambda. |
+| **Wärmepumpe gesamt** | Strom, Wärme, AZ und Kompressorstarts. Ist ein [externer Stromzähler](Energieverbrauchsberechnung.md) eingetragen, sind es alle Betriebsarten samt Standby mit dem Strom dieses Zählers; Monate davor ergänzt der Zähler der Lambda (siehe [Kennzeichen „L“](#wenn-werte-fehlen-oder-nicht-zusammenpassen)). Sonst kommen Strom und Wärme aus den Energiezählern der Lambda. |
 | **Heizen**, **Brauchwasser** | Strom, Wärme, AZ, Stunden, Starts aus den Zählern der Integration |
 | **Abtauen** | Strom, Stunden, Starts. Beim Abtauen liefert die Wärmepumpe keine Wärme. |
 | **Kühlen** | Strom, Wärme, AZ, Starts; nur in Jahren, in denen gekühlt wurde |
@@ -239,7 +239,7 @@ Der laufende Monat ist farbig; er wird stündlich ergänzt. Neue Werte lädt das
 
 #### CSV-Datei
 
-**⬇ CSV** im Reiter **Monate** speichert alle aufgezeichneten Jahre der gewählten Wärmepumpe als Datei, eine Zeile je Monat und ohne Summen. Auf Deutsch trennt ein Semikolon die Spalten, und die Zahlen haben ein Dezimalkomma, passend zu einem deutschen Excel. Fehlende Werte bleiben leer. Unvollständige Werte nennt die letzte Spalte.
+**⬇ CSV** im Reiter **Monate** speichert alle aufgezeichneten Jahre der gewählten Wärmepumpe als Datei, eine Zeile je Monat und ohne Summen. Auf Deutsch trennt ein Semikolon die Spalten, und die Zahlen haben ein Dezimalkomma, passend zu einem deutschen Excel. Fehlende Werte bleiben leer. Unvollständige Werte nennt die Spalte „Unvollständig“. Stammen Werte vom Zähler der Lambda statt vom externen Zähler, nennt sie eine weitere Spalte „Zähler der Lambda“.
 
 #### Wenn Werte fehlen oder nicht zusammenpassen
 
@@ -247,6 +247,8 @@ Der laufende Monat ist farbig; er wird stündlich ergänzt. Neue Werte lädt das
 - **Die Schaltfläche fehlt:** Alle Gesamtzähler der Wärmepumpe sind deaktiviert. Aktivieren Sie sie beim Gerät, z. B. „Heizenergie Gesamt“.
 - **Keine Werte gefunden:** Die Zähler sind vom Recorder ausgeschlossen, oder es gibt noch keine Statistik.
 - **Stern (\*):** Die Aufzeichnung dieses Zählers begann in diesem Monat, der Wert ist unvollständig. Begann nur einer der beiden Zähler für Strom und Wärme in diesem Monat, zeigt die Tabelle keine AZ, denn sie wäre falsch. Auch in der Summe zählt der Monat dann nicht für die AZ.
+- **L an einem Wert (ab Version 3.9.1):** Bei „Wärmepumpe gesamt“ mit externem Stromzähler stammt dieser Wert vom Zähler der Lambda, weil der externe Zähler für den Monat keine vollständigen Werte hat, z. B. vor seiner Einrichtung. Die Lambda kann weniger Strom erfassen. Die AZ ist dann höher und nicht mit den übrigen Monaten vergleichbar. Die AZ des Jahres rechnet deshalb ohne diese Monate, solange es Monate mit dem externen Zähler gibt. Die Summe des Stroms enthält sie.
+- **Heizen und Brauchwasser sind leer, „Wärmepumpe gesamt“ nicht:** Die Betriebsarten zählt die Integration erst, seit es diese Zähler gibt. Strom und Wärme der ganzen Wärmepumpe zählt die Lambda selbst; sie reichen oft weiter zurück.
 - **Die AZ des Jahres weicht vom Sensor „COP Jährlich“ ab:** Die Auswertung rechnet nur mit Monaten, in denen Strom und Wärme aufgezeichnet wurden. Der Sensor teilt die ganze Wärme durch den ganzen Strom. Begann der Wärmezähler erst im Lauf des Jahres, ist sein Wert zu niedrig.
 - **Gesamt ist kleiner als das Jahr:** Der Zähler wurde in diesem Jahr zurückgesetzt oder über einen [Offset](offsets.md) verringert.
 - **Ein Monat ist viel zu hoch:** Wahrscheinlich wurde in diesem Monat ein [Offset](offsets.md) eingetragen oder geändert. Er hebt den Zähler auf einmal an und erscheint als Verbrauch dieses Monats. Korrigieren lässt er sich unter **Einstellungen** → **Werkzeuge** → **Statistik** beim betreffenden Zähler.

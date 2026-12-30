@@ -6,9 +6,17 @@ title: "Release 3.9"
 
 *Zuletzt geändert am 30.12.2026*
 
-**3.9.0 ist das aktuelle Release** (30.12.2026). Es bringt im Cockpit das Fenster **Auswertung**: Strom, Wärme, Arbeitszahl, Stunden und Starts von heute bis gesamt und je Monat. Arbeitszahlen der ganzen Wärmepumpe nutzen im Cockpit jetzt den externen Stromzähler, wenn einer eingetragen ist. Voraussetzung bleibt **Home Assistant 2026.9.0 oder neuer**.
+**3.9.1 ist das aktuelle Release** (30.12.2026). Es ergänzt in der Auswertung Monate, die mit externem Stromzähler leer blieben. 3.9.0 (30.12.2026) brachte im Cockpit das Fenster **Auswertung**: Strom, Wärme, Arbeitszahl, Stunden und Starts von heute bis gesamt und je Monat. Arbeitszahlen der ganzen Wärmepumpe nutzen im Cockpit jetzt den externen Stromzähler, wenn einer eingetragen ist. Voraussetzung bleibt **Home Assistant 2026.9.0 oder neuer**.
 
 Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_heat_pumps/blob/main/CHANGELOG.md){:target="_blank" rel="noopener noreferrer"}. Die Releases davor stehen unter [Release 3.8](release-3-8.md).
+
+## Neu in 3.9.1
+
+- **Auswertung mit externem Stromzähler:** „Wärmepumpe gesamt“ blieb für Monate leer, in denen es die Zähler je Betriebsart noch nicht gab. Diese Lücken füllen jetzt die Zähler der Lambda, die oft weiter zurückreichen.
+    - Fehlte nur die Wärme, bleibt der Strom des externen Zählers stehen, und der Monat bekommt eine Arbeitszahl.
+    - Fehlte auch der Strom, kommt er vom Zähler der Lambda und ist mit **L** gekennzeichnet. Er kann niedriger sein, die Arbeitszahl ist dann höher. In der CSV-Datei nennt eine eigene Spalte diese Werte.
+    - Die Arbeitszahl des Jahres umfasst jetzt mehr Monate und kann von der in 3.9.0 abweichen. Mit **L** gekennzeichnete Monate zählen nicht mit, solange es andere gibt.
+    - Ohne externen Stromzähler ändert sich nichts. Details: [Wenn Werte fehlen](../Anwender/lambda-cockpit-kacheln.md#wenn-werte-fehlen-oder-nicht-zusammenpassen).
 
 ## Neu in 3.9.0
 
@@ -32,4 +40,5 @@ Alle Einzeländerungen stehen im [Changelog](https://github.com/grexha/lambda_he
 
 | Version | Wichtigste Änderung |
 |---|---|
+| 3.9.1 | Auswertung mit externem Stromzähler: ältere Monate aus den Zählern der Lambda ergänzt |
 | 3.9.0 | Cockpit-Fenster Auswertung mit Übersicht, Monatstabelle und CSV-Datei; Effizienz „gesamt“ mit externem Stromzähler; Fenster behalten ihre Scrollposition |
