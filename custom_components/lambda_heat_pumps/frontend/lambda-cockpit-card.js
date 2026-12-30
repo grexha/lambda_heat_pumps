@@ -10,7 +10,7 @@
 // the card YAML; a slot without an entity hides what depends on it.
 // =====================================================================
 
-const LCC_VERSION = "3.9.0";
+const LCC_VERSION = "3.9.1";
 
 // The heat pump values the cockpit shows. A second heat pump has a twin slot
 // for each, with "2" appended (vl2, power2, …).
@@ -85,6 +85,8 @@ const LCC_TEXT = {
     months_note: "Strom und Wärme in kWh. * = die Aufzeichnung begann in diesem Monat, der Wert ist unvollständig.",
     months_info: "Wärmepumpe gesamt: Zähler der Lambda. Die Betriebsarten zählt die Integration; ihre Summe kann davon abweichen, zum Beispiel nach einem Neustart von Home Assistant.",
     months_metered: "Wärmepumpe gesamt: alle Betriebsarten samt Standby, gemessen mit dem externen Zähler.",
+    months_lambda: "L = Zähler der Lambda, weil der externe Zähler hier noch keine vollständigen Werte hat. Er kann weniger Strom erfassen, die AZ ist dann höher. Die AZ des Jahres rechnet ohne diese Monate, wenn es andere gibt.",
+    from_lambda: "Zähler der Lambda",
     curve_title: "HEIZKURVE", curve: "Heizkurve", wfp_none: "Wärmefahrplan: keine Verschiebung",
     curve_offset: "Offset Heizkurve", offset_short: "Offset",
     hc_card: "Heizkreis {0}", vl_calc: "VL berechnet", vl_set: "VL Soll", vl_act: "VL ist", vl_dev: "Soll − berechnet",
@@ -156,6 +158,8 @@ const LCC_TEXT = {
     months_note: "Power and heat in kWh. * = recording began in this month, the value is incomplete.",
     months_info: "Heat pump total: the Lambda's own counters. The integration counts the modes; their sum can differ, for example after a restart of Home Assistant.",
     months_metered: "Heat pump total: all modes including standby, measured with the external meter.",
+    months_lambda: "L = the Lambda's own counter, as the external meter has no complete values here yet. It can miss some of the power, which makes the COP higher. The year's COP leaves these months out if there are others.",
+    from_lambda: "Lambda's own counter",
     curve_title: "HEATING CURVE", curve: "Heating curve", wfp_none: "Heating schedule: no shift",
     curve_offset: "Heating curve offset", offset_short: "Offset",
     hc_card: "Heating circuit {0}", vl_calc: "Flow calc.", vl_set: "Flow set", vl_act: "Flow actual", vl_dev: "Set − calc.",
@@ -239,6 +243,8 @@ const LCC_MONTH_METERED = [
     input: ["heating_energy_total", "hot_water_energy_total", "cooling_energy_total", "defrost_energy_total", "stby_energy_total"],
     heat: ["heating_thermal_energy_total", "hot_water_thermal_energy_total", "cooling_thermal_energy_total", "defrost_thermal_energy_total"],
     starts: "compressor_start_cycling_total",
+    // For months the modes' counters do not cover.
+    lambda: { input: "compressor_power_consumption_accumulated", heat: "compressor_thermal_energy_output_accumulated" },
   },
   ...LCC_MONTH_MODES,
 ];
@@ -1823,12 +1829,20 @@ class LambdaCockpitCard extends HTMLElement {
 
   // Whether an external meter is configured for the heat pump; its energy totals say so.
   _metered(sfx) {
+    const { input, heat } = this._meters(sfx);
+    return input || heat;
+  }
+
+  _meters(sfx) {
     const ids = this._monthEntities(sfx, false, LCC_MONTH_MODES);
-    return ["heating_energy_total", "heating_thermal_energy_total"].some((key) => ((this._hass.states[ids[key]] || {}).attributes || {}).meter);
+    const has = (key) => !!((this._hass.states[ids[key]] || {}).attributes || {}).meter;
+    return { input: has("heating_energy_total"), heat: has("heating_thermal_energy_total") };
   }
 
   _monthGroups(sfx) {
-    return this._metered(sfx) ? LCC_MONTH_METERED : LCC_MONTH_TOTAL;
+    if (!this._metered(sfx)) return LCC_MONTH_TOTAL;
+    const meters = this._meters(sfx);
+    return LCC_MONTH_METERED.map((g) => (g.lambda ? { ...g, meters } : g));
   }
 
   // The entity behind each counter of the monthly table, for one heat pump ("" or "2"):
@@ -1845,7 +1859,7 @@ class LambdaCockpitCard extends HTMLElement {
     }
     const ids = {};
     for (const g of groups) {
-      for (const key of [g.input, g.heat, g.hours, g.starts].flat()) {
+      for (const key of [g.input, g.heat, g.hours, g.starts, ...Object.values(g.lambda || {})].flat()) {
         if (!key || (daily && !key.endsWith("_total"))) continue;
         const name = daily ? key.replace(/_total$/, "_daily") : key;
         const own = LCC_MONTH_SLOTS[name] && this._config.entities[LCC_MONTH_SLOTS[name] + sfx];
@@ -1924,6 +1938,9 @@ class LambdaCockpitCard extends HTMLElement {
   // One year of the table: per group the twelve months and their sum. A month's
   // coefficient needs both counters over the same time, so there is none when one of
   // them only began in it. The year's is the ratio of the sums over those months.
+  // With an external meter the modes' counters may have begun later than the Lambda's own.
+  // Those fill in then, power and heat each for itself; `lambda` marks a value that an
+  // external meter would have measured. The year's coefficient does not mix the two.
   _monthRows(series, year, groups) {
     const at = (key, m) => {
       if (Array.isArray(key)) {
@@ -1941,27 +1958,49 @@ class LambdaCockpitCard extends HTMLElement {
       const heat = at(key, m);
       return !(input.v > 0) || (!Number.isNaN(heat.v) && input.began === heat.began);
     });
+    const order = (month) => {
+      const [y, m] = month.split("-").map(Number);
+      return y * 12 + m;
+    };
+    const cell = (g, c, m) => {
+      const own = at(g[c], m);
+      if (!g.lambda || !g.lambda[c]) return own;
+      const firsts = g[c].map((key) => (series[key] || {}).first).filter(Boolean).map(order);
+      const began = Math.min(...firsts) === year * 12 + m;
+      if (!Number.isNaN(own.v) && !began && (c === "input" || matched(g, m))) return own;
+      const other = at(g.lambda[c], m);
+      const better = Number.isNaN(own.v) ? !Number.isNaN(other.v) : other.v > 0 && !other.began;
+      return better ? { ...other, filled: true, lambda: g.meters[c] } : own;
+    };
     return groups.map((g) => {
       const cols = lccGroupCols(g);
       const sum = Object.fromEntries(cols.map((c) => [c, { v: NaN }]));
-      let input = 0;
-      let heat = 0;
+      const ratio = { metered: { input: 0, heat: 0 }, lambda: { input: 0, heat: 0 } };
       const months = [];
       for (let m = 1; m <= 12; m++) {
         const row = {};
-        for (const c of cols) if (c !== "cop") row[c] = at(g[c], m);
+        for (const c of cols) if (c !== "cop") row[c] = cell(g, c, m);
         if (cols.includes("cop")) {
-          const ok = row.input.v > 0 && !Number.isNaN(row.heat.v) && matched(g, m);
-          row.cop = { v: ok && row.heat.v > 0 ? row.heat.v / row.input.v : NaN };
+          const filled = row.input.filled || row.heat.filled;
+          const ok = row.input.v > 0 && !Number.isNaN(row.heat.v) && (filled ? row.input.began === row.heat.began : matched(g, m));
+          const lambda = !!(row.input.lambda || row.heat.lambda);
+          row.cop = { v: ok && row.heat.v > 0 ? row.heat.v / row.input.v : NaN, lambda };
           if (ok) {
-            input += row.input.v;
-            heat += row.heat.v;
+            const of = ratio[lambda ? "lambda" : "metered"];
+            of.input += row.input.v;
+            of.heat += row.heat.v;
           }
         }
-        for (const c of cols) if (c !== "cop") sum[c].v = lccAdd(sum[c].v, row[c].v);
+        for (const c of cols) {
+          if (c === "cop") continue;
+          sum[c].v = lccAdd(sum[c].v, row[c].v);
+          if (row[c].lambda && row[c].v > 0) sum[c].lambda = true;
+        }
         months.push(row);
       }
-      if (sum.cop && input > 0) sum.cop.v = heat / input;
+      const lambda = !(ratio.metered.input > 0);
+      const { input, heat } = ratio[lambda ? "lambda" : "metered"];
+      if (sum.cop && input > 0) sum.cop = { v: heat / input, lambda };
       return { id: g.id, cols, months, sum };
     });
   }
@@ -2032,14 +2071,20 @@ class LambdaCockpitCard extends HTMLElement {
             <table>
               <thead><tr><td></td>${periods.map((p) => `<th>${L("p_" + p)}</th>`).join("")}</tr></thead>
               <tbody>${["input", "heat", "cop", "hours", "starts"].filter((c) => g.rows[c]).map((c) => `<tr class="r-${c}"><th scope="row">${names[c]}</th>${periods.map((p) => {
-                const { v, ent } = g.rows[c][p];
-                return `<td><span ${ent ? `data-ent="${lccEsc(ent)}"` : ""}>${Number.isNaN(v) && waiting(p) ? "…" : show(c, v)}</span></td>`;
+                const { v, ent, lambda } = g.rows[c][p];
+                return `<td><span ${ent ? `data-ent="${lccEsc(ent)}"` : ""}>${Number.isNaN(v) && waiting(p) ? "…" : show(c, v)}</span>${lambda && v > 0 ? "<sup>L</sup>" : ""}</td>`;
               }).join("")}</tr>`).join("")}</tbody>
             </table>
           </div>`;
     return `
         <div class="ovs">${all.filter((g) => g.id !== "cooling" || any(g)).map(panel).join("")}</div>
-        <div class="hint">${L("overview_note")}<br>${L(this._metered(sfx) ? "months_metered" : "months_info")}</div>`;
+        <div class="hint">${L("overview_note")}<br>${this._monthSource(sfx, all.flatMap((g) => Object.values(g.rows).flatMap((row) => [row.month, row.year])))}</div>`;
+  }
+
+  // What the whole heat pump's values are measured with, and the mark in the cells, if any.
+  _monthSource(sfx, cells) {
+    const text = L(this._metered(sfx) ? "months_metered" : "months_info");
+    return cells.some((x) => x.lambda && x.v > 0) ? `${text}<br>${L("months_lambda")}` : text;
   }
 
   // Every recorded month of the shown heat pump as CSV, in the form a spreadsheet of
@@ -2064,14 +2109,15 @@ class LambdaCockpitCard extends HTMLElement {
     const cols = Object.values(years)[0]
       .filter((g) => g.id !== "cooling" || cooled)
       .flatMap((g) => g.cols.map((c) => ({ group: g.id, c, name: `${L(g.id)} ${names[c]}` })));
-    const lines = [[L("month"), ...cols.map((x) => x.name), L("incomplete")]];
+    const marked = Object.values(years).some((all) => all.some((g) => g.months.some((row) => Object.values(row).some((x) => x.lambda && x.v > 0))));
+    const lines = [[L("month"), ...cols.map((x) => x.name), L("incomplete"), ...(marked ? [L("from_lambda")] : [])]];
     for (let i = first; i <= last; i++) {
       const y = Math.floor(i / 12);
       const cells = cols.map((x) => years[y].find((g) => g.id === x.group).months[i % 12][x.c]);
       lines.push([
         `${y}-${String((i % 12) + 1).padStart(2, "0")}`,
         ...cells.map((cell, n) => num(cell.v, cols[n].c)),
-        cols.filter((x, n) => cells[n].began && cells[n].v > 0).map((x) => x.name).join(" / "),
+        ...["began", ...(marked ? ["lambda"] : [])].map((mark) => cols.filter((x, n) => cells[n][mark] && cells[n].v > 0).map((x) => x.name).join(" / ")),
       ]);
     }
     const from = Math.floor(first / 12);
@@ -2134,8 +2180,9 @@ class LambdaCockpitCard extends HTMLElement {
     const digits = { input: 1, heat: 1, cop: 2, hours: 1, starts: 0 };
     const cells = (pick, empty) =>
       groups.map((g) => g.cols.map((c, i) => {
-        const { v, began } = pick(g)[c];
-        return `<td class="${cls(g, i)}">${empty ? "" : lccFmt(v, digits[c])}${began && v > 0 ? "<sup>*</sup>" : ""}</td>`;
+        const { v, began, lambda } = pick(g)[c];
+        const mark = v > 0 ? `${began ? "*" : ""}${lambda ? "L" : ""}` : "";
+        return `<td class="${cls(g, i)}">${empty ? "" : lccFmt(v, digits[c])}${mark && `<sup>${mark}</sup>`}</td>`;
       }).join("")).join("");
     const rows = Array.from({ length: 12 }, (_, m) => {
       const current = year === now.getFullYear() && m === now.getMonth();
@@ -2153,7 +2200,7 @@ class LambdaCockpitCard extends HTMLElement {
           <tbody>${rows}</tbody>
           <tfoot><tr><th scope="row">${L("sum")}</th>${cells((g) => g.sum)}</tr></tfoot>
         </table></div>
-        <div class="hint">${L("months_note")}<br>${L(this._metered(sfx) ? "months_metered" : "months_info")}</div>`;
+        <div class="hint">${L("months_note")}<br>${this._monthSource(sfx, groups.flatMap((g) => [...g.months, g.sum].flatMap((row) => Object.values(row))))}</div>`;
   }
 
   _tileHeizkurve() {
@@ -2733,7 +2780,7 @@ td.dim{color:var(--mut)}td.red{color:#fca5a5}
 .mscroll tr>th:first-child[scope],.mscroll th[rowspan]{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;font-weight:600}
 .mscroll tr.cur th,.mscroll tr.cur td{color:var(--acc)}
 .mscroll tfoot th,.mscroll tfoot td{font-weight:700;border-bottom:none;border-top:1px solid var(--mut)}
-.mscroll sup{color:var(--mut);line-height:0;position:absolute}
+.mscroll sup,.ov sup{color:var(--mut);line-height:0;position:absolute}
 @media (max-width:700px){.mgroups{display:flex}.mscroll .off{display:none}.mscroll table{font-size:14px}}
 .mhead{display:flex;justify-content:space-between;align-items:center;font-size:16px}
 .mx{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#1a2640;border:1px solid var(--line);cursor:pointer}

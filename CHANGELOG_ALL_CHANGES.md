@@ -7,6 +7,14 @@
 
 > **📚 Documentation**: A German documentation is currently being built at [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps)
 
+### [3.9.1] - 2026-12-30
+
+**Lambda Cockpit:**
+- "Analysis" window with an external electricity meter: "Heat pump total" was empty for months in which the counters per operating mode did not exist yet, although the Lambda's own counters go back further. These now fill the gaps. Where the external meter has a month's power but only the heat was missing, the month now has a coefficient. Power taken from the Lambda's counter is marked with "L", as it can be lower and the coefficient then higher; the CSV file names these values in a column of its own. The year's coefficient leaves such months out if there are others. It can differ from the one in 3.9.0, as it now covers more months. Without an external meter nothing changes.
+
+**Internal:**
+- Tests: 278 Python and 66 JavaScript tests green.
+
 ### [3.9.0] - 2026-12-30
 
 **Lambda Cockpit:**
@@ -652,6 +660,14 @@ This release contains significant changes to the Entity Registry and sensor nami
 <!-- lang:de -->
 
 > **📚 Dokumentation**: Eine deutsche Dokumentation wird derzeit unter [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps) aufgebaut
+
+### [3.9.1] - 2026-12-30
+
+**Lambda Cockpit:**
+- Fenster „Auswertung“ mit externem Stromzähler: „Wärmepumpe gesamt“ war für Monate leer, in denen es die Zähler je Betriebsart noch nicht gab, obwohl die Zähler der Lambda weiter zurückreichen. Diese füllen die Lücken jetzt. Hatte der externe Zähler den Strom eines Monats und fehlte nur die Wärme, gibt es für den Monat jetzt eine Arbeitszahl. Strom vom Zähler der Lambda ist mit „L“ gekennzeichnet, denn er kann niedriger und die Arbeitszahl dann höher sein; die CSV-Datei nennt diese Werte in einer eigenen Spalte. Die Arbeitszahl des Jahres lässt solche Monate weg, wenn es andere gibt. Sie kann von der in 3.9.0 abweichen, weil sie jetzt mehr Monate umfasst. Ohne externen Stromzähler ändert sich nichts.
+
+**Intern:**
+- Tests: 278 Python- und 66 JavaScript-Tests grün.
 
 ### [3.9.0] - 2026-12-30
 

@@ -6,7 +6,7 @@ title: "Releases"
 
 Übersicht der Release-Dokumentation.
 
-- [Release 3.9](release-3-9.md) (aktuelles Release 3.9.0)
+- [Release 3.9](release-3-9.md) (aktuelles Release 3.9.1)
 - [Release 3.8](release-3-8.md)
 - [Release 3.7](release-3-7.md)
 - [Release 3.6](release-3-6.md) (enthält 3.5.x)
