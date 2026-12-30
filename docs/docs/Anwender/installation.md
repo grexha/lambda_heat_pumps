@@ -4,11 +4,11 @@ title: "Installation"
 
 # Installation
 
-*Zuletzt geändert am 04.11.2026*
+*Zuletzt geändert am 30.12.2026*
 
 ## Voraussetzungen
 
-- **Home Assistant 2026.9.0 oder neuer.** Version 3.5 der Integration nutzt die überarbeitete Modbus-Anbindung dieser Home-Assistant-Version und lässt sich auf älteren Versionen nicht installieren.
+- **Home Assistant 2026.9.0 oder neuer.** Seit Version 3.5 nutzt die Integration die überarbeitete Modbus-Anbindung dieser Home-Assistant-Version und lässt sich auf älteren Versionen nicht installieren.
 - **HACS** (Home Assistant Community Store).
 - Die Lambda ist per Netzwerk erreichbar, und **Modbus TCP** ist an der Lambda aktiviert (Standard-Port 502).
 
