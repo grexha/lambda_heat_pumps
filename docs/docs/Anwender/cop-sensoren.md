@@ -4,7 +4,7 @@ title: "COP-Sensoren (Leistungszahl)"
 
 # COP-Sensoren (Leistungszahl)
 
-*Zuletzt geändert am 29.12.2026*
+*Zuletzt geändert am 30.12.2026*
 
 Die Lambda Heat Pumps Integration bietet **COP-Sensoren** (Coefficient of Performance / Leistungszahl), die das Verhältnis von erzeugter Wärme zu eingesetztem Strom anzeigen. Diese Sensoren helfen Ihnen, die Effizienz Ihrer Wärmepumpe zu überwachen und zu analysieren.
 
@@ -43,7 +43,7 @@ Für Warmwasser und Kühlen werden vier Zeiträume angeboten, für Heizen zusät
 
 Nur die Total-Sensoren sind standardmäßig aktiviert; die übrigen Perioden lassen sich in der Entity-Registry bei Bedarf einschalten.
 
-Daneben gibt es pro Wärmepumpe einen zusätzlichen `cop_calc`-Sensor, der nicht auf den oben genannten Zählern basiert, sondern direkt aus den beiden **Lifetime**-Registern des Controllers berechnet wird (siehe Abschnitt „Zusammenhang mit Energieverbrauchssensoren" unten) – der einzige COP-Wert, der auch die Zeit vor der ersten Home-Assistant-Installation einschließt.
+Daneben gibt es pro Wärmepumpe einen zusätzlichen `cop_calc`-Sensor, der nicht auf den oben genannten Zählern basiert, sondern direkt aus den beiden **Lifetime**-Registern des Controllers berechnet wird (siehe Abschnitt „Zusammenhang mit Energieverbrauchssensoren" unten) – der einzige COP-Wert, der auch die Zeit vor der ersten Home-Assistant-Installation einschließt. Er rechnet immer mit dem Stromzähler der Lambda, auch wenn ein [externer Stromzähler](Energieverbrauchsberechnung.md) eingetragen ist.
 
 ### Entity-IDs
 

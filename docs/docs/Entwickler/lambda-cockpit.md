@@ -4,7 +4,7 @@ title: "Lambda Cockpit (technisch)"
 
 # Lambda Cockpit (technisch)
 
-*Zuletzt geändert am 29.12.2026*
+*Zuletzt geändert am 30.12.2026*
 
 Diese Seite beschreibt, wie das Dashboard „Lambda Cockpit“ aufgebaut ist: wer was schreibt, wie die Karte ihre Entitäten findet und wie die Grafik der Wärmepumpe entsteht. Was das Cockpit Anwendern zeigt, steht unter [Lambda Cockpit](../Anwender/lambda-cockpit.md) und [die Kacheln](../Anwender/lambda-cockpit-kacheln.md).
 
@@ -111,7 +111,9 @@ Das Fenster „Auswertung“ mit den Reitern „Übersicht“ und „Monate“ (
 
 Home Assistant bildet Monatswerte aus allen Stundenwerten, was über Jahre Sekunden dauert. Deshalb liegen die Monate je Statistik-ID im `localStorage` (Schlüssel `lambda-cockpit-months`): `upto` ist der letzte Abruf, ab dessen Monat neu gefragt wird, `full` der letzte Abruf über alle Jahre, der nach 24 Stunden im Hintergrund wiederholt wird. Bis Werte da sind, zeigt die Übersicht „…“; die aktuellen Zählerstände stehen sofort da.
 
-`LCC_MONTH_GROUPS` legt Gruppen und Zähler fest. `_monthEntities` findet die Zähler über den `translation_key` auf dem Gerät der Wärmepumpe (dem Gerät von `op` bzw. `op2`), nicht über die Entitäts-ID. Deshalb funktionieren auch alte, übersetzte IDs, und das Dashboard muss nicht neu geschrieben werden. Zähler mit eigenem Slot (`LCC_MONTH_SLOTS`) folgen dem Slot, damit eine Angabe in der Karten-YAML gilt.
+`LCC_MONTH_MODES` legt die Betriebsarten und ihre Zähler fest; `_monthGroups` stellt „Wärmepumpe gesamt“ (`all_modes`) davor. `_monthEntities` findet die Zähler über den `translation_key` auf dem Gerät der Wärmepumpe (dem Gerät von `op` bzw. `op2`), nicht über die Entitäts-ID. Deshalb funktionieren auch alte, übersetzte IDs, und das Dashboard muss nicht neu geschrieben werden. Zähler mit eigenem Slot (`LCC_MONTH_SLOTS`) folgen dem Slot, damit eine Angabe in der Karten-YAML gilt.
+
+Ohne externen Zähler (`LCC_MONTH_TOTAL`) nimmt `all_modes` die Zähler der Lambda (Register 1020/1022). Mit externem Zähler (`LCC_MONTH_METERED`) hat die Gruppe Listen von Zählern: `input` alle Betriebsarten und Standby, `heat` die Wärmezähler dazu in derselben Reihenfolge, also dieselben Zähler wie „AZ Tag“ (`_powerToday`, `_heatToday`). So folgt sie dem externen Zähler. Ob einer eingetragen ist, liest `_metered` aus dem Attribut `meter` der Energie-Gesamtzähler; der Ring „gesamt“ (`_tileEff`) richtet sich ebenfalls danach.
 
 `lccMonthly` merkt sich je Zähler den ersten Monat. `_monthRows` lässt die AZ weg, wenn nur einer der beiden Zähler in diesem Monat begann, und rechnet die AZ des Jahres aus den Summen.
 

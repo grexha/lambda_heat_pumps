@@ -4,7 +4,7 @@ title: "Lambda Cockpit: die Kacheln"
 
 # Lambda Cockpit: die Kacheln
 
-*Zuletzt geändert am 29.12.2026*
+*Zuletzt geändert am 30.12.2026*
 
 Diese Seite erklärt jeden Teil des [Lambda Cockpits](lambda-cockpit.md). Das Symbol **?** oben an einer Kachel führt direkt zum passenden Abschnitt. Die kleinen **i** in den Kacheln klappen dagegen eine Kurzinfo direkt im Cockpit auf.
 
@@ -192,7 +192,7 @@ Strom und Wärme seit Mitternacht, getrennt für Heizen und Warmwasser, jeweils 
 
 Jahresarbeitszahlen (JAZ) aus den Zählern:
 
-- **gesamt:** aus den Energiezählern der Lambda selbst, also über die ganze Laufzeit der Wärmepumpe.
+- **gesamt:** aus den Energiezählern der Lambda selbst, also über die ganze Laufzeit der Wärmepumpe. Ist ein [externer Stromzähler](Energieverbrauchsberechnung.md) eingetragen (ab Version 3.9.0), zählt dessen Strom: Der Ring rechnet dann mit allen Betriebsarten samt Standby aus den Zählern der Integration („seit HA“).
 - **Heizen** und **Warmwasser:** aus den Zählern der Integration, also erst seit sie in Home Assistant zählen („seit HA“).
 
 Arbeitszahlen je Tag, Monat und Jahr zeigt die [Auswertung](#auswertung).
@@ -220,9 +220,9 @@ Die Schaltfläche **Auswertung** (ab Version 3.9.0) öffnet ein Fenster mit den 
 
 #### Übersicht
 
-Die Übersicht zeigt je Betriebsart Strom, Wärme, Arbeitszahl (AZ), Stunden und Starts für heute, gestern, diesen Monat, dieses Jahr und insgesamt. Ein Klick auf einen Wert unter **Heute** oder **Gesamt** öffnet seinen Verlauf.
+Die Übersicht zeigt für die ganze Wärmepumpe und je Betriebsart Strom, Wärme, Arbeitszahl (AZ), Stunden und Starts für heute, gestern, diesen Monat, dieses Jahr und insgesamt. Ein Klick auf einen Wert unter **Heute** oder **Gesamt** öffnet seinen Verlauf.
 
-**Heute** und **Gesamt** sind die aktuellen Zählerstände. **Gestern**, **Monat** und **Jahr** kommen aus der Langzeitstatistik und werden stündlich ergänzt. Das gilt auch für **Heute** beim Verdichter und bei Werten, deren Tageszähler deaktiviert ist.
+**Heute** und **Gesamt** sind die aktuellen Zählerstände. **Gestern**, **Monat** und **Jahr** kommen aus der Langzeitstatistik und werden stündlich ergänzt. Das gilt auch für **Heute** bei „Wärmepumpe gesamt“ ohne externen Stromzähler und bei Werten, deren Tageszähler deaktiviert ist.
 
 #### Monate
 
@@ -230,7 +230,7 @@ Die Tabelle zeigt die zwölf Monate eines Jahres und ihre Summe. Mit **‹** und
 
 | Gruppe | Werte |
 |---|---|
-| **Verdichter** | Strom, Wärme und AZ aus den Energiezählern der Lambda, Kompressorstarts |
+| **Wärmepumpe gesamt** | Strom, Wärme, AZ und Kompressorstarts. Ist ein [externer Stromzähler](Energieverbrauchsberechnung.md) eingetragen, sind es alle Betriebsarten samt Standby mit dem Strom dieses Zählers. Sonst kommen Strom und Wärme aus den Energiezählern der Lambda. |
 | **Heizen**, **Brauchwasser** | Strom, Wärme, AZ, Stunden, Starts aus den Zählern der Integration |
 | **Abtauen** | Strom, Stunden, Starts. Beim Abtauen liefert die Wärmepumpe keine Wärme. |
 | **Kühlen** | Strom, Wärme, AZ, Starts; nur in Jahren, in denen gekühlt wurde |
@@ -250,7 +250,7 @@ Der laufende Monat ist farbig; er wird stündlich ergänzt. Neue Werte lädt das
 - **Die AZ des Jahres weicht vom Sensor „COP Jährlich“ ab:** Die Auswertung rechnet nur mit Monaten, in denen Strom und Wärme aufgezeichnet wurden. Der Sensor teilt die ganze Wärme durch den ganzen Strom. Begann der Wärmezähler erst im Lauf des Jahres, ist sein Wert zu niedrig.
 - **Gesamt ist kleiner als das Jahr:** Der Zähler wurde in diesem Jahr zurückgesetzt oder über einen [Offset](offsets.md) verringert.
 - **Ein Monat ist viel zu hoch:** Wahrscheinlich wurde in diesem Monat ein [Offset](offsets.md) eingetragen oder geändert. Er hebt den Zähler auf einmal an und erscheint als Verbrauch dieses Monats. Korrigieren lässt er sich unter **Einstellungen** → **Werkzeuge** → **Statistik** beim betreffenden Zähler.
-- **Die Betriebsarten ergeben nicht genau den Verdichter:** Die Lambda misst den Strom des Verdichters. Für die Betriebsarten kann ein [externer Stromzähler](Energieverbrauchsberechnung.md) eingetragen sein, der mehr erfasst. Energie, die über einen Neustart von Home Assistant hinweg anfällt, ordnet die Integration keiner Betriebsart zu.
+- **Die Betriebsarten ergeben nicht genau „Wärmepumpe gesamt“:** Mit externem Stromzähler enthält die Summe auch den Standby-Strom. Ohne ihn stehen dort die Zähler der Lambda: Energie, die über einen Neustart von Home Assistant hinweg anfällt, ordnet die Integration keiner Betriebsart zu.
 
 ## Karte Lambda Heizkreis
 

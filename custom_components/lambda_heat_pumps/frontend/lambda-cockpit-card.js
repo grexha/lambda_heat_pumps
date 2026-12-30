@@ -10,7 +10,7 @@
 // the card YAML; a slot without an entity hides what depends on it.
 // =====================================================================
 
-const LCC_VERSION = "3.8.1";
+const LCC_VERSION = "3.9.0";
 
 // The heat pump values the cockpit shows. A second heat pump has a twin slot
 // for each, with "2" appended (vl2, power2, …).
@@ -77,13 +77,14 @@ const LCC_TEXT = {
     efficiency: "EFFIZIENZ (ZÄHLER)", jaz: "JAZ", total: "gesamt", since_ha: "seit HA",
     report: "Auswertung", tab_overview: "Übersicht", tab_months: "Monate",
     p_today: "Heute", p_yesterday: "Gestern", p_month: "Monat", p_year: "Jahr", p_total: "Gesamt",
-    overview_note: "Strom und Wärme in kWh. Heute und Gesamt sind die aktuellen Zählerstände; Gestern, Monat und Jahr (beim Verdichter auch Heute) kommen aus der stündlich ergänzten Langzeitstatistik. Die AZ des Jahres rechnet nur mit Monaten, in denen Strom und Wärme aufgezeichnet wurden.",
-    month: "Monat", sum: "Summe", hours: "Std.", starts: "Starts", cooling: "Kühlen",
+    overview_note: "Strom und Wärme in kWh. Heute und Gesamt sind die aktuellen Zählerstände; Gestern, Monat und Jahr (ohne externen Stromzähler bei „Wärmepumpe gesamt“ auch Heute) kommen aus der stündlich ergänzten Langzeitstatistik. Die AZ des Jahres rechnet nur mit Monaten, in denen Strom und Wärme aufgezeichnet wurden.",
+    month: "Monat", sum: "Summe", all_modes: "Wärmepumpe gesamt", hours: "Std.", starts: "Starts", cooling: "Kühlen",
     prev_year: "Vorheriges Jahr", next_year: "Nächstes Jahr", csv_title: "Alle Jahre als CSV-Datei speichern", csv_file: "lambda-monatswerte", incomplete: "Unvollständig", loading: "Lade …",
     months_none: "Keine Werte gefunden. Sie kommen aus der Langzeitstatistik von Home Assistant; die Zähler müssen eingeschaltet sein und vom Recorder aufgezeichnet werden.",
     months_error: "Die Statistik ließ sich nicht laden",
     months_note: "Strom und Wärme in kWh. * = die Aufzeichnung begann in diesem Monat, der Wert ist unvollständig.",
-    months_info: "Verdichter: Zähler der Lambda. Die Betriebsarten zählt die Integration; ihre Summe kann davon abweichen, zum Beispiel mit einem externen Stromzähler oder nach einem Neustart von Home Assistant.",
+    months_info: "Wärmepumpe gesamt: Zähler der Lambda. Die Betriebsarten zählt die Integration; ihre Summe kann davon abweichen, zum Beispiel nach einem Neustart von Home Assistant.",
+    months_metered: "Wärmepumpe gesamt: alle Betriebsarten samt Standby, gemessen mit dem externen Zähler.",
     curve_title: "HEIZKURVE", curve: "Heizkurve", wfp_none: "Wärmefahrplan: keine Verschiebung",
     curve_offset: "Offset Heizkurve", offset_short: "Offset",
     hc_card: "Heizkreis {0}", vl_calc: "VL berechnet", vl_set: "VL Soll", vl_act: "VL ist", vl_dev: "Soll − berechnet",
@@ -147,13 +148,14 @@ const LCC_TEXT = {
     efficiency: "EFFICIENCY (COUNTERS)", jaz: "SCOP", total: "total", since_ha: "since HA",
     report: "Analysis", tab_overview: "Overview", tab_months: "Months",
     p_today: "Today", p_yesterday: "Yesterday", p_month: "Month", p_year: "Year", p_total: "Total",
-    overview_note: "Power and heat in kWh. Today and Total are the counters' current values; Yesterday, Month and Year (for the compressor Today as well) come from the long-term statistics, updated every hour. The year's COP only uses months in which both power and heat were recorded.",
-    month: "Month", sum: "Total", hours: "Hrs", starts: "Starts", cooling: "Cooling",
+    overview_note: "Power and heat in kWh. Today and Total are the counters' current values; Yesterday, Month and Year (without an external electricity meter also Today of the heat pump total) come from the long-term statistics, updated every hour. The year's COP only uses months in which both power and heat were recorded.",
+    month: "Month", sum: "Total", all_modes: "Heat pump total", hours: "Hrs", starts: "Starts", cooling: "Cooling",
     prev_year: "Previous year", next_year: "Next year", csv_title: "Save all years as a CSV file", csv_file: "lambda-monthly-values", incomplete: "Incomplete", loading: "Loading …",
     months_none: "No values found. They come from Home Assistant's long-term statistics; the counters must be enabled and recorded.",
     months_error: "The statistics could not be loaded",
     months_note: "Power and heat in kWh. * = recording began in this month, the value is incomplete.",
-    months_info: "Compressor: the Lambda's own counters. The integration counts the modes; their sum can differ, for example with an external electricity meter or after a restart of Home Assistant.",
+    months_info: "Heat pump total: the Lambda's own counters. The integration counts the modes; their sum can differ, for example after a restart of Home Assistant.",
+    months_metered: "Heat pump total: all modes including standby, measured with the external meter.",
     curve_title: "HEATING CURVE", curve: "Heating curve", wfp_none: "Heating schedule: no shift",
     curve_offset: "Heating curve offset", offset_short: "Offset",
     hc_card: "Heating circuit {0}", vl_calc: "Flow calc.", vl_set: "Flow set", vl_act: "Flow actual", vl_dev: "Set − calc.",
@@ -219,12 +221,26 @@ const LCC_LATE_KEYS = ["starts_vd", "buf_soll", ...LCC_HP2_KEYS.map(lccHp2), "ww
 // The monthly table's groups: the counter behind each column, by translation
 // key, which does not depend on the entity id's language. Defrosting has no
 // heat (the controller's counters stand still), cooling no running time.
-const LCC_MONTH_GROUPS = [
-  { id: "compressor", input: "compressor_power_consumption_accumulated", heat: "compressor_thermal_energy_output_accumulated", starts: "compressor_start_cycling_total" },
+const LCC_MONTH_MODES = [
   { id: "heating", input: "heating_energy_total", heat: "heating_thermal_energy_total", hours: "heating_runtime_total", starts: "heating_cycling_total" },
   { id: "hot_water", input: "hot_water_energy_total", heat: "hot_water_thermal_energy_total", hours: "hot_water_runtime_total", starts: "hot_water_cycling_total" },
   { id: "rt_defrost", input: "defrost_energy_total", hours: "defrost_runtime_total", starts: "defrost_cycling_total" },
   { id: "cooling", input: "cooling_energy_total", heat: "cooling_thermal_energy_total", starts: "cooling_cycling_total" },
+];
+// The whole heat pump, in front of them: the Lambda's own counters, or with an external
+// meter the counters that follow it, the same as in the heat pump's "COP today".
+const LCC_MONTH_TOTAL = [
+  { id: "all_modes", input: "compressor_power_consumption_accumulated", heat: "compressor_thermal_energy_output_accumulated", starts: "compressor_start_cycling_total" },
+  ...LCC_MONTH_MODES,
+];
+const LCC_MONTH_METERED = [
+  {
+    id: "all_modes",
+    input: ["heating_energy_total", "hot_water_energy_total", "cooling_energy_total", "defrost_energy_total", "stby_energy_total"],
+    heat: ["heating_thermal_energy_total", "hot_water_thermal_energy_total", "cooling_thermal_energy_total", "defrost_thermal_energy_total"],
+    starts: "compressor_start_cycling_total",
+  },
+  ...LCC_MONTH_MODES,
 ];
 // Those that have a slot follow it, so a YAML override counts here as well.
 const LCC_MONTH_SLOTS = {
@@ -236,7 +252,7 @@ const LCC_MONTH_SLOTS = {
   heating_cycling_daily: "starts_hz", hot_water_cycling_daily: "starts_ww", defrost_cycling_daily: "abtau_tag", compressor_start_cycling_daily: "starts_vd",
   heating_runtime_daily: "lz_hz", hot_water_runtime_daily: "lz_ww", defrost_runtime_daily: "lz_abt",
 };
-const LCC_MONTH_COLORS = { compressor: "#a78bfa", heating: "#fb923c", hot_water: "#38bdf8", rt_defrost: "#7dd3fc", cooling: "#22d3ee" };
+const LCC_MONTH_COLORS = { all_modes: "#a78bfa", heating: "#fb923c", hot_water: "#38bdf8", rt_defrost: "#7dd3fc", cooling: "#22d3ee" };
 
 // The slots that belong to one heating circuit; a further circuit brings its own.
 const LCC_HC_KEYS = [
@@ -309,6 +325,10 @@ function lccFmt(v, d = 1) {
 function lccClamp(v, a, b) {
   return Math.min(b, Math.max(a, v));
 }
+const lccGroupCols = (g) => ["input", "heat", "cop", "hours", "starts"].filter((c) => (c === "cop" ? g.heat : g[c]));
+// Adds up what there is; NaN only if there is nothing.
+const lccAdd = (a, b) => (Number.isNaN(b) ? a : Number.isNaN(a) ? b : a + b);
+
 // Monthly statistics rows as { "2026-1": change }, and the month the first one
 // is in: recording began somewhere in it, so its value is incomplete. A row
 // starts at midnight in Home Assistant's time zone; three days on it is the
@@ -1776,7 +1796,11 @@ class LambdaCockpitCard extends HTMLElement {
   _tileEff() {
     const sfx = this._hpSfx("eff");
     const k = (key) => key + sfx;
-    const jaz = this._n(k("e_out")) / this._n(k("e_in"));
+    // With an external meter the total has to follow it, like the modes do.
+    const metered = this._metered(sfx);
+    const jaz = metered
+      ? this._overview(sfx, new Date()).find((g) => g.id === "all_modes").rows.cop.total.v
+      : this._n(k("e_out")) / this._n(k("e_in"));
     const jHz = this._n(k("hz_out")) / this._n(k("hz_in"));
     const jWw = this._n(k("ww_out")) / this._n(k("ww_in"));
     const sc = (x) => lccClamp((x - 1) / 6, 0, 1);
@@ -1784,7 +1808,7 @@ class LambdaCockpitCard extends HTMLElement {
     <div class="tile">
       <div class="th"><span>🏆 ${L("efficiency")}${this._help("effizienz")}</span>${this._hpSwitch("eff")}<em>${L("jaz")}</em></div>
       <div class="rings">
-        ${this._ring(sc(jaz), "#a78bfa", L("total"), lccFmt(jaz, 2), "", this._id(k("e_out")))}
+        ${this._ring(sc(jaz), "#a78bfa", L("total"), lccFmt(jaz, 2), metered ? L("since_ha") : "", metered ? "" : this._id(k("e_out")))}
         ${this._ring(sc(jHz), "#fb923c", L("heating"), lccFmt(jHz, 2), L("since_ha"), this._id(k("hz_out")))}
         ${this._ring(sc(jWw), "#38bdf8", L("hot_water"), lccFmt(jWw, 2), L("since_ha"), this._id(k("ww_out")))}
       </div>
@@ -1797,10 +1821,20 @@ class LambdaCockpitCard extends HTMLElement {
     return `<button class="act ghost" data-act="months"><span>📅</span>${L("report")}</button>`;
   }
 
+  // Whether an external meter is configured for the heat pump; its energy totals say so.
+  _metered(sfx) {
+    const ids = this._monthEntities(sfx, false, LCC_MONTH_MODES);
+    return ["heating_energy_total", "heating_thermal_energy_total"].some((key) => ((this._hass.states[ids[key]] || {}).attributes || {}).meter);
+  }
+
+  _monthGroups(sfx) {
+    return this._metered(sfx) ? LCC_MONTH_METERED : LCC_MONTH_TOTAL;
+  }
+
   // The entity behind each counter of the monthly table, for one heat pump ("" or "2"):
   // the slot's, else the one with that translation key on the heat pump's device.
   // With `daily` its counter for today, where there is one.
-  _monthEntities(sfx, daily = false) {
+  _monthEntities(sfx, daily = false, groups = this._monthGroups(sfx)) {
     const reg = this._hass.entities || {};
     const op = reg[this._config.entities["op" + sfx]];
     const found = {};
@@ -1810,8 +1844,8 @@ class LambdaCockpitCard extends HTMLElement {
       }
     }
     const ids = {};
-    for (const g of LCC_MONTH_GROUPS) {
-      for (const key of [g.input, g.heat, g.hours, g.starts]) {
+    for (const g of groups) {
+      for (const key of [g.input, g.heat, g.hours, g.starts].flat()) {
         if (!key || (daily && !key.endsWith("_total"))) continue;
         const name = daily ? key.replace(/_total$/, "_daily") : key;
         const own = LCC_MONTH_SLOTS[name] && this._config.entities[LCC_MONTH_SLOTS[name] + sfx];
@@ -1890,16 +1924,25 @@ class LambdaCockpitCard extends HTMLElement {
   // One year of the table: per group the twelve months and their sum. A month's
   // coefficient needs both counters over the same time, so there is none when one of
   // them only began in it. The year's is the ratio of the sums over those months.
-  _monthRows(series, year) {
+  _monthRows(series, year, groups) {
     const at = (key, m) => {
+      if (Array.isArray(key)) {
+        const parts = key.map((one) => at(one, m));
+        return { v: parts.map((p) => p.v).reduce(lccAdd, NaN), began: parts.some((p) => p.began && p.v > 0) };
+      }
       const one = series[key] || { values: {} };
       const month = `${year}-${m}`;
       const v = one.values[month];
       return { v: v === undefined ? NaN : v, began: one.first === month };
     };
-    const add = (a, b) => (Number.isNaN(b) ? a : Number.isNaN(a) ? b : a + b);
-    return LCC_MONTH_GROUPS.map((g) => {
-      const cols = ["input", "heat", "cop", "hours", "starts"].filter((c) => (c === "cop" ? g.heat : g[c]));
+    // Whether every mode that used power has its heat over the same time.
+    const matched = (g, m) => [g.heat].flat().every((key, i) => {
+      const input = at([g.input].flat()[i], m);
+      const heat = at(key, m);
+      return !(input.v > 0) || (!Number.isNaN(heat.v) && input.began === heat.began);
+    });
+    return groups.map((g) => {
+      const cols = lccGroupCols(g);
       const sum = Object.fromEntries(cols.map((c) => [c, { v: NaN }]));
       let input = 0;
       let heat = 0;
@@ -1907,18 +1950,18 @@ class LambdaCockpitCard extends HTMLElement {
       for (let m = 1; m <= 12; m++) {
         const row = {};
         for (const c of cols) if (c !== "cop") row[c] = at(g[c], m);
-        if (g.heat) {
-          const ok = row.input.v > 0 && !Number.isNaN(row.heat.v) && row.input.began === row.heat.began;
-          row.cop = { v: ok ? row.heat.v / row.input.v : NaN };
+        if (cols.includes("cop")) {
+          const ok = row.input.v > 0 && !Number.isNaN(row.heat.v) && matched(g, m);
+          row.cop = { v: ok && row.heat.v > 0 ? row.heat.v / row.input.v : NaN };
           if (ok) {
             input += row.input.v;
             heat += row.heat.v;
           }
         }
-        for (const c of cols) if (c !== "cop") sum[c].v = add(sum[c].v, row[c].v);
+        for (const c of cols) if (c !== "cop") sum[c].v = lccAdd(sum[c].v, row[c].v);
         months.push(row);
       }
-      if (g.heat && input > 0) sum.cop.v = heat / input;
+      if (sum.cop && input > 0) sum.cop.v = heat / input;
       return { id: g.id, cols, months, sum };
     });
   }
@@ -1934,29 +1977,40 @@ class LambdaCockpitCard extends HTMLElement {
   // The overview: per group the values of today, yesterday, this month, this year and in
   // total. Month and year are those of the monthly table.
   _overview(sfx, now) {
-    const live = this._monthEntities(sfx, true);
-    const total = this._monthEntities(sfx);
-    const ratio = (heat, input) => ({ v: input.v > 0 ? heat.v / input.v : NaN });
+    const groups = this._monthGroups(sfx);
+    const live = this._monthEntities(sfx, true, groups);
+    const total = this._monthEntities(sfx, false, groups);
     const days = (this._days || {})[sfx] || {};
-    return this._monthRows((this._months || {})[sfx] || {}, now.getFullYear()).map((g) => {
-      const keys = LCC_MONTH_GROUPS.find((x) => x.id === g.id);
+    return this._monthRows((this._months || {})[sfx] || {}, now.getFullYear(), groups).map((g) => {
+      const keys = groups.find((x) => x.id === g.id);
       const month = g.months[now.getMonth()];
       const rows = {};
+      const split = {};
       for (const c of g.cols) {
         if (c === "cop") continue;
-        const key = keys[c];
-        const day = days[key] || { today: NaN, yesterday: NaN };
-        const today = this._counterValue(live[key]);
+        const parts = [keys[c]].flat().map((key) => {
+          const day = days[key] || { today: NaN, yesterday: NaN };
+          const today = this._counterValue(live[key]);
+          return { today: Number.isNaN(today) ? day.today : today, yesterday: day.yesterday, total: this._counterValue(total[key]) };
+        });
+        split[c] = parts;
+        const sum = (p) => parts.map((part) => part[p]).reduce(lccAdd, NaN);
+        // A sum has no entity to open.
+        const one = Array.isArray(keys[c]) ? undefined : keys[c];
         rows[c] = {
-          today: { v: Number.isNaN(today) ? day.today : today, ent: live[key] },
-          yesterday: { v: day.yesterday },
+          today: { v: sum("today"), ent: live[one] },
+          yesterday: { v: sum("yesterday") },
           month: month[c],
           year: g.sum[c],
-          total: { v: this._counterValue(total[key]), ent: total[key] },
+          total: { v: sum("total"), ent: total[one] },
         };
       }
-      if (rows.heat) {
-        const of = (p) => ratio(rows.heat[p], rows.input[p]);
+      if (g.cols.includes("cop")) {
+        // None while a mode that used power has no heat counter.
+        const of = (p) => {
+          const ok = split.heat.every((heat, i) => !(split.input[i][p] > 0) || !Number.isNaN(heat[p]));
+          return { v: ok && rows.input[p].v > 0 && rows.heat[p].v > 0 ? rows.heat[p].v / rows.input[p].v : NaN };
+        };
         rows.cop = { today: of("today"), yesterday: of("yesterday"), month: month.cop, year: g.sum.cop, total: of("total") };
       }
       return { id: g.id, rows };
@@ -1985,7 +2039,7 @@ class LambdaCockpitCard extends HTMLElement {
           </div>`;
     return `
         <div class="ovs">${all.filter((g) => g.id !== "cooling" || any(g)).map(panel).join("")}</div>
-        <div class="hint">${L("overview_note")}<br>${L("months_info")}</div>`;
+        <div class="hint">${L("overview_note")}<br>${L(this._metered(sfx) ? "months_metered" : "months_info")}</div>`;
   }
 
   // Every recorded month of the shown heat pump as CSV, in the form a spreadsheet of
@@ -2002,7 +2056,7 @@ class LambdaCockpitCard extends HTMLElement {
     const first = Math.min(...Object.values(series).filter((s) => s.first).map((s) => order(s.first)));
     const last = now.getFullYear() * 12 + now.getMonth();
     const years = {};
-    for (let y = Math.floor(first / 12); y <= now.getFullYear(); y++) years[y] = this._monthRows(series, y);
+    for (let y = Math.floor(first / 12); y <= now.getFullYear(); y++) years[y] = this._monthRows(series, y, this._monthGroups(sfx));
     const cooled = Object.values(years).some((all) => all.some((g) => g.id === "cooling" && (g.sum.input.v > 0 || g.sum.starts.v > 0)));
     const german = LCC_LANG === "de";
     const names = { input: `${L("power")} (kWh)`, heat: `${L("heat")} (kWh)`, cop: L("cop"), hours: L("hours"), starts: L("starts") };
@@ -2054,7 +2108,7 @@ class LambdaCockpitCard extends HTMLElement {
     let body;
     if (!table) body = this._overviewHtml(sfx, now);
     else if (!years.length) body = `<div class="hint">${L(series || !this._monthsBusy ? "months_none" : "loading")}</div>`;
-    else body = this._monthTable(this._monthRows(series, year), year, now);
+    else body = this._monthTable(this._monthRows(series, year, this._monthGroups(sfx)), year, now, sfx);
     const tab = (id, on) => `<button class="${on ? "on" : ""}" data-act="month-tab" data-tab="${id}">${L("tab_" + id)}</button>`;
     const step = (dir, sign, label, on) =>
       `<button class="ystep" ${on ? `data-act="month-year" data-dir="${dir}"` : "disabled"} aria-label="${lccEsc(label)}" title="${lccEsc(label)}">${sign}</button>`;
@@ -2070,7 +2124,7 @@ class LambdaCockpitCard extends HTMLElement {
     </div>`;
   }
 
-  _monthTable(all, year, now) {
+  _monthTable(all, year, now, sfx) {
     // Cooling only when there was some in this year.
     const groups = all.filter((g) => g.id !== "cooling" || g.sum.input.v > 0 || g.sum.starts.v > 0);
     const shown = groups.some((g) => g.id === this._monthGroup) ? this._monthGroup : groups[0].id;
@@ -2099,7 +2153,7 @@ class LambdaCockpitCard extends HTMLElement {
           <tbody>${rows}</tbody>
           <tfoot><tr><th scope="row">${L("sum")}</th>${cells((g) => g.sum)}</tr></tfoot>
         </table></div>
-        <div class="hint">${L("months_note")}<br>${L("months_info")}</div>`;
+        <div class="hint">${L("months_note")}<br>${L(this._metered(sfx) ? "months_metered" : "months_info")}</div>`;
   }
 
   _tileHeizkurve() {

@@ -4,7 +4,7 @@ title: "lambda_wp_config.yaml Konfiguration"
 
 # lambda_wp_config.yaml Konfiguration
 
-*Zuletzt geändert am 18.10.2026*
+*Zuletzt geändert am 30.12.2026*
 
 Die `lambda_wp_config.yaml` Datei deckt seit Version 3.5 nur noch drei Dinge ab, für die Home Assistant selbst keinen Platz hat: manuelle Zähler-Offsets (Cycling und Energie) und externe Energiezähler. Alles andere, was diese Datei früher regelte, hat einen eigenen Home-Assistant-Weg bekommen:
 
@@ -100,7 +100,7 @@ energy_consumption_sensors:
     sensor_entity_id: "sensor.shelly3em_channel_1_energy"  # Shelly3EM Kanal 1
 ```
 
-Weitere Informationen: [Energieverbrauchsberechnung](Energieverbrauchsberechnung.md)
+Welche Werte den externen Zähler nutzen: [Energieverbrauchsberechnung](Energieverbrauchsberechnung.md#welche-werte-den-externen-stromzahler-nutzen)
 
 ### 3. Energieverbrauchs-Offsets
 

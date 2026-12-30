@@ -44,6 +44,7 @@ const COUNTERS = {
   heating_energy_total: "heizenergie_gesamt",
   heating_thermal_energy_total: "heizwarmeenergie_gesamt",
   heating_runtime_total: "heating_runtime_total",
+  stby_energy_total: "stby_energy_total",
   heating_cycling_total: "heizzyklen_gesamt",
   cooling_energy_total: "kuhlenergie_gesamt",
   cooling_cycling_total: "kuhlzyklen_gesamt",
@@ -80,11 +81,20 @@ function card(stats, { pumps = 1, entities = {}, days = {}, live = {}, storage }
 }
 
 const id = (key, hp = 1) => `sensor.eu08l_hp${hp}_${COUNTERS[key]}`;
-const group = (c, name, year, sfx = "") => c._monthRows(c._months[sfx], year).find((g) => g.id === name);
+const group = (c, name, year, sfx = "") => c._monthRows(c._months[sfx], year, c._monthGroups(sfx)).find((g) => g.id === name);
+
+// Marks heating's total as counted from an external meter, as the integration does.
+const metered = (c) => {
+  c._hass.states[id("heating_energy_total")].attributes.meter = "sensor.meter";
+  return c;
+};
 
 test("counters are found by their key, whatever language the id is in", async () => {
   const c = card({});
-  assert.deepEqual({ ...c._monthEntities("") }, Object.fromEntries(Object.keys(COUNTERS).map((k) => [k, id(k)])));
+  // Standby and the Lambda's own energy counters only where they are used.
+  const all = (...without) => Object.fromEntries(Object.keys(COUNTERS).filter((k) => !without.includes(k)).map((k) => [k, id(k)]));
+  assert.deepEqual({ ...c._monthEntities("") }, all("stby_energy_total"));
+  assert.deepEqual({ ...metered(c)._monthEntities("") }, all("compressor_power_consumption_accumulated", "compressor_thermal_energy_output_accumulated"));
 });
 
 test("an entity set in the card YAML wins, one that is gone does not", () => {
@@ -130,17 +140,88 @@ test("months, coefficient and sum of a year", async () => {
     [id("compressor_start_cycling_total")]: rows([2025, 12, 39], [2026, 1, 141], [2026, 7, 24]),
   });
   await c._loadMonths();
-  const g = group(c, "compressor", 2026);
+  const g = group(c, "all_modes", 2026);
   assert.equal(g.months[0].input.v, 646.365);
-  assert.equal(g.months[0].cop.v.toFixed(2), "4.44");
-  assert.equal(g.months[6].cop.v.toFixed(2), "6.14");
   assert.ok(Number.isNaN(g.months[1].input.v));
   assert.equal(g.sum.starts.v, 165);
-  // The ratio of the sums, not the mean of the months' coefficients.
-  assert.equal(g.sum.cop.v.toFixed(2), ((2869.921 + 86.67) / (646.365 + 14.115)).toFixed(2));
+  assert.equal(g.months[0].cop.v.toFixed(2), "4.44");
   // December 2025 belongs to its own year.
-  assert.equal(group(c, "compressor", 2025).months[11].input.v, 478.233);
+  assert.equal(group(c, "all_modes", 2025).months[11].input.v, 478.233);
   assert.ok(!g.cols.includes("hours"));
+});
+
+test("the year's coefficient is the ratio of the sums, not the mean of the months'", async () => {
+  const c = card({
+    [id("heating_energy_total")]: rows([2025, 12, 1], [2026, 1, 600], [2026, 7, 10]),
+    [id("heating_thermal_energy_total")]: rows([2025, 12, 4], [2026, 1, 2400], [2026, 7, 60]),
+  });
+  await c._loadMonths();
+  assert.equal(group(c, "heating", 2026).sum.cop.v.toFixed(2), (2460 / 610).toFixed(2));
+});
+
+test("with an external meter the total adds up the modes and standby", async () => {
+  const c = metered(card({
+    [id("compressor_power_consumption_accumulated")]: rows([2025, 12, 1], [2026, 1, 392]),
+    [id("compressor_thermal_energy_output_accumulated")]: rows([2025, 12, 1], [2026, 1, 2256]),
+    [id("heating_energy_total")]: rows([2025, 12, 1], [2026, 1, 440]),
+    [id("heating_thermal_energy_total")]: rows([2025, 12, 1], [2026, 1, 2100]),
+    [id("stby_energy_total")]: rows([2025, 12, 1], [2026, 1, 10]),
+    [id("compressor_start_cycling_total")]: rows([2025, 12, 1], [2026, 1, 19]),
+  }));
+  await c._loadMonths();
+  const january = group(c, "all_modes", 2026).months[0];
+  assert.equal(january.input.v, 450);
+  assert.equal(january.heat.v, 2100);
+  assert.equal(january.cop.v.toFixed(2), "4.67");
+  assert.equal(january.starts.v, 19);
+  c._monthYear = 2026;
+  for (const tab of ["overview", "months"]) {
+    c._monthTab = tab;
+    const html = c._renderMonthsPopup();
+    assert.match(html, /Wärmepumpe gesamt/);
+    assert.match(html, /mit dem externen Zähler/);
+    assert.doesNotMatch(html, /Verdichter|Zähler der Lambda/);
+  }
+});
+
+test("the total has no coefficient for a month in which a mode's heat is missing", async () => {
+  const c = metered(card({
+    [id("heating_energy_total")]: rows([2025, 12, 1], [2026, 1, 100]),
+    [id("heating_thermal_energy_total")]: rows([2025, 12, 1], [2026, 1, 450]),
+    [id("cooling_energy_total")]: rows([2025, 12, 0], [2026, 1, 20]),
+  }));
+  await c._loadMonths();
+  assert.ok(Number.isNaN(group(c, "all_modes", 2026).months[0].cop.v));
+});
+
+test("the efficiency ring follows an external meter, without one the Lambda's counters", () => {
+  const c = card({}, {
+    entities: { e_in: id("compressor_power_consumption_accumulated"), e_out: id("compressor_thermal_energy_output_accumulated") },
+    live: {
+      compressor_power_consumption_accumulated: ["5000", "kWh"], compressor_thermal_energy_output_accumulated: ["27500", "kWh"],
+      heating_energy_total: ["1600", "kWh"], heating_thermal_energy_total: ["7650", "kWh"],
+      stby_energy_total: ["100", "kWh"], cooling_energy_total: ["0", "kWh"],
+    },
+  });
+  c._ring = (pct, color, label, value) => `[${label} ${value}]`;
+  assert.match(c._tileEff(), /\[gesamt 5,50\]/);
+  c._hass.states[id("heating_energy_total")].attributes.meter = "sensor.meter";
+  assert.match(c._tileEff(), /\[gesamt 4,50\]/);
+  // Cooling used power, but its heat counter is missing: no number beats a wrong one.
+  c._hass.states[id("cooling_energy_total")].state = "50";
+  assert.match(c._tileEff(), /\[gesamt –\]/);
+});
+
+test("a month of standby only has no coefficient, but counts for the year's", async () => {
+  const c = metered(card({
+    [id("heating_energy_total")]: rows([2025, 12, 1], [2026, 5, 90], [2026, 7, 0]),
+    [id("heating_thermal_energy_total")]: rows([2025, 12, 1], [2026, 5, 500], [2026, 7, 0]),
+    [id("stby_energy_total")]: rows([2025, 12, 1], [2026, 7, 10]),
+  }));
+  await c._loadMonths();
+  const g = group(c, "all_modes", 2026);
+  assert.ok(Number.isNaN(g.months[6].cop.v));
+  assert.equal(g.sum.cop.v, 5);
 });
 
 test("no coefficient for the month in which only one of the counters began", async () => {
@@ -229,11 +310,11 @@ test("the CSV has every month since recording began, readable for a German sprea
   // February to December, then this year up to the current month.
   assert.equal(lines.length - 1, 11 + new Date().getMonth() + 1);
   assert.equal(cell(`${year - 1}-03`, "Heizen Strom (kWh)"), "1315,79");
-  assert.equal(cell(`${year - 1}-02`, "Verdichter Starts"), "84");
+  assert.equal(cell(`${year - 1}-02`, "Wärmepumpe gesamt Starts"), "84");
   assert.equal(cell(`${year - 1}-02`, "Heizen Wärme (kWh)"), "");
   assert.equal(cell(`${year - 1}-03`, "Heizen AZ"), "");
   assert.equal(cell(`${year}-01`, "Heizen AZ"), "4,00");
-  assert.equal(cell(`${year - 1}-02`, "Unvollständig"), "Verdichter Starts / Heizen Strom (kWh)");
+  assert.equal(cell(`${year - 1}-02`, "Unvollständig"), "Wärmepumpe gesamt Starts / Heizen Strom (kWh)");
   assert.equal(cell(`${year - 1}-03`, "Unvollständig"), "Heizen Wärme (kWh)");
   assert.ok(!lines[0].some((h) => h.startsWith("Kühlen")));
 });
@@ -281,8 +362,8 @@ test("the overview takes today and total from the counters, the rest from the st
   const heating = overview(c, "heating");
   assert.deepEqual(["today", "yesterday", "month", "year", "total"].map((p) => heating.input[p].v), [15.66, 18, 425.17, 425.17, 1625.6]);
   assert.deepEqual(["today", "yesterday", "month", "year", "total"].map((p) => heating.cop[p].v.toFixed(2)), ["4.83", "5.00", "4.72", "4.72", "4.66"]);
-  // The compressor has no counter for today, so the statistics fill in; its total comes in Wh.
-  const compressor = overview(c, "compressor");
+  // The Lambda's own counter has none for today, so the statistics fill in; its total comes in Wh.
+  const compressor = overview(c, "all_modes");
   assert.equal(compressor.input.today.v, 11.5);
   assert.equal(compressor.input.total.v.toFixed(1), "5898.7");
 });
