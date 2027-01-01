@@ -5,7 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from homeassistant.config_entries import SOURCE_DHCP, SOURCE_USER, ConfigEntryState
+from homeassistant.config_entries import (
+    SOURCE_DHCP,
+    SOURCE_RECONFIGURE,
+    SOURCE_USER,
+    ConfigEntryState,
+)
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -15,6 +20,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.lambda_heat_pumps.const import (
     CONF_FIRMWARE_VERSION,
+    CONF_INSTALL_DASHBOARD,
     CONF_INT32_REGISTER_ORDER,
     CONF_SLAVE_ID,
     CONF_UPDATE_INTERVAL,
@@ -58,10 +64,47 @@ async def test_adding_a_controller(hass: HomeAssistant, controller: Controller) 
     assert result["title"] == "EU08L"
     # A controller added now names its entities the way Home Assistant does.
     assert result["data"][CONF_USE_LEGACY_MODBUS_NAMES] is False
+    # A new controller gets the cockpit straight away.
+    assert result["options"] == {CONF_INSTALL_DASHBOARD: True}
 
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     assert entry.state is ConfigEntryState.LOADED
     assert entry.runtime_data.counts["hp"] == 1
+
+
+async def test_spaces_around_what_was_typed_are_dropped(
+    hass: HomeAssistant, controller: Controller
+) -> None:
+    """An address pasted with a space still connects, now and when it is changed."""
+    typed = {
+        CONF_NAME: "  EU 08L ",
+        CONF_HOST: f" {HOST}\t",
+        CONF_PORT: PORT,
+        CONF_SLAVE_ID: SLAVE_ID,
+        CONF_FIRMWARE_VERSION: "V1.1.0-3K",
+    }
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], typed)
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    # Only the ends: a space inside the name is the user's.
+    assert result["title"] == "EU 08L"
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert (entry.data[CONF_NAME], entry.data[CONF_HOST]) == ("EU 08L", HOST)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**typed, CONF_HOST: " 192.168.1.99 "}
+    )
+    await hass.async_block_till_done()
+
+    assert result["reason"] == "reconfigure_successful"
+    assert (entry.data[CONF_NAME], entry.data[CONF_HOST]) == ("EU 08L", "192.168.1.99")
 
 
 @pytest.mark.usefixtures("unreachable")

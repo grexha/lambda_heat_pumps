@@ -208,11 +208,26 @@ Beide Kacheln sind optional und erscheinen nur, wenn die Angaben in der Karten-Y
 
 **Auswertung** zeigt Energie, Arbeitszahlen, Stunden und Starts für heute bis gesamt und je Monat, siehe [Auswertung](#auswertung).
 
-**Funktionen & Zähler** öffnet ein Fenster mit:
+**Funktionen & Zähler** zeigt Zähler, alle Entitäten und die eingeschalteten Funktionen, siehe [Funktionen & Zähler](#funktionen-zahler).
+
+### Funktionen & Zähler
+
+Die Schaltfläche **Funktionen & Zähler** öffnet ein Fenster mit drei Teilen. Die Zahl auf der Schaltfläche sagt, wie viele Funktionen aktiv sind.
 
 - **Zähler:** Abtauungen heute und gesamt, Laufzeit seit dem Start bzw. Stillstand seit.
 - **Alle Lambda-Entitäten:** die Übersicht aller Entitäten der Integration mit Erklärung und Suche. Bei Werten, die die Integration aus der Lambda liest, steht unter der Entitäts-ID das Register, z. B. „Reg. 1022-1023“ für einen 32-Bit-Wert. Die Suche findet auch die Registernummer.
-- **Funktionen der Integration:** ob PV-Überschuss an Lambda und Raumtemperatur an Lambda eingeschaltet sind. Geschaltet werden sie unter **Einstellungen** → **Geräte & Dienste** → Lambda → **Konfigurieren**.
+- **Funktionen der Integration:** welche Schalter aus dem Options-Dialog an oder aus sind, ab Version 3.10.0 alle. Das **i** erklärt jede Funktion.
+
+| Funktion | Ist sie an … |
+|---|---|
+| **Raumtemperatur an Lambda** | schickt die Integration die Raumtemperatur eines Sensors an die Lambda. „an“ steht hier nur, wenn für den Heizkreis ein Sensor gewählt ist. [Raumthermostat verwenden](optionen-config-flow.md#raumthermostat-verwenden) |
+| **Kühlen** | hat jeder Heizkreis zusätzlich einen Kühlkreis mit eigener Solltemperatur. [Kühlen](optionen-config-flow.md#kuhlen) |
+| **PV-Überschuss an Lambda** | meldet die Integration der Lambda den überschüssigen Solarstrom. [PV-Überschuss nutzen](optionen-config-flow.md#pv-uberschuss-nutzen) |
+| **Perioden-Energiesensoren** | gibt es zu jedem Zähler auch Stunden-, Tages-, Monats- und Jahreswerte als Sensoren. [Perioden-Energiesensoren aktivieren](optionen-config-flow.md#perioden-energiesensoren-aktivieren) |
+| **Dashboard „Lambda Cockpit“** | legt die Integration dieses Dashboard an. [Dashboard installieren](optionen-config-flow.md#dashboard-lambda-cockpit-installieren) |
+| **PV und Strombezug auswerten** | hat die Auswertung die Reiter [PV-Ertrag und Strombezug](#pv-ertrag-und-strombezug). [PV und Strombezug auswerten](optionen-config-flow.md#pv-und-strombezug-auswerten) |
+
+Das Fenster zeigt den Zustand nur an. Geschaltet wird unter **Einstellungen** → **Geräte & Dienste** → Lambda → **Konfigurieren**, siehe [Optionen der Integration](optionen-config-flow.md).
 
 ### Auswertung
 

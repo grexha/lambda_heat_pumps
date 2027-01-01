@@ -99,6 +99,7 @@ const LCC_TEXT = {
     approx_note: "≈ = gerechnet, nicht gemessen: Die Wärmepumpe bekommt denselben PV-Anteil wie das ganze Haus in diesem Monat. Summen mit ≈ enthalten nur Monate, in denen alle Zähler Werte haben.",
     separate_note: "Die Wärmepumpe hat einen eigenen Netzanschlusszähler: Ihr Strom zählt ganz zum Netzbezug und ist darin enthalten.",
     no_export_note: "Die Einspeisung ist nicht gemessen: Der ganze Ertrag gilt als selbst genutzt, die PV-Anteile sind Höchstwerte.",
+    no_meters: "Es sind noch keine Zähler gewählt: Einstellungen → Geräte & Dienste → Lambda Heat Pumps → Konfigurieren, „PV und Strombezug auswerten“.",
     odd_note: "! = Die Zähler passen in diesem Monat nicht zusammen (negativer Wert in der Statistik, mehr eingespeist als erzeugt oder Wärmepumpe über dem Verbrauch des Hauses). Bitte die gewählten Zähler unter Konfigurieren prüfen.",
     outside: "Außen", t_mean: "Mittel", t_min: "Minimum", t_max: "Maximum",
     began_note: "* = die Aufzeichnung begann in diesem Monat, der Wert ist unvollständig.",
@@ -132,6 +133,14 @@ const LCC_TEXT = {
     fn_pv_info: "Die Integration schickt alle paar Sekunden den Überschuss aus dem gewählten Sensor an den E-Manager der Lambda (Register 102). Darauf reagieren die PV-Erhöhungen von WW, Puffer und Heizkreis.",
     fn_room: "Raumtemperatur an Lambda",
     fn_room_info: "Die Integration schickt die Raumtemperatur des gewählten Fühlers an die Lambda (Register 5004, Raumaufschaltung).",
+    fn_cooling_mode_enabled: "Kühlen",
+    fn_cooling_mode_enabled_info: "Legt zu jedem Heizkreis einen Kühlkreis mit eigener Solltemperatur an.",
+    fn_period_sensors_enabled: "Perioden-Energiesensoren",
+    fn_period_sensors_enabled_info: "Schaltet zu jedem Zähler auch die Stunden-, 2h-, 4h-, Tages-, Monats-, Jahres- und Gestern-Sensoren ein. Die Auswertung braucht sie nicht.",
+    fn_install_dashboard: "Dashboard „Lambda Cockpit“",
+    fn_install_dashboard_info: "Die Integration legt dieses Dashboard an und schreibt es bei Bedarf neu. Ausschalten entfernt es samt eigener Änderungen.",
+    fn_energy_report: "PV und Strombezug auswerten",
+    fn_energy_report_info: "Ergänzt die Auswertung um die Reiter „PV-Ertrag“ und „Strombezug“ aus den Zählern des Hauses. Reine Anzeige, an die Lambda wird nichts gesendet.",
     foot: "Lambda Cockpit v{0} · Tippen auf einen Wert öffnet den Verlauf", error: "Lambda Cockpit Fehler",
     just_now: "gerade eben", since_min: "seit {0} min", since_h: "seit {0} h {1} min", since_d: "seit {0} d {1} h",
     never: "nie",
@@ -184,6 +193,7 @@ const LCC_TEXT = {
     approx_note: "≈ = calculated, not measured: the heat pump gets the same solar share as the whole house in that month. Totals with ≈ only contain months in which all meters have values.",
     separate_note: "The heat pump has a grid meter of its own: all its power counts as grid supply and is contained in it.",
     no_export_note: "What is fed in is not measured: the whole yield counts as used in the house, the solar shares are upper limits.",
+    no_meters: "No meters chosen yet: Settings → Devices & services → Lambda Heat Pumps → Configure, 'Analyse solar power and grid supply'.",
     odd_note: "! = the meters do not fit together in this month (a negative value in the statistics, more fed in than produced, or the heat pump above the house's consumption). Please check the chosen meters under Configure.",
     outside: "Outside", t_mean: "mean", t_min: "minimum", t_max: "maximum",
     began_note: "* = recording began in this month, the value is incomplete.",
@@ -217,6 +227,14 @@ const LCC_TEXT = {
     fn_pv_info: "Every few seconds the integration sends the surplus from the chosen sensor to the Lambda's energy manager (register 102). The PV increases of hot water, buffer and heating circuit react to it.",
     fn_room: "Room temperature to Lambda",
     fn_room_info: "The integration sends the room temperature of the chosen sensor to the Lambda (register 5004, room influence).",
+    fn_cooling_mode_enabled: "Cooling",
+    fn_cooling_mode_enabled_info: "Adds a cooling circuit with a target temperature of its own to each heating circuit.",
+    fn_period_sensors_enabled: "Per-period energy sensors",
+    fn_period_sensors_enabled_info: "Also enables the hourly, 2h, 4h, daily, monthly, yearly and yesterday sensors of every counter. The analysis does not need them.",
+    fn_install_dashboard: "Lambda Cockpit dashboard",
+    fn_install_dashboard_info: "The integration creates this dashboard and rewrites it when needed. Switching it off removes it, including your own changes.",
+    fn_energy_report: "Solar and grid analysis",
+    fn_energy_report_info: "Adds the tabs \"Solar yield\" and \"Grid supply\" to the analysis, from the house's meters. Display only, nothing is sent to the Lambda.",
     foot: "Lambda Cockpit v{0} · tap a value for its history", error: "Lambda Cockpit error",
     just_now: "just now", since_min: "for {0} min", since_h: "for {0} h {1} min", since_d: "for {0} d {1} h",
     never: "never",
@@ -496,7 +514,21 @@ function lccTempColor(t, lo = 20, hi = 55) {
 const LCC_LIVE_FEATURES = {
   room_thermostat: ["hc_state", "room_thermostat"],
   pv_surplus: ["pv_surplus", "pv_surplus"],
+  cooling_mode_enabled: ["pv_surplus", "cooling_mode_enabled"],
+  period_sensors_enabled: ["pv_surplus", "period_sensors_enabled"],
+  install_dashboard: ["pv_surplus", "install_dashboard"],
+  energy_report: ["pv_surplus", "energy_report"],
 };
+// The switches of the integration's options, in the order of its dialog:
+// [feature, icon, text].
+const LCC_FUNCTIONS = [
+  ["room_thermostat", "🏠", "fn_room"],
+  ["cooling_mode_enabled", "❄️", "fn_cooling_mode_enabled"],
+  ["pv_surplus", "☀️", "fn_pv"],
+  ["period_sensors_enabled", "📊", "fn_period_sensors_enabled"],
+  ["install_dashboard", "🖥️", "fn_install_dashboard"],
+  ["energy_report", "🔌", "fn_energy_report"],
+];
 const LCC_LIVE_ENTITIES = {
   room: ["hc_state", "room_sensor"],
   pv_source: ["pv_surplus", "pv_source"],
@@ -524,10 +556,9 @@ class LambdaCockpitCard extends HTMLElement {
       tariffs: { standard: { name: "Standard", price: null, color: "#60a5fa" }, windows: [] },
       ...config,
       entities: { sun: "sun.sun", ...(config.entities || {}) },
-      features: {
-        room_thermostat: !!(config.features && config.features.room_thermostat),
-        pv_surplus: !!(config.features && config.features.pv_surplus),
-      },
+      features: Object.fromEntries(
+        LCC_FUNCTIONS.map(([name]) => [name, !!(config.features && config.features[name])])
+      ),
     };
     this._sig = "";
     if (!this.shadowRoot) {
@@ -1542,7 +1573,7 @@ class LambdaCockpitCard extends HTMLElement {
         ${on ? ext : ""}
       </div>`;
     };
-    const nOn = ["pv_surplus", "room_thermostat"].filter((k) => this._f(k)).length;
+    const nOn = LCC_FUNCTIONS.filter(([k]) => this._f(k)).length;
     // A heat pump counter; with a second heat pump both, side by side.
     const counter = (key, label) => {
       const v = (k) => `<b data-ent="${lccEsc(this._id(k))}">${lccFmt(this._n(k), 0)}</b>`;
@@ -1553,7 +1584,7 @@ class LambdaCockpitCard extends HTMLElement {
     return `
     <div class="modal" data-act="close-popup">
       <div class="mbox" data-act="noop">
-        <div class="mhead"><b>🤖 ${L("popup_title")}</b>${this._help("aktionen")}<span class="mx" data-act="close-popup">✕</span></div>
+        <div class="mhead"><b>🤖 ${L("popup_title")}</b>${this._help("funktionen-zahler")}<span class="mx" data-act="close-popup">✕</span></div>
         <div class="panel">
           <div class="ph">🧮 ${L("counters")}</div>
           <div class="counters c3">
@@ -1564,10 +1595,9 @@ class LambdaCockpitCard extends HTMLElement {
         </div>
         ${this._config.details_path ? `<button class="act ghost wide" data-act="nav" data-path="${lccEsc(this._config.details_path)}"><span>📋</span>${L("all_entities")}</button>` : ""}
         <div class="agrp">
-          <div class="agh"><span>🎛️</span><div><b>${L("functions")}</b><em>${L("functions_sub")}</em></div><i>${nOn}/2 ${L("active")}</i></div>
+          <div class="agh"><span>🎛️</span><div><b>${L("functions")}</b><em>${L("functions_sub")}</em></div><i>${nOn}/${LCC_FUNCTIONS.length} ${L("active")}</i></div>
           <div class="agb">
-            ${fn("pv_surplus", L("fn_pv"), "☀️", L("fn_pv_info"))}
-            ${fn("room_thermostat", L("fn_room"), "🏠", L("fn_room_info"))}
+            ${LCC_FUNCTIONS.map(([key, icon, text]) => fn(key, L(text), icon, L(text + "_info"))).join("")}
           </div>
         </div>
       </div>
@@ -1663,7 +1693,7 @@ class LambdaCockpitCard extends HTMLElement {
     if (cursor < 24) segs += `<div class="seg" style="left:${(cursor / 24) * 100}%;width:${((24 - cursor) / 24) * 100}%;background:${tf.standard.color}">${lccFmt(tf.standard.price, 2)}</div>`;
 
     const wwNow = op.mode === "ww";
-    const fnOn = ["pv_surplus", "room_thermostat"].filter((k) => this._f(k)).length;
+    const fnOn = LCC_FUNCTIONS.filter(([k]) => this._f(k)).length;
 
     const cell = (key, label, value, extra = "") =>
       `<div class="bd" data-ent="${lccEsc(this._id(key))}"><span>${label}</span><b>${value}</b>${extra}</div>`;
@@ -2009,6 +2039,9 @@ class LambdaCockpitCard extends HTMLElement {
       const meters = await this._hass.callWS({ type: "lambda_heat_pumps/energy_report", entity_id: this._config.entities.op });
       if (!meters.enabled) {
         this._house = undefined;
+      } else if (!meters.pv.length && !meters.import.length) {
+        // Switched on without going through the step that asks for them.
+        this._house = { meters, series: {} };
       } else {
         const ids = [...new Set([...meters.pv, ...meters.import, ...meters.export])];
         const store = lccReadMonths(LCC_HOUSE_KEY);
@@ -2456,6 +2489,7 @@ class LambdaCockpitCard extends HTMLElement {
     let body;
     if (!table) body = this._overviewHtml(sfx, now);
     else if (house && !this._house.series) body = this._houseError ? "" : `<div class="hint">${L("loading")}</div>`;
+    else if (house && !Object.keys(this._house.series).length) body = `<div class="hint">${L("no_meters")}</div>`;
     else if (house && years.length) body = this._houseTable(house, year, now, sfx);
     else if (!years.length) body = `<div class="hint">${L(series || !this._monthsBusy ? "months_none" : "loading")}</div>`;
     else body = this._monthTable(this._monthRows(series, year, this._monthGroups(sfx)), year, now, sfx);

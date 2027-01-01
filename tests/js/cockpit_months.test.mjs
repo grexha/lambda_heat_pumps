@@ -776,6 +776,17 @@ test("the tabs are there only with the option, and a tab left open falls back", 
   assert.match(c._renderMonthsPopup(), /class="on" data-act="month-tab" data-tab="overview"/);
 });
 
+test("without any meter chosen the tabs say where to choose them", async () => {
+  const c = await withHouse({ pv: [], imp: [], hp: [200] }, { meters: { pv: [], import: [], export: [] } });
+  for (const tab of ["pv", "grid"]) {
+    c._monthTab = tab;
+    const html = c._renderMonthsPopup();
+    assert.match(html, /noch keine Zähler gewählt/);
+    assert.doesNotMatch(html, /<table>|Invalid time|data-act="month-csv"/);
+  }
+  assert.equal(c._houseError, "");
+});
+
 test("a failed query of the house's meters is told in its tabs only", async () => {
   const c = await withHouse({ pv: [100], imp: [300], exp: [0], hp: [200] });
   c._hass.callWS = async (message) => {

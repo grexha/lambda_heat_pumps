@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.selector import BooleanSelector
 from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant.common import async_fire_time_changed
@@ -18,9 +19,12 @@ from pytest_homeassistant.common import async_fire_time_changed
 from custom_components.lambda_heat_pumps.const import (
     CONF_DEFROST_ROOM_BOOST,
     CONF_INSTALL_DASHBOARD,
+    CONF_PV_SURPLUS,
+    CONF_ROOM_THERMOSTAT_CONTROL,
     DOMAIN,
     ISSUE_DASHBOARD_HEATING_CIRCUITS,
     ISSUE_DASHBOARD_RESTART,
+    SHOWN_FUNCTIONS,
 )
 from custom_components.lambda_heat_pumps.dashboard import resolve_entities
 from custom_components.lambda_heat_pumps.repairs import async_create_fix_flow
@@ -352,7 +356,14 @@ async def test_the_dashboard_is_written_with_the_option(
     assert card["entities"]["vl"] == "sensor.eu08l_hp1_flow_line_temperature"
     assert card["entities"]["offset"] == "number.eu08l_hc1_flow_line_offset_temperature_number"
     # Only functions that exist; nothing for unreleased firmware.
-    assert card["features"] == {"room_thermostat": False, "pv_surplus": False}
+    assert card["features"] == {
+        "room_thermostat": False,
+        "pv_surplus": False,
+        "cooling_mode_enabled": False,
+        "period_sensors_enabled": False,
+        "install_dashboard": True,
+        "energy_report": False,
+    }
     assert config["views"][1]["cards"][0]["type"] == "custom:lambda-entities-card"
     # One heating circuit: no tabs, no further tiles, the cockpit's icon as before.
     assert "heating_circuits" not in card
@@ -374,6 +385,36 @@ async def test_the_dashboard_is_written_with_the_option(
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert "lovelace.lambda_cockpit" not in hass_storage
+
+
+async def test_every_switch_of_the_options_is_told_live(
+    hass: HomeAssistant, controller: Controller
+) -> None:
+    """The cockpit lists them without the dashboard being written again."""
+    entry = await setup_entry(hass, controller, legacy=True)
+    entity_id = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, "eu08l_emgr_actual_power"
+    )
+
+    def told() -> dict[str, bool]:
+        attributes = hass.states.get(entity_id).attributes
+        return {key: attributes[key] for key in SHOWN_FUNCTIONS}
+
+    assert told() == dict.fromkeys(SHOWN_FUNCTIONS, False)
+    for switch in SHOWN_FUNCTIONS:
+        hass.config_entries.async_update_entry(entry, options={switch: True})
+        await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert told() == {key: key == switch for key in SHOWN_FUNCTIONS}
+
+    # None of the dialog's switches is missing from the cockpit.
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    switches = {
+        str(key)
+        for key, selector in flow["data_schema"].schema.items()
+        if isinstance(selector, BooleanSelector)
+    }
+    assert switches == {*SHOWN_FUNCTIONS, CONF_ROOM_THERMOSTAT_CONTROL, CONF_PV_SURPLUS}
 
 
 async def test_a_cockpit_from_an_older_version_gets_the_compressor_starts(

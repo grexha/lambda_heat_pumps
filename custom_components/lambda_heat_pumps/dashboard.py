@@ -45,6 +45,7 @@ from .const import (
     DOMAIN,
     ISSUE_DASHBOARD_HEATING_CIRCUITS,
     ISSUE_DASHBOARD_RESTART,
+    SHOWN_FUNCTIONS,
 )
 from .coordinator import LambdaConfigEntry
 
@@ -350,6 +351,7 @@ def _features(entry: LambdaConfigEntry) -> dict[str, bool]:
     return {
         "room_thermostat": bool(options.get(CONF_ROOM_THERMOSTAT_CONTROL, False)),
         "pv_surplus": bool(options.get(CONF_PV_SURPLUS, False)),
+        **{key: bool(options.get(key, False)) for key in SHOWN_FUNCTIONS},
     }
 
 

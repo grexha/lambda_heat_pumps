@@ -11,11 +11,20 @@
 
 **Lambda Cockpit, "Analysis" window:**
 - "Months" tab: new column with the outside temperature, the month's mean with the lowest and highest value, so that two winters can be compared. Past months are included as far as they were recorded. Days on which the Lambda had no sensor value are left out. The CSV file has three more columns for it, directly behind the month.
-- New tabs "Solar yield" and "Grid supply": per month what the solar panels produced, what was drawn from the grid, and how much of both went into the heat pump, with CSV file. They work with any hardware: switch on "Analyse solar power and grid supply" in the integration's options and choose the house's energy meters. If Home Assistant's energy dashboard is set up, its meters are filled in. A battery needs no meter. A heat pump on a grid meter of its own (heat pump tariff) has a switch. The split is calculated, not measured, and marked with "≈". Display only, nothing is sent to the Lambda. Off by default; without the option nothing changes. [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#pv-ertrag-und-strombezug)
+- New tabs "Solar yield" and "Grid supply": per month what the solar panels produced, what was drawn from the grid, and how much of both went into the heat pump, with CSV file. They work with any hardware: switch on "Analyse solar power and grid supply" in the integration's options and choose the house's energy meters. If Home Assistant's energy dashboard is set up, its meters are filled in. The lists only offer energy meters with statistics (device class energy, or statistics imported by another integration), not this integration's own sensors or the heat pump's meters. A battery needs no meter. A heat pump on a grid meter of its own (heat pump tariff) has a switch. The split is calculated, not measured, and marked with "≈". Display only, nothing is sent to the Lambda. **After the update** nothing changes by itself: open "Configure" once. If the energy dashboard has solar panels and grid consumption, the switch is already on and the meters are filled in, so confirming both steps is enough. Otherwise it is off. [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#pv-ertrag-und-strombezug)
+
+**Lambda Cockpit, "Functions & counters" window:**
+- "Integration functions" now shows all switches of the options dialog, not only the room temperature and the solar surplus. Existing dashboards show it without being rewritten. The "?" opens its own section of the guide.
+
+**Options:**
+- The options dialog is reordered: the switches first, with the solar surplus encoding directly below its switch, then the 32-bit register order, the temperature bounds and the polling interval. Nothing changes in the values.
+- A controller set up from now on has "Install the Lambda Cockpit dashboard" switched on. Existing installations keep their setting.
+- The options dialog has a link to the guide to the options.
+- Setup and "Reconfigure": spaces before and after the name and the address are removed.
 
 **Internal:**
 - The chosen meters are redacted in the diagnostics download.
-- Tests: 291 Python and 86 JavaScript tests green.
+- Tests: 305 Python and 90 JavaScript tests green.
 
 ### [3.9.1] - 2026-12-30
 
@@ -675,11 +684,20 @@ This release contains significant changes to the Entity Registry and sensor nami
 
 **Lambda Cockpit, Fenster „Auswertung“:**
 - Reiter „Monate“: neue Spalte mit der Außentemperatur, Mittel des Monats mit tiefstem und höchstem Wert. So lassen sich zwei Winter vergleichen. Vergangene Monate erscheinen mit, soweit sie aufgezeichnet wurden. Tage, an denen die Lambda keinen Messwert hatte, bleiben außen vor. Die CSV-Datei hat dafür drei weitere Spalten direkt hinter dem Monat.
-- Neue Reiter „PV-Ertrag“ und „Strombezug“: je Monat, was die PV-Anlage erzeugt hat, was aus dem Netz kam und wie viel von beidem in die Wärmepumpe ging, mit CSV-Datei. Das geht mit jeder Hardware: In den Optionen der Integration „PV und Strombezug auswerten“ einschalten und die Energiezähler des Hauses wählen. Ist das Energie-Dashboard von Home Assistant eingerichtet, sind dessen Zähler vorausgefüllt. Ein Batteriespeicher braucht keinen Zähler. Für Wärmepumpen mit eigenem Netzanschlusszähler (Wärmepumpentarif) gibt es einen Schalter. Die Aufteilung ist gerechnet, nicht gemessen, und mit „≈“ gekennzeichnet. Reine Anzeige, an die Lambda wird nichts gesendet. Standard ist aus; ohne die Option ändert sich nichts. [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#pv-ertrag-und-strombezug)
+- Neue Reiter „PV-Ertrag“ und „Strombezug“: je Monat, was die PV-Anlage erzeugt hat, was aus dem Netz kam und wie viel von beidem in die Wärmepumpe ging, mit CSV-Datei. Das geht mit jeder Hardware: In den Optionen der Integration „PV und Strombezug auswerten“ einschalten und die Energiezähler des Hauses wählen. Ist das Energie-Dashboard von Home Assistant eingerichtet, sind dessen Zähler vorausgefüllt. Zur Auswahl stehen nur Energiezähler mit Statistik (Geräteklasse Energie oder von einer anderen Integration importiert), nicht die Sensoren dieser Integration und nicht die Zähler der Wärmepumpe. Ein Batteriespeicher braucht keinen Zähler. Für Wärmepumpen mit eigenem Netzanschlusszähler (Wärmepumpentarif) gibt es einen Schalter. Die Aufteilung ist gerechnet, nicht gemessen, und mit „≈“ gekennzeichnet. Reine Anzeige, an die Lambda wird nichts gesendet. **Nach dem Update** ändert sich von allein nichts: einmal „Konfigurieren“ öffnen. Sind im Energie-Dashboard PV-Anlage und Netzbezug eingetragen, ist der Schalter schon an und die Zähler sind ausgefüllt; es genügt, beide Schritte zu bestätigen. Sonst steht er auf aus. [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#pv-ertrag-und-strombezug)
+
+**Lambda Cockpit, Fenster „Funktionen & Zähler“:**
+- „Funktionen der Integration“ zeigt jetzt alle Schalter des Options-Dialogs, nicht mehr nur Raumtemperatur und PV-Überschuss. Bestehende Dashboards zeigen das, ohne neu geschrieben zu werden. Das „?“ öffnet einen eigenen Abschnitt der Anleitung.
+
+**Optionen:**
+- Der Options-Dialog ist neu geordnet: oben die Schalter, die Kodierung des PV-Überschusses direkt unter ihrem Schalter, danach die 32-Bit-Registerreihenfolge, die Temperaturgrenzen und das Abfrageintervall. An den Werten ändert sich nichts.
+- Bei einer Lambda, die ab jetzt neu eingerichtet wird, ist „Dashboard Lambda Cockpit installieren“ eingeschaltet. Bestehende Installationen behalten ihre Einstellung.
+- Im Options-Dialog führt ein Link zur Anleitung zu den Optionen.
+- Einrichtung und „Neu konfigurieren“: Leerzeichen vor und hinter Name und Adresse werden entfernt.
 
 **Intern:**
 - Die gewählten Zähler sind im Diagnose-Download geschwärzt.
-- Tests: 291 Python- und 86 JavaScript-Tests grün.
+- Tests: 305 Python- und 90 JavaScript-Tests grün.
 
 ### [3.9.1] - 2026-12-30
 

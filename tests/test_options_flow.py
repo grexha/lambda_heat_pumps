@@ -5,16 +5,19 @@ from __future__ import annotations
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.translation import async_get_translations
 import pytest
 
 from custom_components.lambda_heat_pumps.const import (
     CONF_COOLING_MODE,
+    CONF_ENERGY_REPORT,
     CONF_FIRMWARE_VERSION,
     CONF_HEATING_CIRCUIT_MAX_TEMP,
     CONF_HEATING_CIRCUIT_MIN_TEMP,
     CONF_HEATING_CIRCUIT_TEMP_STEP,
     CONF_HOT_WATER_MAX_TEMP,
     CONF_HOT_WATER_MIN_TEMP,
+    CONF_INSTALL_DASHBOARD,
     CONF_INT32_REGISTER_ORDER,
     CONF_PERIOD_SENSORS_ENABLED,
     CONF_PV_POWER_SENSOR_ENTITY,
@@ -25,6 +28,8 @@ from custom_components.lambda_heat_pumps.const import (
     CONF_UPDATE_INTERVAL,
     DEFAULT_INT32_REGISTER_ORDER,
     DEFAULT_PV_SURPLUS_MODE,
+    DOMAIN,
+    OPTIONS_DOCS_URL,
     REGISTER_ORDER_HIGH_FIRST,
     REGISTER_ORDER_LOW_FIRST,
 )
@@ -118,6 +123,54 @@ async def test_a_set_register_order_is_offered_as_set(
     result = await _start(hass, entry)
 
     assert _default(result, CONF_INT32_REGISTER_ORDER) == REGISTER_ORDER_LOW_FIRST
+
+
+async def test_the_switches_come_first_and_the_temperatures_last(
+    hass: HomeAssistant, controller: Controller
+) -> None:
+    """What turns features on is at the top, the setpoint bounds at the bottom."""
+    entry = await setup_entry(hass, controller)
+    result = await _start(hass, entry)
+
+    assert [str(marker) for marker in result["data_schema"].schema] == [
+        CONF_ROOM_THERMOSTAT_CONTROL,
+        CONF_COOLING_MODE,
+        CONF_PV_SURPLUS,
+        CONF_PV_SURPLUS_MODE,
+        CONF_PERIOD_SENSORS_ENABLED,
+        CONF_INSTALL_DASHBOARD,
+        CONF_ENERGY_REPORT,
+        CONF_INT32_REGISTER_ORDER,
+        CONF_HOT_WATER_MIN_TEMP,
+        CONF_HOT_WATER_MAX_TEMP,
+        CONF_HEATING_CIRCUIT_MIN_TEMP,
+        CONF_HEATING_CIRCUIT_MAX_TEMP,
+        CONF_HEATING_CIRCUIT_TEMP_STEP,
+        CONF_UPDATE_INTERVAL,
+    ]
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+async def test_the_dialog_links_to_the_guide(
+    hass: HomeAssistant, controller: Controller, language: str
+) -> None:
+    """The text above the options leads to the page that explains them."""
+    entry = await setup_entry(hass, controller)
+    result = await _start(hass, entry)
+
+    texts = await async_get_translations(hass, language, "options", {DOMAIN})
+    text = texts[f"component.{DOMAIN}.options.step.init.description"]
+    assert f"]({OPTIONS_DOCS_URL})" in text.format(**result["description_placeholders"])
+
+
+async def test_an_existing_entry_keeps_the_cockpit_off(
+    hass: HomeAssistant, controller: Controller
+) -> None:
+    """Only new entries get the cockpit; one set up before is offered it as it was."""
+    entry = await setup_entry(hass, controller)
+    result = await _start(hass, entry)
+
+    assert _default(result, CONF_INSTALL_DASHBOARD) is False
 
 
 async def test_the_2x_pv_mode_entry_is_offered_as_pos(

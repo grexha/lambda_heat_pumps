@@ -83,6 +83,7 @@ from .const import (
     PERIOD_TOTAL,
     PERIOD_YEARLY,
     RUNTIME_MODES,
+    SHOWN_FUNCTIONS,
     SIGNAL_PERIOD_ROLLOVER,
     THERMAL_ENERGY_MODES,
 )
@@ -861,6 +862,9 @@ class LambdaRegisterEntity(LambdaEntity):
             attributes["pv_source"] = (
                 options.get(CONF_PV_POWER_SENSOR_ENTITY) if pv_surplus else None
             )
+            # There is one such sensor per controller, so it also tells the
+            # cockpit about the switches no sensor of their own stands for.
+            attributes |= {key: bool(options.get(key, False)) for key in SHOWN_FUNCTIONS}
         if self.entity_description.room_register:
             # Per circuit: the option can be on with a room sensor chosen for
             # only some circuits, or for none. A circuit without one has no

@@ -8,6 +8,7 @@ option.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
 import voluptuous as vol
@@ -15,6 +16,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.selector import SelectOptionDict
 
 from .const import (
     CONF_ENERGY_REPORT,
@@ -52,6 +54,56 @@ async def async_suggest_meters(hass: HomeAssistant) -> dict[str, list[str]]:
             for flow in (source, *source.get("flow_to", [])):
                 add(CONF_GRID_EXPORT_METERS, flow.get("stat_energy_to"))
     return meters
+
+
+async def async_meter_choices(
+    hass: HomeAssistant, keep: Iterable[str], exclude: set[str]
+) -> list[SelectOptionDict]:
+    """The statistics worth offering as one of the house's meters, labelled.
+
+    Energy statistics that add up (Wh, kWh, MWh …): a sensor's only if its device
+    class is energy, and any integration's imported ones, because some suppliers'
+    integrations only import statistics. Not this integration's own sensors, nor
+    the heat pumps' external meters (`exclude`). Whatever is saved or suggested
+    (`keep`) stays in the list even if it does not qualify, so that the form can
+    say what is wrong with it instead of refusing it outright.
+    """
+    rows: list[dict] = []
+    if "recorder" in hass.config.components:
+        from homeassistant.components.recorder.statistics import (  # noqa: PLC0415
+            async_list_statistic_ids,
+        )
+
+        rows = await async_list_statistic_ids(hass, statistic_type="sum")
+    registry = er.async_get(hass)
+    labels: dict[str, str] = {}
+    for row in rows:
+        statistic_id = row["statistic_id"]
+        if row["unit_class"] != "energy" or statistic_id in exclude:
+            continue
+        if ":" in statistic_id:  # imported, no entity behind it
+            labels[statistic_id] = row.get("name") or statistic_id
+            continue
+        entry = registry.async_get(statistic_id)
+        state = hass.states.get(statistic_id)
+        if entry is not None and entry.platform == DOMAIN:
+            continue
+        device_class = state.attributes.get("device_class") if state else None
+        if device_class is None and entry is not None:
+            device_class = entry.device_class or entry.original_device_class
+        if device_class != "energy":
+            continue
+        name = state.name if state else (entry and (entry.name or entry.original_name))
+        labels[statistic_id] = name or statistic_id
+    for statistic_id in keep:
+        labels.setdefault(statistic_id, statistic_id)
+    return [
+        SelectOptionDict(
+            value=statistic_id,
+            label=label if label == statistic_id else f"{label} ({statistic_id})",
+        )
+        for statistic_id, label in labels.items()
+    ]
 
 
 async def async_check_meters(

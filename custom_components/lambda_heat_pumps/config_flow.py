@@ -29,8 +29,6 @@ from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
-    StatisticSelector,
-    StatisticSelectorConfig,
     TextSelector,
 )
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
@@ -74,12 +72,18 @@ from .const import (
     ENTRY_VERSION,
     FIRMWARE_VERSIONS,
     ISSUE_UNKNOWN_FIRMWARE,
+    OPTIONS_DOCS_URL,
     PV_SURPLUS_MODE_OPTIONS,
     REGISTER_ORDER_HIGH_FIRST,
     REGISTER_ORDER_LOW_FIRST,
 )
 
-from .energy_report import METER_OPTIONS, async_check_meters, async_suggest_meters
+from .energy_report import (
+    METER_OPTIONS,
+    async_check_meters,
+    async_meter_choices,
+    async_suggest_meters,
+)
 from .firmware import default_register_order
 
 # The MAC prefix Lambda controllers are shipped with.
@@ -114,6 +118,14 @@ CONNECTION_SCHEMA = vol.Schema(
         ),
     }
 )
+
+
+def _trimmed(user_input: dict[str, Any]) -> dict[str, Any]:
+    """What the user typed, without the spaces copying tends to add around it."""
+    return {
+        key: value.strip() if isinstance(value, str) else value
+        for key, value in user_input.items()
+    }
 
 
 async def async_can_connect(data: dict[str, Any]) -> bool:
@@ -159,6 +171,7 @@ class LambdaConfigFlow(ConfigFlow, domain=DOMAIN):
         """Ask for the connection."""
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = _trimmed(user_input)
             data = {
                 **user_input,
                 CONF_PORT: int(user_input[CONF_PORT]),
@@ -175,7 +188,13 @@ class LambdaConfigFlow(ConfigFlow, domain=DOMAIN):
                 }
             )
             if await async_can_connect(data):
-                return self.async_create_entry(title=data[CONF_NAME], data=data)
+                # A controller set up from here on gets the cockpit; entries
+                # made before keep what they have.
+                return self.async_create_entry(
+                    title=data[CONF_NAME],
+                    data=data,
+                    options={CONF_INSTALL_DASHBOARD: True},
+                )
             errors["base"] = "cannot_connect"
 
         schema = self.add_suggested_values_to_schema(
@@ -191,6 +210,7 @@ class LambdaConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = _trimmed(user_input)
             data = {
                 **entry.data,
                 **user_input,
@@ -272,6 +292,54 @@ class LambdaOptionsFlow(OptionsFlowWithReload):
         schema = vol.Schema(
             {
                 vol.Required(
+                    CONF_ROOM_THERMOSTAT_CONTROL,
+                    default=options.get(CONF_ROOM_THERMOSTAT_CONTROL, False),
+                ): BooleanSelector(),
+                vol.Required(
+                    CONF_COOLING_MODE,
+                    default=options.get(CONF_COOLING_MODE, False),
+                ): BooleanSelector(),
+                vol.Required(
+                    CONF_PV_SURPLUS, default=options.get(CONF_PV_SURPLUS, False)
+                ): BooleanSelector(),
+                vol.Required(
+                    CONF_PV_SURPLUS_MODE,
+                    # 2.x also had "entry", which is written the same way as
+                    # "pos" (services.py only tells "neg" apart); a value the
+                    # list does not have would leave the form without a valid
+                    # default, so it is offered as "pos".
+                    default=(
+                        mode
+                        if (mode := options.get(CONF_PV_SURPLUS_MODE))
+                        in PV_SURPLUS_MODE_OPTIONS
+                        else DEFAULT_PV_SURPLUS_MODE
+                    ),
+                ): _select(PV_SURPLUS_MODE_OPTIONS),
+                vol.Required(
+                    CONF_PERIOD_SENSORS_ENABLED,
+                    default=options.get(CONF_PERIOD_SENSORS_ENABLED, False),
+                ): BooleanSelector(),
+                vol.Required(
+                    CONF_INSTALL_DASHBOARD,
+                    default=options.get(CONF_INSTALL_DASHBOARD, False),
+                ): BooleanSelector(),
+                vol.Required(
+                    CONF_ENERGY_REPORT,
+                    default=options[CONF_ENERGY_REPORT]
+                    if CONF_ENERGY_REPORT in options
+                    else await self._energy_dashboard_is_enough(),
+                ): BooleanSelector(),
+                vol.Required(
+                    CONF_INT32_REGISTER_ORDER,
+                    # Unset means the firmware's own order is in effect, so that
+                    # is what the form offers; saving it as is changes nothing.
+                    default=options.get(CONF_INT32_REGISTER_ORDER)
+                    or default_register_order(
+                        self.config_entry.data.get(CONF_FIRMWARE_VERSION)
+                    )
+                    or DEFAULT_INT32_REGISTER_ORDER,
+                ): _select([REGISTER_ORDER_HIGH_FIRST, REGISTER_ORDER_LOW_FIRST]),
+                vol.Required(
                     CONF_HOT_WATER_MIN_TEMP,
                     default=options.get(
                         CONF_HOT_WATER_MIN_TEMP, DEFAULT_HOT_WATER_MIN_TEMP
@@ -310,55 +378,14 @@ class LambdaOptionsFlow(OptionsFlowWithReload):
                         CONF_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL
                     ),
                 ): _number(10, 300),
-                vol.Required(
-                    CONF_INT32_REGISTER_ORDER,
-                    # Unset means the firmware's own order is in effect, so that
-                    # is what the form offers; saving it as is changes nothing.
-                    default=options.get(CONF_INT32_REGISTER_ORDER)
-                    or default_register_order(
-                        self.config_entry.data.get(CONF_FIRMWARE_VERSION)
-                    )
-                    or DEFAULT_INT32_REGISTER_ORDER,
-                ): _select([REGISTER_ORDER_HIGH_FIRST, REGISTER_ORDER_LOW_FIRST]),
-                vol.Required(
-                    CONF_ROOM_THERMOSTAT_CONTROL,
-                    default=options.get(CONF_ROOM_THERMOSTAT_CONTROL, False),
-                ): BooleanSelector(),
-                vol.Required(
-                    CONF_COOLING_MODE,
-                    default=options.get(CONF_COOLING_MODE, False),
-                ): BooleanSelector(),
-                vol.Required(
-                    CONF_PV_SURPLUS, default=options.get(CONF_PV_SURPLUS, False)
-                ): BooleanSelector(),
-                vol.Required(
-                    CONF_ENERGY_REPORT,
-                    default=options.get(CONF_ENERGY_REPORT, False),
-                ): BooleanSelector(),
-                vol.Required(
-                    CONF_PERIOD_SENSORS_ENABLED,
-                    default=options.get(CONF_PERIOD_SENSORS_ENABLED, False),
-                ): BooleanSelector(),
-                vol.Required(
-                    CONF_INSTALL_DASHBOARD,
-                    default=options.get(CONF_INSTALL_DASHBOARD, False),
-                ): BooleanSelector(),
-                vol.Required(
-                    CONF_PV_SURPLUS_MODE,
-                    # 2.x also had "entry", which is written the same way as
-                    # "pos" (services.py only tells "neg" apart); a value the
-                    # list does not have would leave the form without a valid
-                    # default, so it is offered as "pos".
-                    default=(
-                        mode
-                        if (mode := options.get(CONF_PV_SURPLUS_MODE))
-                        in PV_SURPLUS_MODE_OPTIONS
-                        else DEFAULT_PV_SURPLUS_MODE
-                    ),
-                ): _select(PV_SURPLUS_MODE_OPTIONS),
             }
         )
-        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=schema,
+            errors=errors,
+            description_placeholders={"docs_url": OPTIONS_DOCS_URL},
+        )
 
     async def async_step_room_sensors(
         self, user_input: dict[str, Any] | None = None
@@ -434,7 +461,17 @@ class LambdaOptionsFlow(OptionsFlowWithReload):
         else:
             suggested = await async_suggest_meters(self.hass)
 
-        meters = StatisticSelector(StatisticSelectorConfig(multiple=True))
+        # Only energy meters to choose from, see async_meter_choices; what is
+        # saved or suggested stays in the list so the check can explain it.
+        keep = {meter for key in METER_OPTIONS for meter in suggested.get(key) or []}
+        meters = SelectSelector(
+            SelectSelectorConfig(
+                options=await async_meter_choices(self.hass, keep, self._heat_pump_meters()),
+                multiple=True,
+                mode=SelectSelectorMode.DROPDOWN,
+                sort=True,
+            )
+        )
         schema = vol.Schema(
             {
                 # Optional to the form, so that an empty one is answered with an
@@ -447,6 +484,18 @@ class LambdaOptionsFlow(OptionsFlowWithReload):
             step_id="energy_report",
             data_schema=self.add_suggested_values_to_schema(schema, suggested),
             errors=errors,
+        )
+
+    async def _energy_dashboard_is_enough(self) -> bool:
+        """Whether the energy dashboard's meters can be taken over as they are.
+
+        Only then is the analysis offered switched on: its step comes filled in and
+        needs no more than a click. Without them it would ask everybody who opens
+        the options for meters they may not have.
+        """
+        suggested = await async_suggest_meters(self.hass)
+        return not await async_check_meters(
+            self.hass, suggested, self._heat_pump_meters()
         )
 
     def _heat_pump_meters(self) -> set[str]:
