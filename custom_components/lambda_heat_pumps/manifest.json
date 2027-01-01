@@ -2,6 +2,7 @@
   "domain": "lambda_heat_pumps",
   "name": "Lambda Heat Pumps",
   "after_dependencies": [
+    "energy",
     "frontend",
     "http",
     "lovelace",
@@ -20,7 +21,7 @@
       "registered_devices": true
     }
   ],
-  "documentation": "https://grexha.github.io/lambda_heat_pumps/",
+  "documentation": "https://grexha.github.io/lambda_heat_pumps",
   "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/grexha/lambda_heat_pumps/issues",

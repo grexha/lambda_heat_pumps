@@ -45,6 +45,7 @@
     "step": {
       "init": {
         "title": "Optionen",
+        "description": "Was die einzelnen Optionen bewirken: [Anleitung zu den Optionen]({docs_url})",
         "data": {
           "hot_water_min_temp": "Minimale Warmwassertemperatur",
           "hot_water_max_temp": "Maximale Warmwassertemperatur",
@@ -56,6 +57,7 @@
           "room_thermostat_control": "Raumthermostat verwenden",
           "cooling_mode_enabled": "Kühlen",
           "pv_surplus": "PV-Überschuss nutzen",
+          "energy_report": "PV und Strombezug auswerten",
           "period_sensors_enabled": "Perioden-Energiesensoren aktivieren",
           "pv_surplus_mode": "Kodierung des PV-Überschusses",
           "install_dashboard": "Dashboard „Lambda Cockpit“ installieren"
@@ -64,7 +66,9 @@
           "update_interval": "Wie oft der Regler ausgelesen wird, in Sekunden.",
           "int32_register_order": "In welcher Reihenfolge dieser Regler die beiden Register eines 32-Bit-Werts ablegt. Wenn die Energiezähler unsinnige Werte zeigen, ändern Sie dies.",
           "room_thermostat_control": "Jedem Heizkreis die Temperatur seines Raums von einem anderen Sensor senden.",
-          "pv_surplus": "Dem Regler den überschüssigen Solarstrom melden, damit er ihn nutzen kann.",
+          "cooling_mode_enabled": "Je Heizkreis einen Kühlkreis mit eigener Solltemperatur anlegen.",
+          "pv_surplus": "Der Lambda den überschüssigen Solarstrom melden, damit sie ihn nutzen kann.",
+          "energy_report": "Ergänzt im Fenster „Auswertung“ des Cockpits die Reiter „PV-Ertrag“ und „Strombezug“, im Verhältnis zum Verbrauch der Wärmepumpe. Der nächste Schritt fragt nach den Zählern. Reine Anzeige: An die Lambda wird nichts gesendet.",
           "period_sensors_enabled": "Aktiviert für jeden Fühler auch die stündlichen, 2h-, 4h-, Tages-, Monats-, Jahres- und Gestern-Sensoren (Lebenszeit-Summen bleiben immer an). Wirkt auch rückwirkend auf bestehende Entitäten - außer solchen, die Sie selbst einzeln deaktiviert haben.",
           "pv_surplus_mode": "pos: Der Sensor zeigt nur den Überschuss, vorzeichenlos. neg: Der Sensor ist ein Netzzähler, Bezug positiv und Einspeisung negativ; sein Wert wird unverändert gesendet.",
           "install_dashboard": "Legt ein Dashboard „Lambda Cockpit“ an, mit dem Cockpit und einer Übersicht aller Entitäten, dazu die Einstellwerte, die es braucht (Schalthysteresen u. a., vom Display übernommen). Es erscheint nach einem Neustart von Home Assistant, den eine Reparaturmeldung anbietet. Ausschalten entfernt das Dashboard und seine Einstellwerte wieder; eigene Änderungen am Dashboard gehen dabei verloren."
@@ -80,10 +84,28 @@
         "data": {
           "pv_power_sensor_entity": "PV-Leistungssensor"
         }
+      },
+      "energy_report": {
+        "title": "PV und Strombezug",
+        "description": "Welche Zähler messen die Energie Ihres Hauses in kWh? Ist das Energie-Dashboard von Home Assistant eingerichtet, sind die Felder daraus vorausgefüllt. Zur Auswahl stehen nur Energiezähler mit Statistik: Sensoren der Geräteklasse Energie (Wh, kWh, MWh …) und Statistiken, die andere Integrationen importieren, nicht die Sensoren dieser Integration.\n\n- **PV-Ertrag:** alles, was Ihre PV-Anlage erzeugt, z. B. ein Zähler je Wechselrichter.\n- **Netzbezug:** der Netzzähler des Hauses, ohne einen eigenen Netzanschlusszähler der Wärmepumpe.\n- **Netzeinspeisung:** Ohne diesen Zähler gilt der ganze PV-Strom als selbst genutzt, die Werte sind dann Höchstwerte.\n\nMehrere Zähler je Feld werden addiert. Ein Batteriespeicher braucht keinen Zähler.",
+        "data": {
+          "pv_yield_meters": "PV-Ertrag",
+          "grid_import_meters": "Netzbezug",
+          "grid_export_meters": "Netzeinspeisung",
+          "separate_grid_meter": "Wärmepumpe hat einen eigenen Netzanschlusszähler"
+        },
+        "data_description": {
+          "separate_grid_meter": "Nur einschalten, wenn die Wärmepumpe über einen eigenen Zähler am Netz hängt (Wärmepumpentarif) und der PV-Strom sie deshalb nicht erreicht. Ein Messgerät in der Zuleitung, z. B. ein Shelly, zählt nicht dazu."
+        }
       }
     },
     "error": {
-      "min_temp_higher": "Die minimale Temperatur muss unter der maximalen liegen."
+      "min_temp_higher": "Die minimale Temperatur muss unter der maximalen liegen.",
+      "no_recorder": "Der Recorder von Home Assistant ist aus. Die Auswertung braucht seine Statistik.",
+      "meter_required": "Wählen Sie mindestens einen Zähler.",
+      "not_an_energy_meter": "Mindestens einer davon ist kein Energiezähler mit Statistik. Nötig ist ein steigender Zähler in Wh, kWh oder MWh.",
+      "heat_pump_meter": "Einer davon ist der eigene Zähler der Wärmepumpe aus lambda_wp_config.yaml. Wählen Sie den Zähler des Hauses.",
+      "meter_twice": "Ein Zähler ist doppelt gewählt."
     }
   },
   "entity": {

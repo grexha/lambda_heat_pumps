@@ -4,7 +4,7 @@ title: "Lambda Cockpit (technisch)"
 
 # Lambda Cockpit (technisch)
 
-*Zuletzt geändert am 30.12.2026*
+*Zuletzt geändert am 01.01.2027*
 
 Diese Seite beschreibt, wie das Dashboard „Lambda Cockpit“ aufgebaut ist: wer was schreibt, wie die Karte ihre Entitäten findet und wie die Grafik der Wärmepumpe entsteht. Was das Cockpit Anwendern zeigt, steht unter [Lambda Cockpit](../Anwender/lambda-cockpit.md) und [die Kacheln](../Anwender/lambda-cockpit-kacheln.md).
 
@@ -122,6 +122,18 @@ Die Zähler der Betriebsarten können jünger sein als 1020/1022. Deshalb nennt 
 `_overview` nimmt „Heute“ und „Gesamt“ aus den Sensoren (`*_daily`, `*_total`), „Gestern“ aus der Tagesstatistik und „Monat“ und „Jahr“ aus `_monthRows`, damit beide Reiter dieselben Zahlen zeigen. Zähler ohne Tagessensor (Verdichter 1020/1022 oder deaktivierte Tageszähler) füllt die Tagesstatistik. `_reportButton` zeigt die Schaltfläche nur, wenn `_monthEntities` mindestens einen Zähler findet; deaktivierte Entitäten stehen nicht in `hass.entities`.
 
 `_monthsCsv` baut aus denselben geladenen Werten den CSV-Text, `_saveMonthsCsv` bietet ihn im Browser als Download an. Der Server ist daran nicht beteiligt.
+
+### Außentemperatur, PV-Ertrag und Strombezug (ab 3.10.0)
+
+`_loadTemps` liest die berechnete Außentemperatur (`atcalc`) als Tageswerte (`mean`, `min`, `max`) und bildet daraus die Monate. So verfälscht ein Tag ohne Messwert nicht den ganzen Monat. `_tempCell` zeigt die Spalte in allen Monatstabellen.
+
+Die Zähler des Hauses stehen in den Optionen, nicht in der Dashboard-Konfiguration. `_loadHouse` holt sie über den WebSocket-Befehl `lambda_heat_pumps/energy_report` (`energy_report.py`) und liest dann ihre Statistik. `_houseRows` rechnet daraus je Monat die Anteile und nimmt den Strom der Wärmepumpe aus `_monthRows`, damit alle Reiter dieselben Zahlen zeigen. `energy_report.py` liefert dem Options-Dialog auch die Auswahlliste, die Vorschläge aus dem Energie-Dashboard und die Prüfung.
+
+Beide haben eigene Schlüssel im `localStorage`: `lambda-cockpit-temps` und `lambda-cockpit-house`. **↻ Neu laden** setzt mit `lccExpireMonths` nur `full` zurück. Die alten Werte bleiben stehen, bis die neuen da sind.
+
+### Negative Monate (ab 3.10.0)
+
+Ein Zähler läuft nicht rückwärts. Einen Monatswert unter −1 (`lccBackwards`) behandelt die Karte deshalb als Fehler in der Statistik: Der Wert wird `NaN`, und die Zelle trägt `odd`. So zeigt sie „–“ mit „!“ und fehlt in der Summe. Bei „Wärmepumpe gesamt“ mit externem Zähler springt dann der Ersatzzähler der Lambda ein. Hat auch er keinen Wert, bleibt die Zelle markiert. In den Reitern des Hauses setzt `_houseRows` `odd` auch, wenn die Zähler nicht zusammenpassen. `_oddNote` nennt die betroffenen Monate unter der Tabelle.
 
 ## Solar-Kachel
 

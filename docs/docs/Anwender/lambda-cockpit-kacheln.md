@@ -4,7 +4,7 @@ title: "Lambda Cockpit: die Kacheln"
 
 # Lambda Cockpit: die Kacheln
 
-*Zuletzt geändert am 30.12.2026*
+*Zuletzt geändert am 01.01.2027*
 
 Diese Seite erklärt jeden Teil des [Lambda Cockpits](lambda-cockpit.md). Das Symbol **?** oben an einer Kachel führt direkt zum passenden Abschnitt. Die kleinen **i** in den Kacheln klappen dagegen eine Kurzinfo direkt im Cockpit auf.
 
@@ -208,15 +208,30 @@ Beide Kacheln sind optional und erscheinen nur, wenn die Angaben in der Karten-Y
 
 **Auswertung** zeigt Energie, Arbeitszahlen, Stunden und Starts für heute bis gesamt und je Monat, siehe [Auswertung](#auswertung).
 
-**Funktionen & Zähler** öffnet ein Fenster mit:
+**Funktionen & Zähler** zeigt Zähler, alle Entitäten und die eingeschalteten Funktionen, siehe [Funktionen & Zähler](#funktionen-zahler).
+
+### Funktionen & Zähler
+
+Die Schaltfläche **Funktionen & Zähler** öffnet ein Fenster mit drei Teilen. Die Zahl auf der Schaltfläche sagt, wie viele Funktionen aktiv sind.
 
 - **Zähler:** Abtauungen heute und gesamt, Laufzeit seit dem Start bzw. Stillstand seit.
 - **Alle Lambda-Entitäten:** die Übersicht aller Entitäten der Integration mit Erklärung und Suche. Bei Werten, die die Integration aus der Lambda liest, steht unter der Entitäts-ID das Register, z. B. „Reg. 1022-1023“ für einen 32-Bit-Wert. Die Suche findet auch die Registernummer.
-- **Funktionen der Integration:** ob PV-Überschuss an Lambda und Raumtemperatur an Lambda eingeschaltet sind. Geschaltet werden sie unter **Einstellungen** → **Geräte & Dienste** → Lambda → **Konfigurieren**.
+- **Funktionen der Integration:** welche Schalter aus dem Options-Dialog an oder aus sind, ab Version 3.10.0 alle. Das **i** erklärt jede Funktion.
+
+| Funktion | Ist sie an … |
+|---|---|
+| **Raumtemperatur an Lambda** | schickt die Integration die Raumtemperatur eines Sensors an die Lambda. „an“ steht hier nur, wenn für den Heizkreis ein Sensor gewählt ist. [Raumthermostat verwenden](optionen-config-flow.md#raumthermostat-verwenden) |
+| **Kühlen** | hat jeder Heizkreis zusätzlich einen Kühlkreis mit eigener Solltemperatur. [Kühlen](optionen-config-flow.md#kuhlen) |
+| **PV-Überschuss an Lambda** | meldet die Integration der Lambda den überschüssigen Solarstrom. [PV-Überschuss nutzen](optionen-config-flow.md#pv-uberschuss-nutzen) |
+| **Perioden-Energiesensoren** | gibt es zu jedem Zähler auch Stunden-, Tages-, Monats- und Jahreswerte als Sensoren. [Perioden-Energiesensoren aktivieren](optionen-config-flow.md#perioden-energiesensoren-aktivieren) |
+| **Dashboard „Lambda Cockpit“** | legt die Integration dieses Dashboard an. [Dashboard installieren](optionen-config-flow.md#dashboard-lambda-cockpit-installieren) |
+| **PV und Strombezug auswerten** | hat die Auswertung die Reiter [PV-Ertrag und Strombezug](#pv-ertrag-und-strombezug). [PV und Strombezug auswerten](optionen-config-flow.md#pv-und-strombezug-auswerten) |
+
+Das Fenster zeigt den Zustand nur an. Geschaltet wird unter **Einstellungen** → **Geräte & Dienste** → Lambda → **Konfigurieren**, siehe [Optionen der Integration](optionen-config-flow.md).
 
 ### Auswertung
 
-Die Schaltfläche **Auswertung** (ab Version 3.9.0) öffnet ein Fenster mit den Reitern **Übersicht** und **Monate**. Sie müssen dafür nichts einrichten: Die Werte kommen aus den vorhandenen Zählern und ihrer Langzeitstatistik in Home Assistant. Sie reichen so weit zurück, wie Home Assistant die Zähler schon aufzeichnet. Die Option **Perioden-Energiesensoren aktivieren** ist dafür nicht nötig. Bei zwei Wärmepumpen schalten Sie im Fenster zwischen WP 1 und WP 2 um.
+Die Schaltfläche **Auswertung** (ab Version 3.9.0) öffnet ein Fenster mit den Reitern **Übersicht** und **Monate**, auf Wunsch auch [**PV-Ertrag** und **Strombezug**](#pv-ertrag-und-strombezug). Für die ersten beiden müssen Sie nichts einrichten: Die Werte kommen aus den vorhandenen Zählern und ihrer Langzeitstatistik in Home Assistant. Sie reichen so weit zurück, wie Home Assistant die Zähler schon aufzeichnet. Die Option **Perioden-Energiesensoren aktivieren** ist dafür nicht nötig. Bei zwei Wärmepumpen schalten Sie im Fenster zwischen WP 1 und WP 2 um.
 
 #### Übersicht
 
@@ -235,18 +250,58 @@ Die Tabelle zeigt die zwölf Monate eines Jahres und ihre Summe. Mit **‹** und
 | **Abtauen** | Strom, Stunden, Starts. Beim Abtauen liefert die Wärmepumpe keine Wärme. |
 | **Kühlen** | Strom, Wärme, AZ, Starts; nur in Jahren, in denen gekühlt wurde |
 
+<img src="../assets/auswertung_monate_de.png" alt="Auswertung, Reiter Monate, mit Außentemperatur, Wärmepumpe gesamt, Heizen, Brauchwasser und Abtauen (Beispielwerte)" style="width: 100%; max-width: 100%; height: auto; border-radius: 8px;">
+
+**Außen** (ab Version 3.10.0) zeigt die mittlere Außentemperatur des Monats, darunter den tiefsten und den höchsten Wert. So lassen sich zwei Winter vergleichen. Grundlage ist die berechnete Außentemperatur der Lambda (`…_ambient_temperature_calculated`), ein gleitender Wert, der kurze Spitzen glättet. Das Mittel des Jahres erscheint erst, wenn alle zwölf Monate Werte haben. Ohne diesen Sensor oder seine Statistik fehlt die Spalte.
+
 Der laufende Monat ist farbig; er wird stündlich ergänzt. Neue Werte lädt das Fenster, wenn Sie es öffnen.
+
+#### PV-Ertrag und Strombezug
+
+Diese beiden Reiter (ab Version 3.10.0) zeigen je Monat, was Ihre PV-Anlage geliefert hat, was Sie aus dem Netz bezogen haben und wie viel davon auf die Wärmepumpe entfällt. Sie erscheinen, wenn Sie in den Optionen [**PV und Strombezug auswerten**](optionen-config-flow.md#pv-und-strombezug-auswerten) einschalten und dort die Zähler Ihres Hauses wählen. Auch vergangene Monate erscheinen, soweit Home Assistant die Zähler aufgezeichnet hat.
+
+| Reiter | Spalten |
+|---|---|
+| **PV-Ertrag** | Ertrag, eingespeist, selbst genutzt (mit Anteil am Ertrag), ≈ in die Wärmepumpe (mit Anteil am Ertrag) |
+| **Strombezug** | Netzbezug, Strom der Wärmepumpe, ≈ davon aus PV und ≈ aus dem Netz (mit Anteil am Strom der Wärmepumpe), ≈ Anteil der Wärmepumpe am Netzbezug |
+
+<img src="../assets/auswertung_pv_ertrag_de.png" alt="Auswertung, Reiter PV-Ertrag (Beispielwerte)" style="width: 100%; max-width: 100%; height: auto; border-radius: 8px;">
+
+<img src="../assets/auswertung_strombezug_de.png" alt="Auswertung, Reiter Strombezug (Beispielwerte)" style="width: 100%; max-width: 100%; height: auto; border-radius: 8px;">
+
+**Werte mit „≈“ sind gerechnet, nicht gemessen.** Kein Zähler weiß, welcher Strom in welches Gerät fließt. Die Auswertung rechnet so:
+
+- Selbst genutzt = PV-Ertrag − Einspeisung
+- PV-Anteil des Hauses = selbst genutzt ÷ (selbst genutzt + Netzbezug)
+- Die Wärmepumpe bekommt denselben PV-Anteil wie das ganze Haus in diesem Monat.
+
+Ein **Batteriespeicher** ist damit berücksichtigt, ohne dass Sie ihn angeben: Mit PV-Strom geladen zählt er als selbst genutzt, aus dem Netz geladen als Netzbezug. Ohne Speicher ist der PV-Anteil ungenauer, vor allem im Sommer: Läuft die Wärmepumpe überwiegend bei Sonne, ist er in Wirklichkeit höher, läuft sie nachts, niedriger.
+
+Den Strom der Wärmepumpe nimmt die Auswertung wie im Reiter **Monate** vom [externen Stromzähler](Energieverbrauchsberechnung.md), wenn einer eingetragen ist, sonst vom Zähler der Lambda. Unter der Tabelle steht, welcher es ist.
+
+**„!“ statt eines Werts** heißt: Die Zähler passen in diesem Monat nicht zusammen. Es wurde mehr eingespeist als erzeugt, die Wärmepumpe hat mehr verbraucht als das ganze Haus, oder die Statistik eines Zählers enthält einen negativen Wert. Prüfen Sie die gewählten Zähler. Negative Werte entstehen z. B., wenn ein Zähler ersetzt oder zurückgesetzt wurde; korrigieren lassen sie sich unter **Einstellungen** → **Werkzeuge** → **Statistik**. Solche Monate zählen nicht zur Summe. **„–“** steht, wenn einer der Zähler für den Monat keine Werte hat oder erst mitten im Monat begann.
+
+!!! note "Nur Anzeige"
+    Die Auswertung sendet nichts an die Lambda. Das ist Aufgabe der getrennten Option [PV-Überschuss nutzen](pv_ueberschuss_steuerung.md).
+
+#### Neu laden
+
+Ihr Browser merkt sich die vergangenen Monate, damit die Auswertung sofort erscheint. Beim Öffnen liest er nur die neuesten Werte nach und einmal am Tag alle.
+
+**↻ Neu laden** (ab Version 3.10.0) neben **⬇ CSV** liest sofort alle Jahre neu aus Home Assistant, auch Außentemperatur, PV-Ertrag und Strombezug. Das brauchen Sie, wenn Sie die Statistik nachträglich geändert haben, z. B. nach einer Korrektur unter **Entwicklerwerkzeuge** → **Statistik**, nach dem Übernehmen historischer Daten oder nach dem Einspielen eines Backups. Es kann einige Sekunden dauern; bis dahin bleiben die bisherigen Werte stehen. Der Knopf gilt für den Browser, in dem Sie ihn drücken.
 
 #### CSV-Datei
 
-**⬇ CSV** im Reiter **Monate** speichert alle aufgezeichneten Jahre der gewählten Wärmepumpe als Datei, eine Zeile je Monat und ohne Summen. Auf Deutsch trennt ein Semikolon die Spalten, und die Zahlen haben ein Dezimalkomma, passend zu einem deutschen Excel. Fehlende Werte bleiben leer. Unvollständige Werte nennt die Spalte „Unvollständig“. Stammen Werte vom Zähler der Lambda statt vom externen Zähler, nennt sie eine weitere Spalte „Zähler der Lambda“.
+**⬇ CSV** im Reiter **Monate** speichert alle aufgezeichneten Jahre der gewählten Wärmepumpe als Datei, eine Zeile je Monat und ohne Summen. Auf Deutsch trennt ein Semikolon die Spalten, und die Zahlen haben ein Dezimalkomma, passend zu einem deutschen Excel. Fehlende Werte bleiben leer. Unvollständige Werte nennt die Spalte „Unvollständig“. Stammen Werte vom Zähler der Lambda statt vom externen Zähler, nennt sie eine weitere Spalte „Zähler der Lambda“. In den Reitern **PV-Ertrag** und **Strombezug** enthält die Datei die Werte beider Reiter.
 
 #### Wenn Werte fehlen oder nicht zusammenpassen
 
 - **„…“ statt eines Werts:** Home Assistant rechnet die Monate noch zusammen. Beim ersten Öffnen in einem Browser kann das einige Sekunden dauern. Danach merkt sich der Browser die vergangenen Monate und fragt nur noch die neuen ab. Einmal am Tag lädt er alle Monate neu, damit auch Korrekturen an der Statistik erscheinen.
+- **Alte Werte oder Lücken, obwohl die Statistik in Home Assistant stimmt:** Der Browser zeigt noch die gemerkten Monate. [**↻ Neu laden**](#neu-laden) liest sie neu.
 - **Die Schaltfläche fehlt:** Alle Gesamtzähler der Wärmepumpe sind deaktiviert. Aktivieren Sie sie beim Gerät, z. B. „Heizenergie Gesamt“.
 - **Keine Werte gefunden:** Die Zähler sind vom Recorder ausgeschlossen, oder es gibt noch keine Statistik.
 - **Stern (\*):** Die Aufzeichnung dieses Zählers begann in diesem Monat, der Wert ist unvollständig. Begann nur einer der beiden Zähler für Strom und Wärme in diesem Monat, zeigt die Tabelle keine AZ, denn sie wäre falsch. Auch in der Summe zählt der Monat dann nicht für die AZ.
+- **„!“ statt eines Werts (ab Version 3.10.0):** Die Statistik dieses Zählers ist in dem Monat negativ, z. B. weil er zurückgesetzt oder über einen [Offset](offsets.md) verringert wurde. Solche Monate zählen nicht zur Summe, und in der CSV-Datei bleibt das Feld leer. Welche Monate es betrifft, steht unter der Tabelle. Bei „Wärmepumpe gesamt“ mit externem Stromzähler springt der Zähler der Lambda ein, wenn er für den Monat Werte hat. Korrigieren lässt sich die Statistik unter **Einstellungen** → **Werkzeuge** → **Statistik** beim betreffenden Zähler, danach [**↻ Neu laden**](#neu-laden). In den Reitern **PV-Ertrag** und **Strombezug** hat das „!“ [weitere Gründe](#pv-ertrag-und-strombezug).
 - **L an einem Wert (ab Version 3.9.1):** Bei „Wärmepumpe gesamt“ mit externem Stromzähler stammt dieser Wert vom Zähler der Lambda, weil der externe Zähler für den Monat keine vollständigen Werte hat, z. B. vor seiner Einrichtung. Die Lambda kann weniger Strom erfassen. Die AZ ist dann höher und nicht mit den übrigen Monaten vergleichbar. Die AZ des Jahres rechnet deshalb ohne diese Monate, solange es Monate mit dem externen Zähler gibt. Die Summe des Stroms enthält sie.
 - **Heizen und Brauchwasser sind leer, „Wärmepumpe gesamt“ nicht:** Die Betriebsarten zählt die Integration erst, seit es diese Zähler gibt. Strom und Wärme der ganzen Wärmepumpe zählt die Lambda selbst; sie reichen oft weiter zurück.
 - **Die AZ des Jahres weicht vom Sensor „COP Jährlich“ ab:** Die Auswertung rechnet nur mit Monaten, in denen Strom und Wärme aufgezeichnet wurden. Der Sensor teilt die ganze Wärme durch den ganzen Strom. Begann der Wärmezähler erst im Lauf des Jahres, ist sein Wert zu niedrig.

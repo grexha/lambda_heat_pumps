@@ -4,13 +4,15 @@ title: "Lambda Cockpit"
 
 # Lambda Cockpit
 
-*Zuletzt geändert am 29.12.2026*
+*Zuletzt geändert am 01.01.2027*
 
 Ab Version 3.7.0 bringt die Integration ein fertiges Dashboard mit: das **Lambda Cockpit**. Es zeigt die Wärmepumpe auf einer Seite, mit animierter Außeneinheit, Warmwasser, Puffer und Heizkreis im Stil der Lambda-Regelung, Heizkurve mit Wärmefahrplan, Schaltpunkten, Laufzeiten, Energie und Jahresarbeitszahl. Ab Version 3.9.0 zeigt die [Auswertung](lambda-cockpit-kacheln.md#auswertung) Strom, Wärme und Arbeitszahlen je Tag, Monat und Jahr. Dazu kommt eine Übersicht aller Entitäten der Integration, sortiert nach Modulen und mit einer Erklärung zu jedem Wert.
 
 Die Texte erscheinen auf Deutsch oder Englisch, je nach Sprache Ihres Benutzerprofils in Home Assistant.
 
 ## Dashboard installieren
+
+Richten Sie die Lambda ab Version 3.10.0 neu ein, ist das Cockpit schon eingeschaltet. Dann folgen Sie gleich ab Schritt 3. Bei früher eingerichteten Installationen schalten Sie es so ein:
 
 1. **Einstellungen** → **Geräte & Dienste** → Lambda → **Konfigurieren**.
 2. **Dashboard „Lambda Cockpit“ installieren** einschalten und **Absenden**.

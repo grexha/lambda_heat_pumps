@@ -4,7 +4,7 @@ title: "Features"
 
 # Features der Lambda Heat Pumps Integration
 
-*Zuletzt geändert am 30.12.2026*
+*Zuletzt geändert am 01.01.2027*
 
 Die Lambda Heat Pumps Integration bietet umfassende Funktionen zur Steuerung und Überwachung Ihrer Lambda-Wärmepumpe über Home Assistant. Hier finden Sie eine Übersicht aller verfügbaren Features.
 
@@ -17,7 +17,7 @@ Die Integration bringt ein fertiges Dashboard mit, das sich mit einem Schalter i
 - **Cockpit:** Betriebszustand mit animierter Außeneinheit, Vorlauf/Rücklauf, Verdichter, Leistung und Arbeitszahl, Kompressorstarts heute, Warmwasser, Puffer und Heizkreis im Stil der Lambda-Regelung, Heizkurve mit Außentemperatur laut Wärmefahrplan, aktuelle Schaltpunkte, Laufzeiten, Energie heute und Jahresarbeitszahl.
 - **Bedienung direkt im Cockpit:** Warmwasser-Solltemperatur, Heizkurven-Offset, Raum-Soll und maximale Puffertemperatur.
 - **Zirkulation und Warmwasser sofort starten (ab 3.8.0):** zwei Schaltflächen je Boiler (Register 2006 und 2007), auch im Cockpit. Nur mit dem neuen Display der Lambda und einer aktuellen Firmware, die diese Register ausliefert.
-- **Auswertung (ab 3.9.0):** Strom, Wärme, Arbeitszahl, Stunden und Starts für heute, gestern, Monat, Jahr und gesamt, dazu eine Monatstabelle mit CSV-Export, siehe [Auswertung](lambda-cockpit-kacheln.md#auswertung).
+- **Auswertung (ab 3.9.0):** Strom, Wärme, Arbeitszahl, Stunden und Starts für heute, gestern, Monat, Jahr und gesamt, dazu eine Monatstabelle mit CSV-Export, siehe [Auswertung](lambda-cockpit-kacheln.md#auswertung). Ab 3.10.0 mit Außentemperatur und, mit den Zählern Ihres Hauses, den Reitern [PV-Ertrag und Strombezug](lambda-cockpit-kacheln.md#pv-ertrag-und-strombezug).
 - **Solarthermie (ab 3.8.1):** Kachel mit Kollektor- und Speichertemperatur und dem Zustand des Solarmoduls, wenn die Lambda eines hat.
 - **Mehrere Heizkreise (ab 3.7.1):** Kachel Heizbetrieb je Heizkreis auf der Hauptseite und ein Reiter je Heizkreis mit Heizkurve, Schaltpunkt und Grenzwerten; dazu die Karte **Lambda Heizkreis** für eigene Dashboards.
 - **Hilfe zu jeder Kachel (ab 3.7.1):** Das **?** öffnet die Erklärung auf der Seite [Lambda Cockpit: die Kacheln](lambda-cockpit-kacheln.md).
@@ -152,6 +152,7 @@ Nach der Ersteinrichtung können Sie zusätzliche Einstellungen anpassen:
 - Raumthermostatsteuerung
 - Kühlen (Kühlkreis-Entität)
 - PV-Überschuss-Steuerung und Kodierung des PV-Überschusses
+- PV und Strombezug auswerten (neu ab 3.10.0)
 - Perioden-Energiesensoren aktivieren
 - Dashboard „Lambda Cockpit“ installieren (neu ab 3.7.0)
 

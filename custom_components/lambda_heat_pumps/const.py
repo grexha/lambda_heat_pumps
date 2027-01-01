@@ -102,8 +102,16 @@ CONF_ROOM_TEMPERATURE_ENTITY: Final = "room_temperature_entity_{0}"
 CONF_PV_POWER_SENSOR_ENTITY: Final = "pv_power_sensor_entity"
 CONF_PV_SURPLUS_MODE: Final = "pv_surplus_mode"
 DEFAULT_PV_SURPLUS_MODE: Final = "pos"
+# The cockpit's solar and grid analysis: statistic ids of the house's meters in
+# kWh. Display only; the solar surplus above is what is sent to the controller.
+CONF_ENERGY_REPORT: Final = "energy_report"
+CONF_PV_YIELD_METERS: Final = "pv_yield_meters"
+CONF_GRID_IMPORT_METERS: Final = "grid_import_meters"
+CONF_GRID_EXPORT_METERS: Final = "grid_export_meters"
+CONF_SEPARATE_GRID_METER: Final = "separate_grid_meter"
 PV_SURPLUS_MODE_OPTIONS: Final = ["pos", "neg"]
-# Ships the Lambda Cockpit dashboard (see dashboard.py). Opt-in: the dashboard
+# Ships the Lambda Cockpit dashboard (see dashboard.py). On for entries made since
+# 3.10, opt-in for older ones: the dashboard
 # only appears after a restart, and it creates the cockpit's settings entities.
 CONF_INSTALL_DASHBOARD: Final = "install_dashboard"
 # Winter: raise each circuit's room setpoint once the heat pump has defrosted a
@@ -276,6 +284,20 @@ DEFAULT_DEFROST_NORMAL_ROOM_TEMP: Final = 21.0
 # on gets the new one written once.
 DASHBOARD_LAYOUT_VERSION: Final = 1
 DASHBOARD_URL_PATH: Final = "lambda-cockpit"
+
+# Switches from the options that the cockpit only lists as on or off; the room
+# thermostat and the solar surplus carry more and are handled on their own.
+SHOWN_FUNCTIONS: Final = (
+    CONF_COOLING_MODE,
+    CONF_PERIOD_SENSORS_ENABLED,
+    CONF_INSTALL_DASHBOARD,
+    CONF_ENERGY_REPORT,
+)
+
+# The guide the options dialog links to.
+OPTIONS_DOCS_URL: Final = (
+    "https://grexha.github.io/lambda_heat_pumps/Anwender/optionen-config-flow/"
+)
 
 # The per-day counters the cockpit shows. With the dashboard installed they are
 # created enabled and left out of the per-period group toggle, which would

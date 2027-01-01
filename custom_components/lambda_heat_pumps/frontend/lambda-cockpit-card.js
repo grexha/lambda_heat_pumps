@@ -24,6 +24,10 @@ const LCC_HP2_KEYS = [
 const LCC_HP_SEL_KEY = "lambda-cockpit-hp-tiles";
 // The months of the analysis window, kept per browser.
 const LCC_MONTHS_KEY = "lambda-cockpit-months";
+// The outside temperature of those months, kept per browser.
+const LCC_TEMPS_KEY = "lambda-cockpit-temps";
+// The same for the house's meters.
+const LCC_HOUSE_KEY = "lambda-cockpit-house";
 const lccHp2 = (key) => key + "2";
 
 // The slots the card reads. Filled from the card config.
@@ -75,11 +79,11 @@ const LCC_TEXT = {
     switches: "Umschaltungen", energy_today: "ENERGIE HEUTE", power: "Strom", heat: "Wärme",
     heating: "Heizen", origin_today: "HERKUNFT HEUTE", pv_storage: "PV + Speicher",
     efficiency: "EFFIZIENZ (ZÄHLER)", jaz: "JAZ", total: "gesamt", since_ha: "seit HA",
-    report: "Auswertung", tab_overview: "Übersicht", tab_months: "Monate",
+    report: "Auswertung", tab_overview: "Übersicht", tab_months: "Monate", tab_pv: "PV-Ertrag", tab_grid: "Strombezug",
     p_today: "Heute", p_yesterday: "Gestern", p_month: "Monat", p_year: "Jahr", p_total: "Gesamt",
     overview_note: "Strom und Wärme in kWh. Heute und Gesamt sind die aktuellen Zählerstände; Gestern, Monat und Jahr (ohne externen Stromzähler bei „Wärmepumpe gesamt“ auch Heute) kommen aus der stündlich ergänzten Langzeitstatistik. Die AZ des Jahres rechnet nur mit Monaten, in denen Strom und Wärme aufgezeichnet wurden.",
     month: "Monat", sum: "Summe", all_modes: "Wärmepumpe gesamt", hours: "Std.", starts: "Starts", cooling: "Kühlen",
-    prev_year: "Vorheriges Jahr", next_year: "Nächstes Jahr", csv_title: "Alle Jahre als CSV-Datei speichern", csv_file: "lambda-monatswerte", incomplete: "Unvollständig", loading: "Lade …",
+    prev_year: "Vorheriges Jahr", next_year: "Nächstes Jahr", csv_title: "Alle Jahre als CSV-Datei speichern", reload: "Neu laden", reload_title: "Alle Monate neu aus Home Assistant lesen, z. B. nach einer Korrektur der Statistik", csv_file: "lambda-monatswerte", incomplete: "Unvollständig", loading: "Lade …",
     months_none: "Keine Werte gefunden. Sie kommen aus der Langzeitstatistik von Home Assistant; die Zähler müssen eingeschaltet sein und vom Recorder aufgezeichnet werden.",
     months_error: "Die Statistik ließ sich nicht laden",
     months_note: "Strom und Wärme in kWh. * = die Aufzeichnung begann in diesem Monat, der Wert ist unvollständig.",
@@ -87,6 +91,20 @@ const LCC_TEXT = {
     months_metered: "Wärmepumpe gesamt: alle Betriebsarten samt Standby, gemessen mit dem externen Zähler.",
     months_lambda: "L = Zähler der Lambda, weil der externe Zähler hier noch keine vollständigen Werte hat. Er kann weniger Strom erfassen, die AZ ist dann höher. Die AZ des Jahres rechnet ohne diese Monate, wenn es andere gibt.",
     from_lambda: "Zähler der Lambda",
+    h_pv: "PV-Ertrag", h_exp: "Eingespeist", h_self: "Selbst genutzt", h_hpPv: "≈ In die WP",
+    h_grid: "Netzbezug", h_hp: "Strom WP", h_fromPv: "≈ WP aus PV", h_fromGrid: "≈ WP aus Netz", h_part: "≈ Anteil am Bezug",
+    house_file: "lambda-pv-strombezug",
+    pv_note: "WP = Wärmepumpe. Werte in kWh, Prozent = Anteil am PV-Ertrag. Selbst genutzt = Ertrag − Einspeisung, auch über eine Batterie.",
+    grid_note: "WP = Wärmepumpe. Werte in kWh, Prozent = Anteil an ihrem Strom. Anteil am Bezug = welcher Teil des Netzbezugs auf die WP entfällt.",
+    approx_note: "≈ = gerechnet, nicht gemessen: Die Wärmepumpe bekommt denselben PV-Anteil wie das ganze Haus in diesem Monat. Summen mit ≈ enthalten nur Monate, in denen alle Zähler Werte haben.",
+    separate_note: "Die Wärmepumpe hat einen eigenen Netzanschlusszähler: Ihr Strom zählt ganz zum Netzbezug und ist darin enthalten.",
+    no_export_note: "Die Einspeisung ist nicht gemessen: Der ganze Ertrag gilt als selbst genutzt, die PV-Anteile sind Höchstwerte.",
+    no_meters: "Es sind noch keine Zähler gewählt: Einstellungen → Geräte & Dienste → Lambda Heat Pumps → Konfigurieren, „PV und Strombezug auswerten“.",
+    odd_note: "! = Die Zähler passen in diesem Monat nicht zusammen (negativer Wert in der Statistik, mehr eingespeist als erzeugt oder Wärmepumpe über dem Verbrauch des Hauses). Bitte die gewählten Zähler unter Konfigurieren prüfen.",
+    outside: "Außen", t_mean: "Mittel", t_min: "Minimum", t_max: "Maximum",
+    negative_note: "! = Die Statistik eines Zählers ist in diesem Monat negativ, z. B. weil er zurückgesetzt wurde. Der Monat fehlt in der Summe. Korrigieren: Einstellungen → Werkzeuge → Statistik, danach „Neu laden“.",
+    began_note: "* = die Aufzeichnung begann in diesem Monat, der Wert ist unvollständig.",
+    temp_note: "Außen: Mittel des Monats, darunter tiefster und höchster Wert der berechneten Außentemperatur der Lambda.",
     curve_title: "HEIZKURVE", curve: "Heizkurve", wfp_none: "Wärmefahrplan: keine Verschiebung",
     curve_offset: "Offset Heizkurve", offset_short: "Offset",
     hc_card: "Heizkreis {0}", vl_calc: "VL berechnet", vl_set: "VL Soll", vl_act: "VL ist", vl_dev: "Soll − berechnet",
@@ -116,6 +134,14 @@ const LCC_TEXT = {
     fn_pv_info: "Die Integration schickt alle paar Sekunden den Überschuss aus dem gewählten Sensor an den E-Manager der Lambda (Register 102). Darauf reagieren die PV-Erhöhungen von WW, Puffer und Heizkreis.",
     fn_room: "Raumtemperatur an Lambda",
     fn_room_info: "Die Integration schickt die Raumtemperatur des gewählten Fühlers an die Lambda (Register 5004, Raumaufschaltung).",
+    fn_cooling_mode_enabled: "Kühlen",
+    fn_cooling_mode_enabled_info: "Legt zu jedem Heizkreis einen Kühlkreis mit eigener Solltemperatur an.",
+    fn_period_sensors_enabled: "Perioden-Energiesensoren",
+    fn_period_sensors_enabled_info: "Schaltet zu jedem Zähler auch die Stunden-, 2h-, 4h-, Tages-, Monats-, Jahres- und Gestern-Sensoren ein. Die Auswertung braucht sie nicht.",
+    fn_install_dashboard: "Dashboard „Lambda Cockpit“",
+    fn_install_dashboard_info: "Die Integration legt dieses Dashboard an und schreibt es bei Bedarf neu. Ausschalten entfernt es samt eigener Änderungen.",
+    fn_energy_report: "PV und Strombezug auswerten",
+    fn_energy_report_info: "Ergänzt die Auswertung um die Reiter „PV-Ertrag“ und „Strombezug“ aus den Zählern des Hauses. Reine Anzeige, an die Lambda wird nichts gesendet.",
     foot: "Lambda Cockpit v{0} · Tippen auf einen Wert öffnet den Verlauf", error: "Lambda Cockpit Fehler",
     just_now: "gerade eben", since_min: "seit {0} min", since_h: "seit {0} h {1} min", since_d: "seit {0} d {1} h",
     never: "nie",
@@ -148,11 +174,11 @@ const LCC_TEXT = {
     switches: "switches", energy_today: "ENERGY TODAY", power: "Power", heat: "Heat",
     heating: "Heating", origin_today: "ORIGIN TODAY", pv_storage: "PV + battery",
     efficiency: "EFFICIENCY (COUNTERS)", jaz: "SCOP", total: "total", since_ha: "since HA",
-    report: "Analysis", tab_overview: "Overview", tab_months: "Months",
+    report: "Analysis", tab_overview: "Overview", tab_months: "Months", tab_pv: "Solar yield", tab_grid: "Grid supply",
     p_today: "Today", p_yesterday: "Yesterday", p_month: "Month", p_year: "Year", p_total: "Total",
     overview_note: "Power and heat in kWh. Today and Total are the counters' current values; Yesterday, Month and Year (without an external electricity meter also Today of the heat pump total) come from the long-term statistics, updated every hour. The year's COP only uses months in which both power and heat were recorded.",
     month: "Month", sum: "Total", all_modes: "Heat pump total", hours: "Hrs", starts: "Starts", cooling: "Cooling",
-    prev_year: "Previous year", next_year: "Next year", csv_title: "Save all years as a CSV file", csv_file: "lambda-monthly-values", incomplete: "Incomplete", loading: "Loading …",
+    prev_year: "Previous year", next_year: "Next year", csv_title: "Save all years as a CSV file", reload: "Reload", reload_title: "Read all months from Home Assistant again, e.g. after correcting the statistics", csv_file: "lambda-monthly-values", incomplete: "Incomplete", loading: "Loading …",
     months_none: "No values found. They come from Home Assistant's long-term statistics; the counters must be enabled and recorded.",
     months_error: "The statistics could not be loaded",
     months_note: "Power and heat in kWh. * = recording began in this month, the value is incomplete.",
@@ -160,6 +186,20 @@ const LCC_TEXT = {
     months_metered: "Heat pump total: all modes including standby, measured with the external meter.",
     months_lambda: "L = the Lambda's own counter, as the external meter has no complete values here yet. It can miss some of the power, which makes the COP higher. The year's COP leaves these months out if there are others.",
     from_lambda: "Lambda's own counter",
+    h_pv: "Solar yield", h_exp: "Fed in", h_self: "Used in the house", h_hpPv: "≈ Into the HP",
+    h_grid: "From the grid", h_hp: "HP power", h_fromPv: "≈ HP from solar", h_fromGrid: "≈ HP from the grid", h_part: "≈ Share of supply",
+    house_file: "lambda-solar-grid",
+    pv_note: "HP = heat pump. Values in kWh, per cent = share of the solar yield. Used in the house = yield − fed in, through a battery as well.",
+    grid_note: "HP = heat pump. Values in kWh, per cent = share of its power. Share of supply = how much of the grid supply went into the HP.",
+    approx_note: "≈ = calculated, not measured: the heat pump gets the same solar share as the whole house in that month. Totals with ≈ only contain months in which all meters have values.",
+    separate_note: "The heat pump has a grid meter of its own: all its power counts as grid supply and is contained in it.",
+    no_export_note: "What is fed in is not measured: the whole yield counts as used in the house, the solar shares are upper limits.",
+    no_meters: "No meters chosen yet: Settings → Devices & services → Lambda Heat Pumps → Configure, 'Analyse solar power and grid supply'.",
+    odd_note: "! = the meters do not fit together in this month (a negative value in the statistics, more fed in than produced, or the heat pump above the house's consumption). Please check the chosen meters under Configure.",
+    outside: "Outside", t_mean: "mean", t_min: "minimum", t_max: "maximum",
+    negative_note: "! = a counter's statistics are negative in this month, e.g. because it was reset. The month is missing from the total. To correct it: Settings → Tools → Statistics, then \"Reload\".",
+    began_note: "* = recording began in this month, the value is incomplete.",
+    temp_note: "Outside: the month's mean, below it the lowest and highest value of the Lambda's calculated outside temperature.",
     curve_title: "HEATING CURVE", curve: "Heating curve", wfp_none: "Heating schedule: no shift",
     curve_offset: "Heating curve offset", offset_short: "Offset",
     hc_card: "Heating circuit {0}", vl_calc: "Flow calc.", vl_set: "Flow set", vl_act: "Flow actual", vl_dev: "Set − calc.",
@@ -189,6 +229,14 @@ const LCC_TEXT = {
     fn_pv_info: "Every few seconds the integration sends the surplus from the chosen sensor to the Lambda's energy manager (register 102). The PV increases of hot water, buffer and heating circuit react to it.",
     fn_room: "Room temperature to Lambda",
     fn_room_info: "The integration sends the room temperature of the chosen sensor to the Lambda (register 5004, room influence).",
+    fn_cooling_mode_enabled: "Cooling",
+    fn_cooling_mode_enabled_info: "Adds a cooling circuit with a target temperature of its own to each heating circuit.",
+    fn_period_sensors_enabled: "Per-period energy sensors",
+    fn_period_sensors_enabled_info: "Also enables the hourly, 2h, 4h, daily, monthly, yearly and yesterday sensors of every counter. The analysis does not need them.",
+    fn_install_dashboard: "Lambda Cockpit dashboard",
+    fn_install_dashboard_info: "The integration creates this dashboard and rewrites it when needed. Switching it off removes it, including your own changes.",
+    fn_energy_report: "Solar and grid analysis",
+    fn_energy_report_info: "Adds the tabs \"Solar yield\" and \"Grid supply\" to the analysis, from the house's meters. Display only, nothing is sent to the Lambda.",
     foot: "Lambda Cockpit v{0} · tap a value for its history", error: "Lambda Cockpit error",
     just_now: "just now", since_min: "for {0} min", since_h: "for {0} h {1} min", since_d: "for {0} d {1} h",
     never: "never",
@@ -332,7 +380,19 @@ function lccClamp(v, a, b) {
   return Math.min(b, Math.max(a, v));
 }
 const lccGroupCols = (g) => ["input", "heat", "cop", "hours", "starts"].filter((c) => (c === "cop" ? g.heat : g[c]));
+// A "2026-1" as a number that can be compared.
+const lccOrder = (month) => {
+  const [y, m] = month.split("-").map(Number);
+  return y * 12 + m;
+};
+// A number for the CSV file, in the form of the user's language.
+const lccCsvNum = (v, digits = 2) => (Number.isNaN(v) ? "" : v.toFixed(digits).replace(".", LCC_LANG === "de" ? "," : "."));
+// The byte order mark tells Excel that the file is UTF-8.
+const lccCsvText = (lines) => "\ufeff" + lines.map((l) => l.join(LCC_LANG === "de" ? ";" : ",")).join("\r\n") + "\r\n";
 // Adds up what there is; NaN only if there is nothing.
+// A counter does not run backwards: below this, a month is a fault in its statistics (a
+// reset, a replaced meter), which would spoil the year. Above it, it is rounding.
+const lccBackwards = (v) => v < -1;
 const lccAdd = (a, b) => (Number.isNaN(b) ? a : Number.isNaN(a) ? b : a + b);
 
 // Monthly statistics rows as { "2026-1": change }, and the month the first one
@@ -353,19 +413,46 @@ function lccMonthly(rows) {
 }
 // The months this browser has read, per statistic id: their values, the first one, when
 // they were last completed (upto) and when they were last read as a whole (full).
-function lccReadMonths() {
+function lccReadMonths(key = LCC_MONTHS_KEY) {
   try {
-    return JSON.parse(localStorage.getItem(LCC_MONTHS_KEY)) || {};
+    return JSON.parse(localStorage.getItem(key)) || {};
   } catch (err) {
     return {};
   }
 }
-function lccKeepMonths(store) {
+function lccKeepMonths(store, key = LCC_MONTHS_KEY) {
   try {
-    localStorage.setItem(LCC_MONTHS_KEY, JSON.stringify(store));
+    localStorage.setItem(key, JSON.stringify(store));
   } catch (err) {
     // Without storage they are read as a whole every time.
   }
+}
+// Has everything kept read again as a whole the next time. It stays until the new
+// values are there, so a failed query does not leave the window empty.
+function lccExpireMonths() {
+  for (const key of [LCC_MONTHS_KEY, LCC_HOUSE_KEY]) {
+    const store = lccReadMonths(key);
+    for (const id of Object.keys(store)) store[id] = { ...store[id], full: 0 };
+    lccKeepMonths(store, key);
+  }
+  lccKeepMonths({ ...lccReadMonths(LCC_TEMPS_KEY), full: 0 }, LCC_TEMPS_KEY);
+}
+// Daily temperature rows as { "2026-1": { sum, n, min, max } }, n being the days. Days on
+// which the controller had no sensor value (-300 °C) are left out.
+function lccTempMonths(rows, unit) {
+  const lowest = unit === "°F" ? -58 : -50;
+  const months = {};
+  for (const r of rows || []) {
+    if (typeof r.mean !== "number" || r.min < lowest) continue;
+    const d = new Date(new Date(r.start).getTime() + 12 * 36e5);
+    const key = `${d.getFullYear()}-${d.getMonth() + 1}`;
+    const m = (months[key] = months[key] || { sum: 0, n: 0, min: r.min, max: r.max });
+    m.sum += r.mean;
+    m.n += 1;
+    m.min = Math.min(m.min, r.min);
+    m.max = Math.max(m.max, r.max);
+  }
+  return months;
 }
 // Today's and yesterday's change out of daily statistics rows. A row starts at midnight
 // in Home Assistant's time zone; noon of it is the same day in the browser's.
@@ -442,7 +529,21 @@ function lccTempColor(t, lo = 20, hi = 55) {
 const LCC_LIVE_FEATURES = {
   room_thermostat: ["hc_state", "room_thermostat"],
   pv_surplus: ["pv_surplus", "pv_surplus"],
+  cooling_mode_enabled: ["pv_surplus", "cooling_mode_enabled"],
+  period_sensors_enabled: ["pv_surplus", "period_sensors_enabled"],
+  install_dashboard: ["pv_surplus", "install_dashboard"],
+  energy_report: ["pv_surplus", "energy_report"],
 };
+// The switches of the integration's options, in the order of its dialog:
+// [feature, icon, text].
+const LCC_FUNCTIONS = [
+  ["room_thermostat", "🏠", "fn_room"],
+  ["cooling_mode_enabled", "❄️", "fn_cooling_mode_enabled"],
+  ["pv_surplus", "☀️", "fn_pv"],
+  ["period_sensors_enabled", "📊", "fn_period_sensors_enabled"],
+  ["install_dashboard", "🖥️", "fn_install_dashboard"],
+  ["energy_report", "🔌", "fn_energy_report"],
+];
 const LCC_LIVE_ENTITIES = {
   room: ["hc_state", "room_sensor"],
   pv_source: ["pv_surplus", "pv_source"],
@@ -470,10 +571,9 @@ class LambdaCockpitCard extends HTMLElement {
       tariffs: { standard: { name: "Standard", price: null, color: "#60a5fa" }, windows: [] },
       ...config,
       entities: { sun: "sun.sun", ...(config.entities || {}) },
-      features: {
-        room_thermostat: !!(config.features && config.features.room_thermostat),
-        pv_surplus: !!(config.features && config.features.pv_surplus),
-      },
+      features: Object.fromEntries(
+        LCC_FUNCTIONS.map(([name]) => [name, !!(config.features && config.features[name])])
+      ),
     };
     this._sig = "";
     if (!this.shadowRoot) {
@@ -909,13 +1009,17 @@ class LambdaCockpitCard extends HTMLElement {
     } else if (act === "months") {
       this._popup = "months";
       this._monthYear = new Date().getFullYear();
-      this._loadMonths();
+      this._loadReport();
     } else if (act === "month-tab") {
       this._monthTab = el.dataset.tab;
       this._render();
     } else if (act === "month-year") {
       this._monthYear += parseInt(el.dataset.dir, 10);
       this._render();
+    } else if (act === "month-reload") {
+      if (this._reportBusy()) return;
+      lccExpireMonths();
+      this._loadReport();
     } else if (act === "month-csv") {
       this._saveMonthsCsv();
     } else if (act === "month-group") {
@@ -1486,7 +1590,7 @@ class LambdaCockpitCard extends HTMLElement {
         ${on ? ext : ""}
       </div>`;
     };
-    const nOn = ["pv_surplus", "room_thermostat"].filter((k) => this._f(k)).length;
+    const nOn = LCC_FUNCTIONS.filter(([k]) => this._f(k)).length;
     // A heat pump counter; with a second heat pump both, side by side.
     const counter = (key, label) => {
       const v = (k) => `<b data-ent="${lccEsc(this._id(k))}">${lccFmt(this._n(k), 0)}</b>`;
@@ -1497,7 +1601,7 @@ class LambdaCockpitCard extends HTMLElement {
     return `
     <div class="modal" data-act="close-popup">
       <div class="mbox" data-act="noop">
-        <div class="mhead"><b>🤖 ${L("popup_title")}</b>${this._help("aktionen")}<span class="mx" data-act="close-popup">✕</span></div>
+        <div class="mhead"><b>🤖 ${L("popup_title")}</b>${this._help("funktionen-zahler")}<span class="mx" data-act="close-popup">✕</span></div>
         <div class="panel">
           <div class="ph">🧮 ${L("counters")}</div>
           <div class="counters c3">
@@ -1508,10 +1612,9 @@ class LambdaCockpitCard extends HTMLElement {
         </div>
         ${this._config.details_path ? `<button class="act ghost wide" data-act="nav" data-path="${lccEsc(this._config.details_path)}"><span>📋</span>${L("all_entities")}</button>` : ""}
         <div class="agrp">
-          <div class="agh"><span>🎛️</span><div><b>${L("functions")}</b><em>${L("functions_sub")}</em></div><i>${nOn}/2 ${L("active")}</i></div>
+          <div class="agh"><span>🎛️</span><div><b>${L("functions")}</b><em>${L("functions_sub")}</em></div><i>${nOn}/${LCC_FUNCTIONS.length} ${L("active")}</i></div>
           <div class="agb">
-            ${fn("pv_surplus", L("fn_pv"), "☀️", L("fn_pv_info"))}
-            ${fn("room_thermostat", L("fn_room"), "🏠", L("fn_room_info"))}
+            ${LCC_FUNCTIONS.map(([key, icon, text]) => fn(key, L(text), icon, L(text + "_info"))).join("")}
           </div>
         </div>
       </div>
@@ -1607,7 +1710,7 @@ class LambdaCockpitCard extends HTMLElement {
     if (cursor < 24) segs += `<div class="seg" style="left:${(cursor / 24) * 100}%;width:${((24 - cursor) / 24) * 100}%;background:${tf.standard.color}">${lccFmt(tf.standard.price, 2)}</div>`;
 
     const wwNow = op.mode === "ww";
-    const fnOn = ["pv_surplus", "room_thermostat"].filter((k) => this._f(k)).length;
+    const fnOn = LCC_FUNCTIONS.filter(([k]) => this._f(k)).length;
 
     const cell = (key, label, value, extra = "") =>
       `<div class="bd" data-ent="${lccEsc(this._id(key))}"><span>${label}</span><b>${value}</b>${extra}</div>`;
@@ -1870,6 +1973,14 @@ class LambdaCockpitCard extends HTMLElement {
     return ids;
   }
 
+  // All three parts of the analysis window.
+  _loadReport() {
+    return Promise.all([this._loadMonths(), this._loadTemps(), this._loadHouse()]);
+  }
+  _reportBusy() {
+    return !!(this._monthsBusy || this._tempsBusy || this._houseBusy);
+  }
+
   // The monthly change of every counter, over all years, and the daily one of today and
   // yesterday, from Home Assistant's long-term statistics. Home Assistant adds a month up
   // from its hourly rows, which takes seconds over years. So the browser keeps the months:
@@ -1897,42 +2008,288 @@ class LambdaCockpitCard extends HTMLElement {
     if (known) show();
     else this._render();
     if (!read) return;
-    const ask = (period, start) => this._hass.callWS({
-      type: "recorder/statistics_during_period", start_time: new Date(start).toISOString(), statistic_ids: ids,
-      period, types: ["change"], units: { energy: "kWh", duration: "h" },
-    });
     const days = async () => {
-      const rows = await ask("day", now - 3 * 864e5);
+      const rows = await this._changes(ids, "day", now - 3 * 864e5);
       this._days = perPump((id) => lccDays(rows[id]));
       this._render();
     };
-    const months = async () => {
-      if (known) {
-        // From the month of the last visit, which was not over yet; a day earlier, as
-        // the last hours of a month are only added after it.
-        const rows = await ask("month", Math.min(...ids.map((id) => store[id].upto)) - 864e5);
-        for (const id of ids) {
-          const { values, first } = lccMonthly(rows[id]);
-          store[id] = { ...store[id], values: { ...store[id].values, ...values }, first: store[id].first || first, upto: now };
-        }
-        lccKeepMonths(store);
-        show();
-      }
-      if (!known || ids.some((id) => now - store[id].full > 864e5)) {
-        const rows = await ask("month", Date.UTC(2000, 0, 1));
-        for (const id of ids) store[id] = { ...lccMonthly(rows[id]), upto: now, full: now };
-        lccKeepMonths(store);
-        show();
-      }
-    };
     try {
-      await Promise.all([days(), months()]);
+      await Promise.all([days(), this._readMonths(ids, store, LCC_MONTHS_KEY, show)]);
     } catch (err) {
       console.error(err);
       this._monthError = String((err && err.message) || err);
     }
     this._monthsBusy = false;
     this._render();
+  }
+
+  // The change of these counters per day or month, from Home Assistant's statistics.
+  _changes(ids, period, start) {
+    return this._hass.callWS({
+      type: "recorder/statistics_during_period", start_time: new Date(start).toISOString(), statistic_ids: ids,
+      period, types: ["change"], units: { energy: "kWh", duration: "h" },
+    });
+  }
+
+  // Brings the kept months of these counters up to date, and calls show after each step.
+  async _readMonths(ids, store, storeKey, show) {
+    const now = Date.now();
+    const known = ids.every((id) => store[id]);
+    if (known) {
+      // From the month of the last visit, which was not over yet; a day earlier, as
+      // the last hours of a month are only added after it.
+      const rows = await this._changes(ids, "month", Math.min(...ids.map((id) => store[id].upto)) - 864e5);
+      for (const id of ids) {
+        const { values, first } = lccMonthly(rows[id]);
+        store[id] = { ...store[id], values: { ...store[id].values, ...values }, first: store[id].first || first, upto: now };
+      }
+      lccKeepMonths(store, storeKey);
+      show();
+    }
+    if (!known || ids.some((id) => now - store[id].full > 864e5)) {
+      const rows = await this._changes(ids, "month", Date.UTC(2000, 0, 1));
+      for (const id of ids) store[id] = { ...lccMonthly(rows[id]), upto: now, full: now };
+      lccKeepMonths(store, storeKey);
+      show();
+    }
+  }
+
+  // The house's meters chosen in the integration's options, and their months. Without
+  // the option there is no `_house`, and the window has no tabs for it.
+  async _loadHouse() {
+    if (this._houseBusy) return;
+    this._houseBusy = true;
+    this._houseError = "";
+    try {
+      const meters = await this._hass.callWS({ type: "lambda_heat_pumps/energy_report", entity_id: this._config.entities.op });
+      if (!meters.enabled) {
+        this._house = undefined;
+      } else if (!meters.pv.length && !meters.import.length) {
+        // Switched on without going through the step that asks for them.
+        this._house = { meters, series: {} };
+      } else {
+        const ids = [...new Set([...meters.pv, ...meters.import, ...meters.export])];
+        const store = lccReadMonths(LCC_HOUSE_KEY);
+        const show = () => {
+          this._house = { meters, series: Object.fromEntries(ids.map((id) => [id, store[id]])) };
+          this._render();
+        };
+        if (ids.every((id) => store[id])) show();
+        else this._house = { meters };
+        this._render();
+        await this._readMonths(ids, store, LCC_HOUSE_KEY, show);
+      }
+    } catch (err) {
+      console.error(err);
+      this._houseError = String((err && err.message) || err);
+    }
+    this._houseBusy = false;
+    this._render();
+  }
+
+  // One year of the house next to the shown heat pump: twelve months and their sum.
+  // What is used in the house comes from the roof (yield − fed in) or from the grid; the
+  // heat pump gets the same mix. A battery needs no meter for that: charged from the roof
+  // it is part of the one, charged from the grid of the other.
+  _houseRows(year, sfx) {
+    const { meters, series } = this._house;
+    const meter = (ids, m) => {
+      const all = ids.map((id) => series[id]);
+      const firsts = all.map((s) => s.first).filter(Boolean).map(lccOrder);
+      const values = all.map((s) => s.values[`${year}-${m}`]).map((v) => (v === undefined ? NaN : v));
+      const odd = values.some(lccBackwards);
+      return { v: odd ? NaN : values.reduce(lccAdd, NaN), began: firsts.length > 0 && Math.min(...firsts) === year * 12 + m, odd };
+    };
+    const pumps = Object.fromEntries((this._has("op2") ? ["", "2"] : [""]).map((s) =>
+      [s, this._monthRows((this._months || {})[s] || {}, year, this._monthGroups(s))[0].months]));
+    const ratio = (a, b) => (b > 0 ? a / b : NaN);
+    const months = Array.from({ length: 12 }, (_, i) => {
+      const [pv, imp, exp] = [meters.pv, meters.import, meters.export].map((ids) => meter(ids, i + 1));
+      const hp = pumps[sfx][i].input;
+      const pumpOdd = Object.values(pumps).some((rows) => rows[i].input.odd);
+      const allPumps = pumpOdd ? NaN : Object.values(pumps).map((rows) => rows[i].input.v).reduce(lccAdd, NaN);
+      const measured = meters.export.length > 0;
+      const left = measured ? pv.v - exp.v : pv.v;
+      const self = { v: Math.max(0, left), began: pv.began || (measured && exp.began) };
+      const used = self.v + imp.v;
+      const broken = pv.odd || (measured && exp.odd);
+      const odd = broken || imp.odd || hp.odd || left < -1 || (!meters.separate && allPumps > used * 1.05 + 1);
+      // Meters that began at different times within a month cannot be set against each other.
+      const together = pv.began === imp.began && (!measured || pv.began === exp.began);
+      const solar = meters.separate ? 0 : together && !odd ? ratio(self.v, used) : NaN;
+      const fromPv = { v: hp.v * solar, began: hp.began, odd };
+      const fromGrid = { v: hp.v - hp.v * solar, began: hp.began, odd };
+      const grid = meters.separate ? { v: imp.v + allPumps, began: imp.began || hp.began, odd: imp.odd || pumpOdd } : imp;
+      const part = hp.began === imp.began ? ratio(fromGrid.v, grid.v) : NaN;
+      return { pv, exp, self: { ...self, odd: broken || left < -1 }, hpPv: fromPv, grid, hp, fromPv, fromGrid, part: { v: part, odd: odd || grid.odd } };
+    });
+    const sum = {};
+    for (const c of ["pv", "exp", "self", "hpPv", "grid", "hp", "fromPv", "fromGrid"]) {
+      sum[c] = { v: months.map((row) => row[c].v).reduce(lccAdd, NaN), lambda: c === "hp" && months.some((row) => row.hp.lambda && row.hp.v > 0) };
+    }
+    // The year's shares, over the months that have both values.
+    const over = (a, b) => {
+      const both = months.filter((row) => !Number.isNaN(row[a].v) && !Number.isNaN(row[b].v));
+      const add = (c) => both.reduce((total, row) => total + row[c].v, 0);
+      return ratio(add(a), add(b));
+    };
+    sum.part = { v: over("fromGrid", "grid") };
+    for (const row of months) {
+      row.self.share = ratio(row.self.v, row.pv.v);
+      row.hpPv = { ...row.hpPv, share: ratio(row.hpPv.v, row.pv.v) };
+      row.fromPv.share = ratio(row.fromPv.v, row.hp.v);
+      row.fromGrid.share = ratio(row.fromGrid.v, row.hp.v);
+    }
+    sum.self.share = over("self", "pv");
+    sum.hpPv.share = over("hpPv", "pv");
+    sum.fromPv.share = over("fromPv", "hp");
+    sum.fromGrid.share = over("fromGrid", "hp");
+    return { months, sum };
+  }
+
+  // The columns of the two tabs; what the options leave without meaning is left out.
+  _houseCols(tab) {
+    const { meters } = this._house;
+    if (tab === "pv") return ["pv", ...(meters.export.length ? ["exp", "self"] : []), ...(meters.separate ? [] : ["hpPv"])];
+    return ["grid", "hp", ...(meters.separate ? [] : ["fromPv", "fromGrid"]), "part"];
+  }
+
+  _houseTable(tab, year, now, sfx) {
+    const { meters } = this._house;
+    const { months, sum } = this._houseRows(year, sfx);
+    const cols = this._houseCols(tab);
+    const percent = (v) => (Number.isNaN(v) ? "–" : `${lccFmt(v * 100, 0)} %`);
+    const cells = (row, empty) => cols.map((c) => {
+      if (empty) return "<td></td>";
+      const { v, began, lambda, odd, share } = row[c];
+      const mark = odd ? "!" : v > 0 ? `${began ? "*" : ""}${lambda ? "L" : ""}` : "";
+      const small = share === undefined || Number.isNaN(share) ? "" : `<small>${percent(share)}</small>`;
+      return `<td>${c === "part" ? percent(v) : lccFmt(v, v >= 100 ? 0 : 1)}${mark && `<sup>${mark}</sup>`}${small}</td>`;
+    }).join("");
+    const rows = months.map((row, m) => {
+      const current = year === now.getFullYear() && m === now.getMonth();
+      const future = year === now.getFullYear() && m > now.getMonth();
+      const name = new Date(year, m, 1).toLocaleString(LCC_LOCALE(), { month: "short" });
+      return `<tr class="${current ? "cur" : ""}"><th scope="row">${name}</th>${this._tempCell(year, m + 1, future)}${cells(row, future)}</tr>`;
+    }).join("");
+    const shown = months.flatMap((row) => cols.map((c) => row[c]));
+    const notes = [
+      L(tab === "pv" ? "pv_note" : "grid_note"),
+      L(meters.separate ? "separate_note" : "approx_note"),
+      !meters.export.length && L("no_export_note"),
+      this._oddNote("odd_note", year, months.map((row) => cols.map((c) => row[c]))),
+      shown.some((x) => x.began && x.v > 0) && L("began_note"),
+      this._hasTemps() && L("temp_note"),
+      tab === "grid" && this._monthSource(sfx, shown),
+    ];
+    return `
+        <div class="mscroll house"><table>
+          <thead><tr><th rowspan="2">${L("month")}</th>${this._tempHead()}${cols.map((c) => `<th>${L("h_" + c)}</th>`).join("")}</tr></thead>
+          <tbody>${rows}</tbody>
+          <tfoot><tr><th scope="row">${L("sum")}</th>${this._tempCell(year)}${cells(sum)}</tr></tfoot>
+        </table></div>
+        <div class="hint">${notes.filter(Boolean).join("<br>")}</div>`;
+  }
+
+  // Every recorded month of both tabs as CSV.
+  _houseCsv() {
+    const sfx = this._hpSfx("months");
+    const cols = [...new Set([...this._houseCols("pv"), ...this._houseCols("grid")])].filter((c) => c !== "hpPv");
+    const shares = { self: "h_pv", fromPv: "h_hp", fromGrid: "h_hp" };
+    const now = new Date();
+    const first = Math.min(...Object.values(this._house.series).filter((s) => s.first).map((s) => lccOrder(s.first))) - 1;
+    const last = now.getFullYear() * 12 + now.getMonth();
+    const name = (c) => L("h_" + c).replace("≈ ", "");
+    const temps = this._hasTemps() ? ["mean", "min", "max"] : [];
+    const lines = [[
+      L("month"), ...temps.map((c) => `${L("outside")} ${L("t_" + c)} (${this._temps.unit})`),
+      ...cols.flatMap((c) => [`${name(c)} (${c === "part" ? "%" : "kWh"})`, ...(shares[c] ? [`${name(c)} (% ${L(shares[c])})`] : [])]),
+      L("incomplete"), L("from_lambda"),
+    ]];
+    const years = {};
+    for (let i = first; i <= last; i++) {
+      const y = Math.floor(i / 12);
+      const m = (i % 12) + 1;
+      years[y] = years[y] || this._houseRows(y, sfx).months;
+      const row = years[y][m - 1];
+      const marked = (mark) => cols.filter((c) => row[c][mark] && row[c].v > 0).map(name).join(" / ");
+      lines.push([
+        `${y}-${String(m).padStart(2, "0")}`, ...temps.map((c) => lccCsvNum(this._temp(y, m)[c])),
+        ...cols.flatMap((c) => [lccCsvNum(row[c].v * (c === "part" ? 100 : 1)), ...(shares[c] ? [lccCsvNum(row[c].share * 100)] : [])]),
+        marked("began"), marked("lambda"),
+      ]);
+    }
+    const from = Math.floor(first / 12);
+    const span = from === now.getFullYear() ? from : `${from}-${now.getFullYear()}`;
+    return { name: `${L("house_file")}-${LCC_LANG === "de" ? "wp" : "hp"}${sfx || "1"}-${span}.csv`, text: lccCsvText(lines) };
+  }
+
+  // The outside temperature per month, for the tables. Read by the day, so that a single
+  // day without a sensor value does not spoil its month. Kept like the counters' months.
+  async _loadTemps() {
+    const id = this._config.entities.atcalc;
+    const s = id && this._hass.states[id];
+    if (!s || this._tempsBusy) return;
+    this._tempsBusy = true;
+    const unit = s.attributes.unit_of_measurement;
+    const now = Date.now();
+    const kept = lccReadMonths(LCC_TEMPS_KEY);
+    const known = kept.id === id && kept.unit === unit;
+    if (known) {
+      this._temps = kept;
+      this._render();
+    }
+    const whole = !known || now - kept.full > 864e5;
+    // Else from the month of the last visit on; that one is replaced, not added to.
+    const last = new Date(kept.upto);
+    const from = whole ? new Date(Date.UTC(2000, 0, 1)) : new Date(last.getFullYear(), last.getMonth(), 1);
+    try {
+      const rows = await this._hass.callWS({
+        type: "recorder/statistics_during_period", start_time: from.toISOString(), statistic_ids: [id],
+        period: "day", types: ["mean", "min", "max"],
+      });
+      const months = { ...(whole ? {} : kept.months), ...lccTempMonths(rows[id], unit) };
+      this._temps = { id, unit, months, upto: now, full: whole ? now : kept.full };
+      lccKeepMonths(this._temps, LCC_TEMPS_KEY);
+    } catch (err) {
+      // The tables do without the column.
+      console.error(err);
+    }
+    this._tempsBusy = false;
+    this._render();
+  }
+
+  // A month's outside temperature (m from 1), or without m the year's. The year has a mean
+  // only with all its months: half a winter says nothing about a year.
+  _temp(year, m) {
+    const months = (this._temps || {}).months || {};
+    const of = (i) => months[`${year}-${i}`];
+    if (m) {
+      const t = of(m);
+      const began = t && t.n < new Date(year, m, 0).getDate() && Object.keys(months)[0] === `${year}-${m}`;
+      return t ? { mean: t.sum / t.n, min: t.min, max: t.max, began } : { mean: NaN, min: NaN, max: NaN };
+    }
+    const all = Array.from({ length: 12 }, (_, i) => of(i + 1)).filter(Boolean);
+    if (!all.length) return { mean: NaN, min: NaN, max: NaN };
+    const add = (c) => all.reduce((sum, t) => sum + t[c], 0);
+    return { mean: all.length === 12 ? add("sum") / add("n") : NaN, min: Math.min(...all.map((t) => t.min)), max: Math.max(...all.map((t) => t.max)) };
+  }
+
+  _hasTemps() {
+    return Object.keys((this._temps || {}).months || {}).length > 0;
+  }
+
+  // The column next to the month, the same in every monthly table.
+  _tempCell(year, m, future) {
+    if (!this._hasTemps()) return "";
+    if (future) return '<td class="at"></td>';
+    const { mean, min, max, began } = this._temp(year, m);
+    const range = Number.isNaN(min) ? "" : `<small>${lccFmt(min)} … ${lccFmt(max)}</small>`;
+    return `<td class="at">${lccFmt(mean)}${began ? "<sup>*</sup>" : ""}${range}</td>`;
+  }
+
+  _tempHead() {
+    return this._hasTemps() ? `<th rowspan="2" class="at">${L("outside")}<small>${lccEsc(this._temps.unit)}</small></th>` : "";
   }
 
   // One year of the table: per group the twelve months and their sum. A month's
@@ -1945,12 +2302,14 @@ class LambdaCockpitCard extends HTMLElement {
     const at = (key, m) => {
       if (Array.isArray(key)) {
         const parts = key.map((one) => at(one, m));
-        return { v: parts.map((p) => p.v).reduce(lccAdd, NaN), began: parts.some((p) => p.began && p.v > 0) };
+        const odd = parts.some((p) => p.odd);
+        return { v: odd ? NaN : parts.map((p) => p.v).reduce(lccAdd, NaN), began: parts.some((p) => p.began && p.v > 0), odd };
       }
       const one = series[key] || { values: {} };
       const month = `${year}-${m}`;
       const v = one.values[month];
-      return { v: v === undefined ? NaN : v, began: one.first === month };
+      const odd = lccBackwards(v);
+      return { v: v === undefined || odd ? NaN : v, began: one.first === month, odd };
     };
     // Whether every mode that used power has its heat over the same time.
     const matched = (g, m) => [g.heat].flat().every((key, i) => {
@@ -1958,14 +2317,10 @@ class LambdaCockpitCard extends HTMLElement {
       const heat = at(key, m);
       return !(input.v > 0) || (!Number.isNaN(heat.v) && input.began === heat.began);
     });
-    const order = (month) => {
-      const [y, m] = month.split("-").map(Number);
-      return y * 12 + m;
-    };
     const cell = (g, c, m) => {
       const own = at(g[c], m);
       if (!g.lambda || !g.lambda[c]) return own;
-      const firsts = g[c].map((key) => (series[key] || {}).first).filter(Boolean).map(order);
+      const firsts = g[c].map((key) => (series[key] || {}).first).filter(Boolean).map(lccOrder);
       const began = Math.min(...firsts) === year * 12 + m;
       if (!Number.isNaN(own.v) && !began && (c === "input" || matched(g, m))) return own;
       const other = at(g.lambda[c], m);
@@ -1984,7 +2339,7 @@ class LambdaCockpitCard extends HTMLElement {
           const filled = row.input.filled || row.heat.filled;
           const ok = row.input.v > 0 && !Number.isNaN(row.heat.v) && (filled ? row.input.began === row.heat.began : matched(g, m));
           const lambda = !!(row.input.lambda || row.heat.lambda);
-          row.cop = { v: ok && row.heat.v > 0 ? row.heat.v / row.input.v : NaN, lambda };
+          row.cop = { v: ok && row.heat.v > 0 ? row.heat.v / row.input.v : NaN, lambda, odd: !!(row.input.odd || row.heat.odd) };
           if (ok) {
             const of = ratio[lambda ? "lambda" : "metered"];
             of.input += row.input.v;
@@ -2056,6 +2411,14 @@ class LambdaCockpitCard extends HTMLElement {
     });
   }
 
+  // The explanation of the "!" in a monthly table, with the months that have one: the mark
+  // is small, and a month next to it may look just as odd without being negative.
+  _oddNote(key, year, months) {
+    const names = months.flatMap((cells, m) =>
+      (cells.some((x) => x.odd) ? [new Date(year, m, 1).toLocaleString(LCC_LOCALE(), { month: "short" })] : []));
+    return names.length ? L(key).replace("! =", `! (${names.join(", ")}) =`) : "";
+  }
+
   _overviewHtml(sfx, now) {
     const periods = ["today", "yesterday", "month", "year", "total"];
     const any = (g) => Object.values(g.rows).some((row) => periods.some((p) => row[p].v > 0));
@@ -2071,14 +2434,15 @@ class LambdaCockpitCard extends HTMLElement {
             <table>
               <thead><tr><td></td>${periods.map((p) => `<th>${L("p_" + p)}</th>`).join("")}</tr></thead>
               <tbody>${["input", "heat", "cop", "hours", "starts"].filter((c) => g.rows[c]).map((c) => `<tr class="r-${c}"><th scope="row">${names[c]}</th>${periods.map((p) => {
-                const { v, ent, lambda } = g.rows[c][p];
-                return `<td><span ${ent ? `data-ent="${lccEsc(ent)}"` : ""}>${Number.isNaN(v) && waiting(p) ? "…" : show(c, v)}</span>${lambda && v > 0 ? "<sup>L</sup>" : ""}</td>`;
+                const { v, ent, lambda, odd } = g.rows[c][p];
+                return `<td><span ${ent ? `data-ent="${lccEsc(ent)}"` : ""}>${Number.isNaN(v) && waiting(p) ? "…" : show(c, v)}</span>${odd ? "<sup>!</sup>" : lambda && v > 0 ? "<sup>L</sup>" : ""}</td>`;
               }).join("")}</tr>`).join("")}</tbody>
             </table>
           </div>`;
+    const cells = all.filter((g) => g.id !== "cooling" || any(g)).flatMap((g) => Object.values(g.rows).flatMap((row) => [row.month, row.year]));
     return `
         <div class="ovs">${all.filter((g) => g.id !== "cooling" || any(g)).map(panel).join("")}</div>
-        <div class="hint">${L("overview_note")}<br>${this._monthSource(sfx, all.flatMap((g) => Object.values(g.rows).flatMap((row) => [row.month, row.year])))}</div>`;
+        <div class="hint">${L("overview_note")}<br>${cells.some((x) => x.odd) ? `${L("negative_note")}<br>` : ""}${this._monthSource(sfx, cells)}</div>`;
   }
 
   // What the whole heat pump's values are measured with, and the mark in the cells, if any.
@@ -2105,17 +2469,19 @@ class LambdaCockpitCard extends HTMLElement {
     const cooled = Object.values(years).some((all) => all.some((g) => g.id === "cooling" && (g.sum.input.v > 0 || g.sum.starts.v > 0)));
     const german = LCC_LANG === "de";
     const names = { input: `${L("power")} (kWh)`, heat: `${L("heat")} (kWh)`, cop: L("cop"), hours: L("hours"), starts: L("starts") };
-    const num = (v, c) => (Number.isNaN(v) ? "" : c === "starts" ? String(Math.round(v)) : v.toFixed(2).replace(".", german ? "," : "."));
+    const num = (v, c) => lccCsvNum(v, c === "starts" ? 0 : 2);
     const cols = Object.values(years)[0]
       .filter((g) => g.id !== "cooling" || cooled)
       .flatMap((g) => g.cols.map((c) => ({ group: g.id, c, name: `${L(g.id)} ${names[c]}` })));
     const marked = Object.values(years).some((all) => all.some((g) => g.months.some((row) => Object.values(row).some((x) => x.lambda && x.v > 0))));
-    const lines = [[L("month"), ...cols.map((x) => x.name), L("incomplete"), ...(marked ? [L("from_lambda")] : [])]];
+    const temps = this._hasTemps() ? ["mean", "min", "max"] : [];
+    const lines = [[L("month"), ...temps.map((c) => `${L("outside")} ${L("t_" + c)} (${this._temps.unit})`), ...cols.map((x) => x.name), L("incomplete"), ...(marked ? [L("from_lambda")] : [])]];
     for (let i = first; i <= last; i++) {
       const y = Math.floor(i / 12);
       const cells = cols.map((x) => years[y].find((g) => g.id === x.group).months[i % 12][x.c]);
       lines.push([
         `${y}-${String((i % 12) + 1).padStart(2, "0")}`,
+        ...temps.map((c) => num(this._temp(y, (i % 12) + 1)[c])),
         ...cells.map((cell, n) => num(cell.v, cols[n].c)),
         ...["began", ...(marked ? ["lambda"] : [])].map((mark) => cols.filter((x, n) => cells[n][mark] && cells[n].v > 0).map((x) => x.name).join(" / ")),
       ]);
@@ -2124,13 +2490,12 @@ class LambdaCockpitCard extends HTMLElement {
     const span = from === now.getFullYear() ? from : `${from}-${now.getFullYear()}`;
     return {
       name: `${L("csv_file")}-${german ? "wp" : "hp"}${sfx || "1"}-${span}.csv`,
-      // The byte order mark tells Excel that the file is UTF-8.
-      text: "\ufeff" + lines.map((l) => l.join(german ? ";" : ",")).join("\r\n") + "\r\n",
+      text: lccCsvText(lines),
     };
   }
 
   _saveMonthsCsv() {
-    const { name, text } = this._monthsCsv();
+    const { name, text } = this._houseTab() ? this._houseCsv() : this._monthsCsv();
     const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
@@ -2141,11 +2506,17 @@ class LambdaCockpitCard extends HTMLElement {
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
+  // The open tab if it is one of the house's ("pv", "grid").
+  _houseTab() {
+    return this._house && ["pv", "grid"].includes(this._monthTab) ? this._monthTab : "";
+  }
+
   _renderMonthsPopup() {
     const sfx = this._hpSfx("months");
     const series = this._months && this._months[sfx];
-    const table = this._monthTab === "months";
-    const years = Object.values(series || {}).filter((s) => s.first).map((s) => parseInt(s.first, 10));
+    const house = this._houseTab();
+    const table = this._monthTab === "months" || !!house;
+    const years = Object.values((house ? this._house.series : series) || {}).filter((s) => s.first).map((s) => parseInt(s.first, 10));
     const now = new Date();
     const thisYear = now.getFullYear();
     const firstYear = Math.min(thisYear, ...years);
@@ -2153,18 +2524,23 @@ class LambdaCockpitCard extends HTMLElement {
     this._monthYear = year;
     let body;
     if (!table) body = this._overviewHtml(sfx, now);
+    else if (house && !this._house.series) body = this._houseError ? "" : `<div class="hint">${L("loading")}</div>`;
+    else if (house && !Object.keys(this._house.series).length) body = `<div class="hint">${L("no_meters")}</div>`;
+    else if (house && years.length) body = this._houseTable(house, year, now, sfx);
     else if (!years.length) body = `<div class="hint">${L(series || !this._monthsBusy ? "months_none" : "loading")}</div>`;
     else body = this._monthTable(this._monthRows(series, year, this._monthGroups(sfx)), year, now, sfx);
     const tab = (id, on) => `<button class="${on ? "on" : ""}" data-act="month-tab" data-tab="${id}">${L("tab_" + id)}</button>`;
+    const busy = this._reportBusy();
     const step = (dir, sign, label, on) =>
       `<button class="ystep" ${on ? `data-act="month-year" data-dir="${dir}"` : "disabled"} aria-label="${lccEsc(label)}" title="${lccEsc(label)}">${sign}</button>`;
     return `
     <div class="modal" data-act="close-popup">
       <div class="mbox months" data-act="noop">
         <div class="mhead"><b>📅 ${L("report")}</b>${this._help("auswertung")}<span class="mx" data-act="close-popup">✕</span></div>
-        <div class="ybar"><div class="tabs">${tab("overview", !table)}${tab("months", table)}</div>${this._hpSwitch("months")}</div>
-        ${table ? `<div class="ybar">${step(-1, "‹", L("prev_year"), year > firstYear)}<b>${year}</b>${step(1, "›", L("next_year"), year < thisYear)}${years.length ? `<button class="csv" data-act="month-csv" title="${lccEsc(L("csv_title"))}">⬇ CSV</button>` : ""}</div>` : ""}
+        <div class="ybar"><div class="tabs">${tab("overview", !table)}${tab("months", table && !house)}${this._house ? tab("pv", house === "pv") + tab("grid", house === "grid") : ""}</div>${this._hpSwitch("months")}</div>
+        ${table ? `<div class="ybar">${step(-1, "‹", L("prev_year"), year > firstYear)}<b>${year}</b>${step(1, "›", L("next_year"), year < thisYear)}<div class="ybtns"><button class="csv" ${busy ? "disabled" : 'data-act="month-reload"'} title="${lccEsc(L("reload_title"))}">↻ ${L(busy ? "loading" : "reload")}</button>${years.length ? `<button class="csv" data-act="month-csv" title="${lccEsc(L("csv_title"))}">⬇ CSV</button>` : ""}</div></div>` : ""}
         ${this._monthError ? `<div class="hint">${L("months_error")}: ${lccEsc(this._monthError)}</div>` : ""}
+        ${house && this._houseError ? `<div class="hint">${L("months_error")}: ${lccEsc(this._houseError)}</div>` : ""}
         ${this._monthError && !series && table ? "" : body}
       </div>
     </div>`;
@@ -2180,27 +2556,29 @@ class LambdaCockpitCard extends HTMLElement {
     const digits = { input: 1, heat: 1, cop: 2, hours: 1, starts: 0 };
     const cells = (pick, empty) =>
       groups.map((g) => g.cols.map((c, i) => {
-        const { v, began, lambda } = pick(g)[c];
-        const mark = v > 0 ? `${began ? "*" : ""}${lambda ? "L" : ""}` : "";
+        const { v, began, lambda, odd } = pick(g)[c];
+        const mark = odd ? "!" : v > 0 ? `${began ? "*" : ""}${lambda ? "L" : ""}` : "";
         return `<td class="${cls(g, i)}">${empty ? "" : lccFmt(v, digits[c])}${mark && `<sup>${mark}</sup>`}</td>`;
       }).join("")).join("");
     const rows = Array.from({ length: 12 }, (_, m) => {
       const current = year === now.getFullYear() && m === now.getMonth();
       const future = year === now.getFullYear() && m > now.getMonth();
       const name = new Date(year, m, 1).toLocaleString(LCC_LOCALE(), { month: "short" });
-      return `<tr class="${current ? "cur" : ""}"><th scope="row">${name}</th>${cells((g) => g.months[m], future)}</tr>`;
+      return `<tr class="${current ? "cur" : ""}"><th scope="row">${name}</th>${this._tempCell(year, m + 1, future)}${cells((g) => g.months[m], future)}</tr>`;
     }).join("");
+    const negative = this._oddNote("negative_note", year, Array.from({ length: 12 }, (_, m) => groups.flatMap((g) => Object.values(g.months[m]))));
+    const shownCells = groups.flatMap((g) => [...g.months, g.sum].flatMap((row) => Object.values(row)));
     return `
         <div class="mgroups">${groups.map((g) => `<button class="${g.id === shown ? "on" : ""}" data-act="month-group" data-group="${g.id}">${L(g.id)}</button>`).join("")}</div>
         <div class="mscroll"><table>
           <thead>
-            <tr><th rowspan="2">${L("month")}</th>${groups.map((g) => `<th colspan="${g.cols.length}" class="gh ${cls(g, 0)}">${L(g.id)}</th>`).join("")}</tr>
+            <tr><th rowspan="2">${L("month")}</th>${this._tempHead()}${groups.map((g) => `<th colspan="${g.cols.length}" class="gh ${cls(g, 0)}">${L(g.id)}</th>`).join("")}</tr>
             <tr>${groups.map((g) => g.cols.map((c, i) => `<th class="${cls(g, i)}">${head[c]}</th>`).join("")).join("")}</tr>
           </thead>
           <tbody>${rows}</tbody>
-          <tfoot><tr><th scope="row">${L("sum")}</th>${cells((g) => g.sum)}</tr></tfoot>
+          <tfoot><tr><th scope="row">${L("sum")}</th>${this._tempCell(year)}${cells((g) => g.sum)}</tr></tfoot>
         </table></div>
-        <div class="hint">${L("months_note")}<br>${this._monthSource(sfx, groups.flatMap((g) => [...g.months, g.sum].flatMap((row) => Object.values(row))))}</div>`;
+        <div class="hint">${L("months_note")}<br>${this._hasTemps() ? `${L("temp_note")}<br>` : ""}${negative && `${negative}<br>`}${this._monthSource(sfx, shownCells)}</div>`;
   }
 
   _tileHeizkurve() {
@@ -2756,7 +3134,9 @@ td.dim{color:var(--mut)}td.red{color:#fca5a5}
 .ybar{display:flex;align-items:center;gap:10px;font-size:16px}
 .ystep{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--txt);font:inherit;font-size:20px;line-height:1}
 .ystep:disabled{opacity:.35}
-.csv{margin-left:auto;border:1px solid var(--line);border-radius:999px;background:var(--card2);color:var(--txt);font:inherit;font-size:13px;padding:8px 14px}
+.ybtns{margin-left:auto;display:flex;gap:8px}
+.ybtns button:disabled{opacity:.5;cursor:default}
+.csv{border:1px solid var(--line);border-radius:999px;background:var(--card2);color:var(--txt);font:inherit;font-size:13px;padding:8px 14px}
 .tabs,.mgroups{display:flex;gap:6px;flex-wrap:wrap}
 .mgroups{display:none}
 .tabs button,.mgroups button{border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--mut);font:inherit;font-size:13px;padding:8px 12px}
@@ -2777,11 +3157,14 @@ td.dim{color:var(--mut)}td.red{color:#fca5a5}
 .mscroll th.gh{text-align:center;color:var(--txt);font-weight:700}
 .mscroll td{position:relative}
 .mscroll .gs{border-left:1px solid var(--line)}
-.mscroll tr>th:first-child[scope],.mscroll th[rowspan]{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;font-weight:600}
+.mscroll tr>th:first-child[scope],.mscroll th[rowspan]:first-child{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;font-weight:600}
 .mscroll tr.cur th,.mscroll tr.cur td{color:var(--acc)}
 .mscroll tfoot th,.mscroll tfoot td{font-weight:700;border-bottom:none;border-top:1px solid var(--mut)}
+.mscroll.house thead th{white-space:normal;vertical-align:bottom}
+.mscroll small{display:block;color:var(--mut);font-size:.82em;font-weight:400}
 .mscroll sup,.ov sup{color:var(--mut);line-height:0;position:absolute}
-@media (max-width:700px){.mgroups{display:flex}.mscroll .off{display:none}.mscroll table{font-size:14px}}
+@media (max-width:700px){.mgroups{display:flex}.mscroll .off{display:none}.mscroll table{font-size:14px}
+.mscroll.house table{font-size:13px}.mscroll.house th,.mscroll.house td{padding:6px 4px}.mscroll.house thead th{font-size:11px}.mscroll.house .at small{display:none}.mscroll.house thead .at small{display:block}}
 .mhead{display:flex;justify-content:space-between;align-items:center;font-size:16px}
 .mx{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#1a2640;border:1px solid var(--line);cursor:pointer}
 @media (max-width:480px){.leftcol{width:78px}.pvbadge{flex-direction:column;gap:2px;padding:4px;text-align:center}.pvbadge b{font-size:13px}.bd b{font-size:15px}.bd span{font-size:10px}.hhead .opline{font-size:19px}.atrow b{font-size:14px}.atrow div{padding:1px 6px}.hhead{margin-bottom:3px}.bgrid{gap:4px;grid-template-rows:repeat(4,auto)}.hero{gap:8px;padding:10px}.counters{grid-template-columns:repeat(2,1fr)}.bd{padding:4px 7px}}
