@@ -83,7 +83,7 @@ const LCC_TEXT = {
     p_today: "Heute", p_yesterday: "Gestern", p_month: "Monat", p_year: "Jahr", p_total: "Gesamt",
     overview_note: "Strom und Wärme in kWh. Heute und Gesamt sind die aktuellen Zählerstände; Gestern, Monat und Jahr (ohne externen Stromzähler bei „Wärmepumpe gesamt“ auch Heute) kommen aus der stündlich ergänzten Langzeitstatistik. Die AZ des Jahres rechnet nur mit Monaten, in denen Strom und Wärme aufgezeichnet wurden.",
     month: "Monat", sum: "Summe", all_modes: "Wärmepumpe gesamt", hours: "Std.", starts: "Starts", cooling: "Kühlen",
-    prev_year: "Vorheriges Jahr", next_year: "Nächstes Jahr", csv_title: "Alle Jahre als CSV-Datei speichern", csv_file: "lambda-monatswerte", incomplete: "Unvollständig", loading: "Lade …",
+    prev_year: "Vorheriges Jahr", next_year: "Nächstes Jahr", csv_title: "Alle Jahre als CSV-Datei speichern", reload: "Neu laden", reload_title: "Alle Monate neu aus Home Assistant lesen, z. B. nach einer Korrektur der Statistik", csv_file: "lambda-monatswerte", incomplete: "Unvollständig", loading: "Lade …",
     months_none: "Keine Werte gefunden. Sie kommen aus der Langzeitstatistik von Home Assistant; die Zähler müssen eingeschaltet sein und vom Recorder aufgezeichnet werden.",
     months_error: "Die Statistik ließ sich nicht laden",
     months_note: "Strom und Wärme in kWh. * = die Aufzeichnung begann in diesem Monat, der Wert ist unvollständig.",
@@ -177,7 +177,7 @@ const LCC_TEXT = {
     p_today: "Today", p_yesterday: "Yesterday", p_month: "Month", p_year: "Year", p_total: "Total",
     overview_note: "Power and heat in kWh. Today and Total are the counters' current values; Yesterday, Month and Year (without an external electricity meter also Today of the heat pump total) come from the long-term statistics, updated every hour. The year's COP only uses months in which both power and heat were recorded.",
     month: "Month", sum: "Total", all_modes: "Heat pump total", hours: "Hrs", starts: "Starts", cooling: "Cooling",
-    prev_year: "Previous year", next_year: "Next year", csv_title: "Save all years as a CSV file", csv_file: "lambda-monthly-values", incomplete: "Incomplete", loading: "Loading …",
+    prev_year: "Previous year", next_year: "Next year", csv_title: "Save all years as a CSV file", reload: "Reload", reload_title: "Read all months from Home Assistant again, e.g. after correcting the statistics", csv_file: "lambda-monthly-values", incomplete: "Incomplete", loading: "Loading …",
     months_none: "No values found. They come from Home Assistant's long-term statistics; the counters must be enabled and recorded.",
     months_error: "The statistics could not be loaded",
     months_note: "Power and heat in kWh. * = recording began in this month, the value is incomplete.",
@@ -421,6 +421,16 @@ function lccKeepMonths(store, key = LCC_MONTHS_KEY) {
   } catch (err) {
     // Without storage they are read as a whole every time.
   }
+}
+// Has everything kept read again as a whole the next time. It stays until the new
+// values are there, so a failed query does not leave the window empty.
+function lccExpireMonths() {
+  for (const key of [LCC_MONTHS_KEY, LCC_HOUSE_KEY]) {
+    const store = lccReadMonths(key);
+    for (const id of Object.keys(store)) store[id] = { ...store[id], full: 0 };
+    lccKeepMonths(store, key);
+  }
+  lccKeepMonths({ ...lccReadMonths(LCC_TEMPS_KEY), full: 0 }, LCC_TEMPS_KEY);
 }
 // Daily temperature rows as { "2026-1": { sum, n, min, max } }, n being the days. Days on
 // which the controller had no sensor value (-300 °C) are left out.
@@ -994,15 +1004,17 @@ class LambdaCockpitCard extends HTMLElement {
     } else if (act === "months") {
       this._popup = "months";
       this._monthYear = new Date().getFullYear();
-      this._loadMonths();
-      this._loadTemps();
-      this._loadHouse();
+      this._loadReport();
     } else if (act === "month-tab") {
       this._monthTab = el.dataset.tab;
       this._render();
     } else if (act === "month-year") {
       this._monthYear += parseInt(el.dataset.dir, 10);
       this._render();
+    } else if (act === "month-reload") {
+      if (this._reportBusy()) return;
+      lccExpireMonths();
+      this._loadReport();
     } else if (act === "month-csv") {
       this._saveMonthsCsv();
     } else if (act === "month-group") {
@@ -1956,6 +1968,14 @@ class LambdaCockpitCard extends HTMLElement {
     return ids;
   }
 
+  // All three parts of the analysis window.
+  _loadReport() {
+    return Promise.all([this._loadMonths(), this._loadTemps(), this._loadHouse()]);
+  }
+  _reportBusy() {
+    return !!(this._monthsBusy || this._tempsBusy || this._houseBusy);
+  }
+
   // The monthly change of every counter, over all years, and the daily one of today and
   // yesterday, from Home Assistant's long-term statistics. Home Assistant adds a month up
   // from its hourly rows, which takes seconds over years. So the browser keeps the months:
@@ -2494,6 +2514,7 @@ class LambdaCockpitCard extends HTMLElement {
     else if (!years.length) body = `<div class="hint">${L(series || !this._monthsBusy ? "months_none" : "loading")}</div>`;
     else body = this._monthTable(this._monthRows(series, year, this._monthGroups(sfx)), year, now, sfx);
     const tab = (id, on) => `<button class="${on ? "on" : ""}" data-act="month-tab" data-tab="${id}">${L("tab_" + id)}</button>`;
+    const busy = this._reportBusy();
     const step = (dir, sign, label, on) =>
       `<button class="ystep" ${on ? `data-act="month-year" data-dir="${dir}"` : "disabled"} aria-label="${lccEsc(label)}" title="${lccEsc(label)}">${sign}</button>`;
     return `
@@ -2501,7 +2522,7 @@ class LambdaCockpitCard extends HTMLElement {
       <div class="mbox months" data-act="noop">
         <div class="mhead"><b>📅 ${L("report")}</b>${this._help("auswertung")}<span class="mx" data-act="close-popup">✕</span></div>
         <div class="ybar"><div class="tabs">${tab("overview", !table)}${tab("months", table && !house)}${this._house ? tab("pv", house === "pv") + tab("grid", house === "grid") : ""}</div>${this._hpSwitch("months")}</div>
-        ${table ? `<div class="ybar">${step(-1, "‹", L("prev_year"), year > firstYear)}<b>${year}</b>${step(1, "›", L("next_year"), year < thisYear)}${years.length ? `<button class="csv" data-act="month-csv" title="${lccEsc(L("csv_title"))}">⬇ CSV</button>` : ""}</div>` : ""}
+        ${table ? `<div class="ybar">${step(-1, "‹", L("prev_year"), year > firstYear)}<b>${year}</b>${step(1, "›", L("next_year"), year < thisYear)}<div class="ybtns"><button class="csv" ${busy ? "disabled" : 'data-act="month-reload"'} title="${lccEsc(L("reload_title"))}">↻ ${L(busy ? "loading" : "reload")}</button>${years.length ? `<button class="csv" data-act="month-csv" title="${lccEsc(L("csv_title"))}">⬇ CSV</button>` : ""}</div></div>` : ""}
         ${this._monthError ? `<div class="hint">${L("months_error")}: ${lccEsc(this._monthError)}</div>` : ""}
         ${house && this._houseError ? `<div class="hint">${L("months_error")}: ${lccEsc(this._houseError)}</div>` : ""}
         ${this._monthError && !series && table ? "" : body}
@@ -3095,7 +3116,9 @@ td.dim{color:var(--mut)}td.red{color:#fca5a5}
 .ybar{display:flex;align-items:center;gap:10px;font-size:16px}
 .ystep{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--txt);font:inherit;font-size:20px;line-height:1}
 .ystep:disabled{opacity:.35}
-.csv{margin-left:auto;border:1px solid var(--line);border-radius:999px;background:var(--card2);color:var(--txt);font:inherit;font-size:13px;padding:8px 14px}
+.ybtns{margin-left:auto;display:flex;gap:8px}
+.ybtns button:disabled{opacity:.5;cursor:default}
+.csv{border:1px solid var(--line);border-radius:999px;background:var(--card2);color:var(--txt);font:inherit;font-size:13px;padding:8px 14px}
 .tabs,.mgroups{display:flex;gap:6px;flex-wrap:wrap}
 .mgroups{display:none}
 .tabs button,.mgroups button{border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--mut);font:inherit;font-size:13px;padding:8px 12px}

@@ -529,6 +529,49 @@ test("once a day the whole history is read again and replaces what was kept", as
   assert.equal(group(c, "heating", 2024).months[10].input.v, 30);
 });
 
+// A click on one of the window's buttons.
+const click = (c, act) => c._onClick({ composedPath: () => [{ dataset: { act } }], stopPropagation() {} });
+
+test("reload reads everything again, and keeps the old values until the new ones are there", async () => {
+  const heating = id("heating_energy_total");
+  const year = NOW.getFullYear();
+  const storage = visited(heating, { "2024-10": 999 }, "2024-10", 0.1, 0.1);
+  storage.set("lambda-cockpit-house", JSON.stringify({ "sensor.pv": { values: {}, upto: 1, full: 5 } }));
+  storage.set("lambda-cockpit-temps", JSON.stringify({ id: "x", months: {}, upto: 1, full: 5 }));
+  const c = card({ [heating]: rows([2024, 11, 30], [year, 1, 4]) }, { storage });
+  await c._loadMonths();
+  assert.equal(group(c, "heating", 2024).months[9].input.v, 999); // kept, not asked for again
+  assert.match(c._renderMonthsPopup(), /data-act="month-reload"[^>]*>↻ Neu laden</);
+
+  let fail = true;
+  const ask = c._hass.callWS;
+  c._hass.callWS = async (message) => {
+    if (fail) throw new Error("down");
+    return ask(message);
+  };
+  const reload = async () => {
+    const done = [];
+    const load = c._loadReport;
+    c._loadReport = function () { const p = load.call(this); done.push(p); return p; };
+    click(c, "month-reload");
+    assert.match(c._renderMonthsPopup(), /<button class="csv" disabled[^>]*>↻ Lade …</);
+    click(c, "month-reload"); // a second click while it is reading
+    assert.equal(done.length, 1);
+    await done[0];
+    c._loadReport = load;
+  };
+  await reload();
+  assert.equal(group(c, "heating", 2024).months[9].input.v, 999);
+  assert.match(c._renderMonthsPopup(), /down/);
+
+  fail = false;
+  await reload();
+  assert.ok(Number.isNaN(group(c, "heating", 2024).months[9].input.v));
+  assert.equal(group(c, "heating", 2024).months[10].input.v, 30);
+  assert.ok(c.starts.includes(new Date(Date.UTC(2000, 0, 1)).getFullYear()));
+  for (const key of ["house", "temps"]) assert.doesNotMatch(storage.get(`lambda-cockpit-${key}`), /"full":5/);
+});
+
 test("the overview marks the Lambda's counter for month and year as well", async () => {
   const [y, m] = [NOW.getFullYear(), NOW.getMonth() + 1];
   const c = metered(card({

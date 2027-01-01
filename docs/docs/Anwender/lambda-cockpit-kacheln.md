@@ -284,6 +284,12 @@ Den Strom der Wärmepumpe nimmt die Auswertung wie im Reiter **Monate** vom [ext
 !!! note "Nur Anzeige"
     Die Auswertung sendet nichts an die Lambda. Das ist Aufgabe der getrennten Option [PV-Überschuss nutzen](pv_ueberschuss_steuerung.md).
 
+#### Neu laden
+
+Ihr Browser merkt sich die vergangenen Monate, damit die Auswertung sofort erscheint. Beim Öffnen liest er nur die neuesten Werte nach und einmal am Tag alle.
+
+**↻ Neu laden** (ab Version 3.10.0) neben **⬇ CSV** liest sofort alle Jahre neu aus Home Assistant, auch Außentemperatur, PV-Ertrag und Strombezug. Das brauchen Sie, wenn Sie die Statistik nachträglich geändert haben, z. B. nach einer Korrektur unter **Entwicklerwerkzeuge** → **Statistik**, nach dem Übernehmen historischer Daten oder nach dem Einspielen eines Backups. Es kann einige Sekunden dauern; bis dahin bleiben die bisherigen Werte stehen. Der Knopf gilt für den Browser, in dem Sie ihn drücken.
+
 #### CSV-Datei
 
 **⬇ CSV** im Reiter **Monate** speichert alle aufgezeichneten Jahre der gewählten Wärmepumpe als Datei, eine Zeile je Monat und ohne Summen. Auf Deutsch trennt ein Semikolon die Spalten, und die Zahlen haben ein Dezimalkomma, passend zu einem deutschen Excel. Fehlende Werte bleiben leer. Unvollständige Werte nennt die Spalte „Unvollständig“. Stammen Werte vom Zähler der Lambda statt vom externen Zähler, nennt sie eine weitere Spalte „Zähler der Lambda“. In den Reitern **PV-Ertrag** und **Strombezug** enthält die Datei die Werte beider Reiter.
@@ -291,6 +297,7 @@ Den Strom der Wärmepumpe nimmt die Auswertung wie im Reiter **Monate** vom [ext
 #### Wenn Werte fehlen oder nicht zusammenpassen
 
 - **„…“ statt eines Werts:** Home Assistant rechnet die Monate noch zusammen. Beim ersten Öffnen in einem Browser kann das einige Sekunden dauern. Danach merkt sich der Browser die vergangenen Monate und fragt nur noch die neuen ab. Einmal am Tag lädt er alle Monate neu, damit auch Korrekturen an der Statistik erscheinen.
+- **Alte Werte oder Lücken, obwohl die Statistik in Home Assistant stimmt:** Der Browser zeigt noch die gemerkten Monate. [**↻ Neu laden**](#neu-laden) liest sie neu.
 - **Die Schaltfläche fehlt:** Alle Gesamtzähler der Wärmepumpe sind deaktiviert. Aktivieren Sie sie beim Gerät, z. B. „Heizenergie Gesamt“.
 - **Keine Werte gefunden:** Die Zähler sind vom Recorder ausgeschlossen, oder es gibt noch keine Statistik.
 - **Stern (\*):** Die Aufzeichnung dieses Zählers begann in diesem Monat, der Wert ist unvollständig. Begann nur einer der beiden Zähler für Strom und Wärme in diesem Monat, zeigt die Tabelle keine AZ, denn sie wäre falsch. Auch in der Summe zählt der Monat dann nicht für die AZ.
