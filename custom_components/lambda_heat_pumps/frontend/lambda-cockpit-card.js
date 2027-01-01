@@ -91,11 +91,11 @@ const LCC_TEXT = {
     months_metered: "Wärmepumpe gesamt: alle Betriebsarten samt Standby, gemessen mit dem externen Zähler.",
     months_lambda: "L = Zähler der Lambda, weil der externe Zähler hier noch keine vollständigen Werte hat. Er kann weniger Strom erfassen, die AZ ist dann höher. Die AZ des Jahres rechnet ohne diese Monate, wenn es andere gibt.",
     from_lambda: "Zähler der Lambda",
-    h_pv: "PV-Ertrag", h_exp: "Eingespeist", h_self: "Selbst genutzt", h_hpPv: "≈ In die Wärmepumpe",
-    h_grid: "Netzbezug", h_hp: "Strom Wärmepumpe", h_fromPv: "≈ davon aus PV", h_fromGrid: "≈ davon aus dem Netz", h_part: "≈ Anteil am Netzbezug",
-    house_file: "lambda-pv-strombezug", share: "Anteil",
-    pv_note: "Werte in kWh, Prozent = Anteil am PV-Ertrag. Selbst genutzt = Ertrag − Einspeisung, auch über eine Batterie.",
-    grid_note: "Werte in kWh, Prozent = Anteil am Strom der Wärmepumpe.",
+    h_pv: "PV-Ertrag", h_exp: "Eingespeist", h_self: "Selbst genutzt", h_hpPv: "≈ In die WP",
+    h_grid: "Netzbezug", h_hp: "Strom WP", h_fromPv: "≈ WP aus PV", h_fromGrid: "≈ WP aus Netz", h_part: "≈ Anteil am Bezug",
+    house_file: "lambda-pv-strombezug",
+    pv_note: "WP = Wärmepumpe. Werte in kWh, Prozent = Anteil am PV-Ertrag. Selbst genutzt = Ertrag − Einspeisung, auch über eine Batterie.",
+    grid_note: "WP = Wärmepumpe. Werte in kWh, Prozent = Anteil an ihrem Strom. Anteil am Bezug = welcher Teil des Netzbezugs auf die WP entfällt.",
     approx_note: "≈ = gerechnet, nicht gemessen: Die Wärmepumpe bekommt denselben PV-Anteil wie das ganze Haus in diesem Monat. Summen mit ≈ enthalten nur Monate, in denen alle Zähler Werte haben.",
     separate_note: "Die Wärmepumpe hat einen eigenen Netzanschlusszähler: Ihr Strom zählt ganz zum Netzbezug und ist darin enthalten.",
     no_export_note: "Die Einspeisung ist nicht gemessen: Der ganze Ertrag gilt als selbst genutzt, die PV-Anteile sind Höchstwerte.",
@@ -176,11 +176,11 @@ const LCC_TEXT = {
     months_metered: "Heat pump total: all modes including standby, measured with the external meter.",
     months_lambda: "L = the Lambda's own counter, as the external meter has no complete values here yet. It can miss some of the power, which makes the COP higher. The year's COP leaves these months out if there are others.",
     from_lambda: "Lambda's own counter",
-    h_pv: "Solar yield", h_exp: "Fed in", h_self: "Used in the house", h_hpPv: "≈ Into the heat pump",
-    h_grid: "From the grid", h_hp: "Heat pump power", h_fromPv: "≈ of it solar", h_fromGrid: "≈ of it from the grid", h_part: "≈ Share of grid supply",
-    house_file: "lambda-solar-grid", share: "share",
-    pv_note: "Values in kWh, per cent = share of the solar yield. Used in the house = yield − fed in, through a battery as well.",
-    grid_note: "Values in kWh, per cent = share of the heat pump's power.",
+    h_pv: "Solar yield", h_exp: "Fed in", h_self: "Used in the house", h_hpPv: "≈ Into the HP",
+    h_grid: "From the grid", h_hp: "HP power", h_fromPv: "≈ HP from solar", h_fromGrid: "≈ HP from the grid", h_part: "≈ Share of supply",
+    house_file: "lambda-solar-grid",
+    pv_note: "HP = heat pump. Values in kWh, per cent = share of the solar yield. Used in the house = yield − fed in, through a battery as well.",
+    grid_note: "HP = heat pump. Values in kWh, per cent = share of its power. Share of supply = how much of the grid supply went into the HP.",
     approx_note: "≈ = calculated, not measured: the heat pump gets the same solar share as the whole house in that month. Totals with ≈ only contain months in which all meters have values.",
     separate_note: "The heat pump has a grid meter of its own: all its power counts as grid supply and is contained in it.",
     no_export_note: "What is fed in is not measured: the whole yield counts as used in the house, the solar shares are upper limits.",
@@ -3085,7 +3085,8 @@ td.dim{color:var(--mut)}td.red{color:#fca5a5}
 .mscroll.house thead th{white-space:normal;vertical-align:bottom}
 .mscroll small{display:block;color:var(--mut);font-size:.82em;font-weight:400}
 .mscroll sup,.ov sup{color:var(--mut);line-height:0;position:absolute}
-@media (max-width:700px){.mgroups{display:flex}.mscroll .off{display:none}.mscroll table{font-size:14px}}
+@media (max-width:700px){.mgroups{display:flex}.mscroll .off{display:none}.mscroll table{font-size:14px}
+.mscroll.house table{font-size:13px}.mscroll.house th,.mscroll.house td{padding:6px 4px}.mscroll.house thead th{font-size:11px}.mscroll.house .at small{display:none}.mscroll.house thead .at small{display:block}}
 .mhead{display:flex;justify-content:space-between;align-items:center;font-size:16px}
 .mx{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#1a2640;border:1px solid var(--line);cursor:pointer}
 @media (max-width:480px){.leftcol{width:78px}.pvbadge{flex-direction:column;gap:2px;padding:4px;text-align:center}.pvbadge b{font-size:13px}.bd b{font-size:15px}.bd span{font-size:10px}.hhead .opline{font-size:19px}.atrow b{font-size:14px}.atrow div{padding:1px 6px}.hhead{margin-bottom:3px}.bgrid{gap:4px;grid-template-rows:repeat(4,auto)}.hero{gap:8px;padding:10px}.counters{grid-template-columns:repeat(2,1fr)}.bd{padding:4px 7px}}

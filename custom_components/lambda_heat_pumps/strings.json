@@ -85,7 +85,7 @@
       },
       "energy_report": {
         "title": "Solar power and grid supply",
-        "description": "Which meters measure your house's energy in kWh? The fields are filled in from Home Assistant's energy dashboard if it is set up. Several meters per field are added up. A battery needs no meter here.",
+        "description": "Which meters measure your house's energy in kWh? The fields are filled in from Home Assistant's energy dashboard if it is set up.\n\n- **Solar yield:** everything your solar panels produce, e.g. one meter per inverter.\n- **Drawn from the grid:** the house's grid meter, without a grid meter of the heat pump's own.\n- **Fed into the grid:** without this meter all solar power counts as used in the house, and the values are upper limits.\n\nSeveral meters per field are added up. A battery needs no meter.",
         "data": {
           "pv_yield_meters": "Solar yield",
           "grid_import_meters": "Drawn from the grid",
@@ -93,9 +93,6 @@
           "separate_grid_meter": "The heat pump has a grid meter of its own"
         },
         "data_description": {
-          "pv_yield_meters": "Everything your solar panels produce, e.g. one meter per inverter.",
-          "grid_import_meters": "The house's grid meter. If the heat pump has a grid meter of its own, leave that one out.",
-          "grid_export_meters": "Without it, all solar power counts as used in the house, and the values are upper limits.",
           "separate_grid_meter": "On only if the heat pump is connected to the grid through a meter of its own (heat pump tariff), so that solar power does not reach it. A measuring device in its supply line, such as a Shelly, does not count."
         }
       }

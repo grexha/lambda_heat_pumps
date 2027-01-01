@@ -85,7 +85,7 @@
       },
       "energy_report": {
         "title": "PV und Strombezug",
-        "description": "Welche Zähler messen die Energie Ihres Hauses in kWh? Ist das Energie-Dashboard von Home Assistant eingerichtet, sind die Felder daraus vorausgefüllt. Mehrere Zähler je Feld werden addiert. Ein Batteriespeicher braucht hier keinen Zähler.",
+        "description": "Welche Zähler messen die Energie Ihres Hauses in kWh? Ist das Energie-Dashboard von Home Assistant eingerichtet, sind die Felder daraus vorausgefüllt.\n\n- **PV-Ertrag:** alles, was Ihre PV-Anlage erzeugt, z. B. ein Zähler je Wechselrichter.\n- **Netzbezug:** der Netzzähler des Hauses, ohne einen eigenen Netzanschlusszähler der Wärmepumpe.\n- **Netzeinspeisung:** Ohne diesen Zähler gilt der ganze PV-Strom als selbst genutzt, die Werte sind dann Höchstwerte.\n\nMehrere Zähler je Feld werden addiert. Ein Batteriespeicher braucht keinen Zähler.",
         "data": {
           "pv_yield_meters": "PV-Ertrag",
           "grid_import_meters": "Netzbezug",
@@ -93,9 +93,6 @@
           "separate_grid_meter": "Wärmepumpe hat einen eigenen Netzanschlusszähler"
         },
         "data_description": {
-          "pv_yield_meters": "Alles, was Ihre PV-Anlage erzeugt, z. B. ein Zähler je Wechselrichter.",
-          "grid_import_meters": "Der Netzzähler des Hauses. Hat die Wärmepumpe einen eigenen Netzanschlusszähler, lassen Sie diesen hier weg.",
-          "grid_export_meters": "Ohne diesen Zähler gilt der ganze PV-Strom als selbst genutzt, die Werte sind dann Höchstwerte.",
           "separate_grid_meter": "Nur einschalten, wenn die Wärmepumpe über einen eigenen Zähler am Netz hängt (Wärmepumpentarif) und der PV-Strom sie deshalb nicht erreicht. Ein Messgerät in der Zuleitung, z. B. ein Shelly, zählt nicht dazu."
         }
       }

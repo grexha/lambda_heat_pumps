@@ -714,10 +714,10 @@ test("a heat pump on a grid meter of its own gets no solar and adds to the suppl
   near(jan.part.v, 0.6);
   c._monthTab = "grid";
   const html = c._renderMonthsPopup();
-  assert.doesNotMatch(html, /davon aus PV/);
+  assert.doesNotMatch(html, /WP aus PV/);
   assert.match(html, /eigenen Netzanschlusszähler/);
   c._monthTab = "pv";
-  assert.doesNotMatch(c._renderMonthsPopup(), /In die Wärmepumpe/);
+  assert.doesNotMatch(c._renderMonthsPopup(), /In die WP/);
 });
 
 test("two heat pumps share the solar power by what each uses", async () => {
@@ -793,8 +793,8 @@ test("the CSV of the house has both tabs' values with their shares", async () =>
   const { name, text } = c._houseCsv();
   assert.equal(name, `lambda-pv-strombezug-wp1-2024-${new Date().getFullYear()}.csv`);
   const lines = text.slice(1).split("\r\n");
-  assert.equal(lines[0], "Monat;PV-Ertrag (kWh);Eingespeist (kWh);Selbst genutzt (kWh);Selbst genutzt (% PV-Ertrag);Netzbezug (kWh);Strom Wärmepumpe (kWh);" +
-    "davon aus PV (kWh);davon aus PV (% Strom Wärmepumpe);davon aus dem Netz (kWh);davon aus dem Netz (% Strom Wärmepumpe);Anteil am Netzbezug (%);Unvollständig;Zähler der Lambda");
+  assert.equal(lines[0], "Monat;PV-Ertrag (kWh);Eingespeist (kWh);Selbst genutzt (kWh);Selbst genutzt (% PV-Ertrag);Netzbezug (kWh);Strom WP (kWh);" +
+    "WP aus PV (kWh);WP aus PV (% Strom WP);WP aus Netz (kWh);WP aus Netz (% Strom WP);Anteil am Bezug (%);Unvollständig;Zähler der Lambda");
   assert.equal(lines[2], "2025-01;110,00;10,00;100,00;90,91;300,00;200,00;50,00;25,00;150,00;75,00;50,00;;");
   c.english();
   assert.match(c._houseCsv().text.split("\r\n")[2], /^2025-01,110\.00,10\.00,/);
