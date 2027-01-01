@@ -102,6 +102,7 @@ const LCC_TEXT = {
     no_meters: "Es sind noch keine Zähler gewählt: Einstellungen → Geräte & Dienste → Lambda Heat Pumps → Konfigurieren, „PV und Strombezug auswerten“.",
     odd_note: "! = Die Zähler passen in diesem Monat nicht zusammen (negativer Wert in der Statistik, mehr eingespeist als erzeugt oder Wärmepumpe über dem Verbrauch des Hauses). Bitte die gewählten Zähler unter Konfigurieren prüfen.",
     outside: "Außen", t_mean: "Mittel", t_min: "Minimum", t_max: "Maximum",
+    negative_note: "! = Die Statistik eines Zählers ist in diesem Monat negativ, z. B. weil er zurückgesetzt wurde. Der Monat fehlt in der Summe. Korrigieren: Einstellungen → Werkzeuge → Statistik, danach „Neu laden“.",
     began_note: "* = die Aufzeichnung begann in diesem Monat, der Wert ist unvollständig.",
     temp_note: "Außen: Mittel des Monats, darunter tiefster und höchster Wert der berechneten Außentemperatur der Lambda.",
     curve_title: "HEIZKURVE", curve: "Heizkurve", wfp_none: "Wärmefahrplan: keine Verschiebung",
@@ -196,6 +197,7 @@ const LCC_TEXT = {
     no_meters: "No meters chosen yet: Settings → Devices & services → Lambda Heat Pumps → Configure, 'Analyse solar power and grid supply'.",
     odd_note: "! = the meters do not fit together in this month (a negative value in the statistics, more fed in than produced, or the heat pump above the house's consumption). Please check the chosen meters under Configure.",
     outside: "Outside", t_mean: "mean", t_min: "minimum", t_max: "maximum",
+    negative_note: "! = a counter's statistics are negative in this month, e.g. because it was reset. The month is missing from the total. To correct it: Settings → Tools → Statistics, then \"Reload\".",
     began_note: "* = recording began in this month, the value is incomplete.",
     temp_note: "Outside: the month's mean, below it the lowest and highest value of the Lambda's calculated outside temperature.",
     curve_title: "HEATING CURVE", curve: "Heating curve", wfp_none: "Heating schedule: no shift",
@@ -388,6 +390,9 @@ const lccCsvNum = (v, digits = 2) => (Number.isNaN(v) ? "" : v.toFixed(digits).r
 // The byte order mark tells Excel that the file is UTF-8.
 const lccCsvText = (lines) => "\ufeff" + lines.map((l) => l.join(LCC_LANG === "de" ? ";" : ",")).join("\r\n") + "\r\n";
 // Adds up what there is; NaN only if there is nothing.
+// A counter does not run backwards: below this, a month is a fault in its statistics (a
+// reset, a replaced meter), which would spoil the year. Above it, it is rounding.
+const lccBackwards = (v) => v < -1;
 const lccAdd = (a, b) => (Number.isNaN(b) ? a : Number.isNaN(a) ? b : a + b);
 
 // Monthly statistics rows as { "2026-1": change }, and the month the first one
@@ -2092,8 +2097,7 @@ class LambdaCockpitCard extends HTMLElement {
       const all = ids.map((id) => series[id]);
       const firsts = all.map((s) => s.first).filter(Boolean).map(lccOrder);
       const values = all.map((s) => s.values[`${year}-${m}`]).map((v) => (v === undefined ? NaN : v));
-      // A meter does not run backwards: a fault in its statistics, which would spoil the year.
-      const odd = values.some((v) => v < -1);
+      const odd = values.some(lccBackwards);
       return { v: odd ? NaN : values.reduce(lccAdd, NaN), began: firsts.length > 0 && Math.min(...firsts) === year * 12 + m, odd };
     };
     const pumps = Object.fromEntries((this._has("op2") ? ["", "2"] : [""]).map((s) =>
@@ -2102,21 +2106,22 @@ class LambdaCockpitCard extends HTMLElement {
     const months = Array.from({ length: 12 }, (_, i) => {
       const [pv, imp, exp] = [meters.pv, meters.import, meters.export].map((ids) => meter(ids, i + 1));
       const hp = pumps[sfx][i].input;
-      const allPumps = Object.values(pumps).map((rows) => rows[i].input.v).reduce(lccAdd, NaN);
+      const pumpOdd = Object.values(pumps).some((rows) => rows[i].input.odd);
+      const allPumps = pumpOdd ? NaN : Object.values(pumps).map((rows) => rows[i].input.v).reduce(lccAdd, NaN);
       const measured = meters.export.length > 0;
       const left = measured ? pv.v - exp.v : pv.v;
       const self = { v: Math.max(0, left), began: pv.began || (measured && exp.began) };
       const used = self.v + imp.v;
       const broken = pv.odd || (measured && exp.odd);
-      const odd = broken || imp.odd || left < -1 || (!meters.separate && allPumps > used * 1.05 + 1);
+      const odd = broken || imp.odd || hp.odd || left < -1 || (!meters.separate && allPumps > used * 1.05 + 1);
       // Meters that began at different times within a month cannot be set against each other.
       const together = pv.began === imp.began && (!measured || pv.began === exp.began);
       const solar = meters.separate ? 0 : together && !odd ? ratio(self.v, used) : NaN;
       const fromPv = { v: hp.v * solar, began: hp.began, odd };
       const fromGrid = { v: hp.v - hp.v * solar, began: hp.began, odd };
-      const grid = meters.separate ? { v: imp.v + allPumps, began: imp.began || hp.began, odd: imp.odd } : imp;
+      const grid = meters.separate ? { v: imp.v + allPumps, began: imp.began || hp.began, odd: imp.odd || pumpOdd } : imp;
       const part = hp.began === imp.began ? ratio(fromGrid.v, grid.v) : NaN;
-      return { pv, exp, self: { ...self, odd: broken || left < -1 }, hpPv: fromPv, grid, hp, fromPv, fromGrid, part: { v: part, odd } };
+      return { pv, exp, self: { ...self, odd: broken || left < -1 }, hpPv: fromPv, grid, hp, fromPv, fromGrid, part: { v: part, odd: odd || grid.odd } };
     });
     const sum = {};
     for (const c of ["pv", "exp", "self", "hpPv", "grid", "hp", "fromPv", "fromGrid"]) {
@@ -2172,7 +2177,7 @@ class LambdaCockpitCard extends HTMLElement {
       L(tab === "pv" ? "pv_note" : "grid_note"),
       L(meters.separate ? "separate_note" : "approx_note"),
       !meters.export.length && L("no_export_note"),
-      shown.some((x) => x.odd) && L("odd_note"),
+      this._oddNote("odd_note", year, months.map((row) => cols.map((c) => row[c]))),
       shown.some((x) => x.began && x.v > 0) && L("began_note"),
       this._hasTemps() && L("temp_note"),
       tab === "grid" && this._monthSource(sfx, shown),
@@ -2297,12 +2302,14 @@ class LambdaCockpitCard extends HTMLElement {
     const at = (key, m) => {
       if (Array.isArray(key)) {
         const parts = key.map((one) => at(one, m));
-        return { v: parts.map((p) => p.v).reduce(lccAdd, NaN), began: parts.some((p) => p.began && p.v > 0) };
+        const odd = parts.some((p) => p.odd);
+        return { v: odd ? NaN : parts.map((p) => p.v).reduce(lccAdd, NaN), began: parts.some((p) => p.began && p.v > 0), odd };
       }
       const one = series[key] || { values: {} };
       const month = `${year}-${m}`;
       const v = one.values[month];
-      return { v: v === undefined ? NaN : v, began: one.first === month };
+      const odd = lccBackwards(v);
+      return { v: v === undefined || odd ? NaN : v, began: one.first === month, odd };
     };
     // Whether every mode that used power has its heat over the same time.
     const matched = (g, m) => [g.heat].flat().every((key, i) => {
@@ -2332,7 +2339,7 @@ class LambdaCockpitCard extends HTMLElement {
           const filled = row.input.filled || row.heat.filled;
           const ok = row.input.v > 0 && !Number.isNaN(row.heat.v) && (filled ? row.input.began === row.heat.began : matched(g, m));
           const lambda = !!(row.input.lambda || row.heat.lambda);
-          row.cop = { v: ok && row.heat.v > 0 ? row.heat.v / row.input.v : NaN, lambda };
+          row.cop = { v: ok && row.heat.v > 0 ? row.heat.v / row.input.v : NaN, lambda, odd: !!(row.input.odd || row.heat.odd) };
           if (ok) {
             const of = ratio[lambda ? "lambda" : "metered"];
             of.input += row.input.v;
@@ -2404,6 +2411,14 @@ class LambdaCockpitCard extends HTMLElement {
     });
   }
 
+  // The explanation of the "!" in a monthly table, with the months that have one: the mark
+  // is small, and a month next to it may look just as odd without being negative.
+  _oddNote(key, year, months) {
+    const names = months.flatMap((cells, m) =>
+      (cells.some((x) => x.odd) ? [new Date(year, m, 1).toLocaleString(LCC_LOCALE(), { month: "short" })] : []));
+    return names.length ? L(key).replace("! =", `! (${names.join(", ")}) =`) : "";
+  }
+
   _overviewHtml(sfx, now) {
     const periods = ["today", "yesterday", "month", "year", "total"];
     const any = (g) => Object.values(g.rows).some((row) => periods.some((p) => row[p].v > 0));
@@ -2419,14 +2434,15 @@ class LambdaCockpitCard extends HTMLElement {
             <table>
               <thead><tr><td></td>${periods.map((p) => `<th>${L("p_" + p)}</th>`).join("")}</tr></thead>
               <tbody>${["input", "heat", "cop", "hours", "starts"].filter((c) => g.rows[c]).map((c) => `<tr class="r-${c}"><th scope="row">${names[c]}</th>${periods.map((p) => {
-                const { v, ent, lambda } = g.rows[c][p];
-                return `<td><span ${ent ? `data-ent="${lccEsc(ent)}"` : ""}>${Number.isNaN(v) && waiting(p) ? "…" : show(c, v)}</span>${lambda && v > 0 ? "<sup>L</sup>" : ""}</td>`;
+                const { v, ent, lambda, odd } = g.rows[c][p];
+                return `<td><span ${ent ? `data-ent="${lccEsc(ent)}"` : ""}>${Number.isNaN(v) && waiting(p) ? "…" : show(c, v)}</span>${odd ? "<sup>!</sup>" : lambda && v > 0 ? "<sup>L</sup>" : ""}</td>`;
               }).join("")}</tr>`).join("")}</tbody>
             </table>
           </div>`;
+    const cells = all.filter((g) => g.id !== "cooling" || any(g)).flatMap((g) => Object.values(g.rows).flatMap((row) => [row.month, row.year]));
     return `
         <div class="ovs">${all.filter((g) => g.id !== "cooling" || any(g)).map(panel).join("")}</div>
-        <div class="hint">${L("overview_note")}<br>${this._monthSource(sfx, all.flatMap((g) => Object.values(g.rows).flatMap((row) => [row.month, row.year])))}</div>`;
+        <div class="hint">${L("overview_note")}<br>${cells.some((x) => x.odd) ? `${L("negative_note")}<br>` : ""}${this._monthSource(sfx, cells)}</div>`;
   }
 
   // What the whole heat pump's values are measured with, and the mark in the cells, if any.
@@ -2540,8 +2556,8 @@ class LambdaCockpitCard extends HTMLElement {
     const digits = { input: 1, heat: 1, cop: 2, hours: 1, starts: 0 };
     const cells = (pick, empty) =>
       groups.map((g) => g.cols.map((c, i) => {
-        const { v, began, lambda } = pick(g)[c];
-        const mark = v > 0 ? `${began ? "*" : ""}${lambda ? "L" : ""}` : "";
+        const { v, began, lambda, odd } = pick(g)[c];
+        const mark = odd ? "!" : v > 0 ? `${began ? "*" : ""}${lambda ? "L" : ""}` : "";
         return `<td class="${cls(g, i)}">${empty ? "" : lccFmt(v, digits[c])}${mark && `<sup>${mark}</sup>`}</td>`;
       }).join("")).join("");
     const rows = Array.from({ length: 12 }, (_, m) => {
@@ -2550,6 +2566,8 @@ class LambdaCockpitCard extends HTMLElement {
       const name = new Date(year, m, 1).toLocaleString(LCC_LOCALE(), { month: "short" });
       return `<tr class="${current ? "cur" : ""}"><th scope="row">${name}</th>${this._tempCell(year, m + 1, future)}${cells((g) => g.months[m], future)}</tr>`;
     }).join("");
+    const negative = this._oddNote("negative_note", year, Array.from({ length: 12 }, (_, m) => groups.flatMap((g) => Object.values(g.months[m]))));
+    const shownCells = groups.flatMap((g) => [...g.months, g.sum].flatMap((row) => Object.values(row)));
     return `
         <div class="mgroups">${groups.map((g) => `<button class="${g.id === shown ? "on" : ""}" data-act="month-group" data-group="${g.id}">${L(g.id)}</button>`).join("")}</div>
         <div class="mscroll"><table>
@@ -2560,7 +2578,7 @@ class LambdaCockpitCard extends HTMLElement {
           <tbody>${rows}</tbody>
           <tfoot><tr><th scope="row">${L("sum")}</th>${this._tempCell(year)}${cells((g) => g.sum)}</tr></tfoot>
         </table></div>
-        <div class="hint">${L("months_note")}<br>${this._hasTemps() ? `${L("temp_note")}<br>` : ""}${this._monthSource(sfx, groups.flatMap((g) => [...g.months, g.sum].flatMap((row) => Object.values(row))))}</div>`;
+        <div class="hint">${L("months_note")}<br>${this._hasTemps() ? `${L("temp_note")}<br>` : ""}${negative && `${negative}<br>`}${this._monthSource(sfx, shownCells)}</div>`;
   }
 
   _tileHeizkurve() {

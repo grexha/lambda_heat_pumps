@@ -776,7 +776,7 @@ test("meters that do not fit together give a mark instead of numbers", async () 
   assert.ok(jan.self.odd && jan.fromPv.odd && Number.isNaN(jan.fromPv.v));
   assert.ok(!feb.self.odd && feb.fromPv.odd && Number.isNaN(feb.fromPv.v));
   c._monthTab = "grid";
-  assert.match(c._renderMonthsPopup(), /–<sup>!<\/sup>[\s\S]*! = Die Zähler passen/);
+  assert.match(c._renderMonthsPopup(), /–<sup>!<\/sup>[\s\S]*! \(Jan, Feb\) = Die Zähler passen/);
 });
 
 test("a meter that ran backwards is marked and left out of the year", async () => {
@@ -788,6 +788,69 @@ test("a meter that ran backwards is marked and left out of the year", async () =
   near(sum.fromPv.share, 0.25);
   c._monthTab = "pv";
   assert.doesNotMatch(c._renderMonthsPopup(), /-9|-6/);
+});
+
+test("a heat pump's counter that ran backwards is marked and left out of the year", async () => {
+  // As after a reset of the cooling heat counter: September takes June's value back.
+  const c = metered(card({
+    [id("heating_energy_total")]: rows([2024, 12, 1], [2025, 6, 10], [2025, 9, 20]),
+    [id("heating_thermal_energy_total")]: rows([2024, 12, 1], [2025, 6, 40], [2025, 9, 80]),
+    [id("cooling_energy_total")]: rows([2024, 12, 1], [2025, 6, 5], [2025, 9, -24.8]),
+    [id("heating_cycling_total")]: rows([2024, 12, 1], [2025, 6, 3], [2025, 9, -1]),
+  }));
+  await c._loadMonths();
+  const cooling = group(c, "cooling", 2025);
+  assert.ok(cooling.months[8].input.odd && Number.isNaN(cooling.months[8].input.v));
+  near(cooling.sum.input.v, 5);
+  // The total of the modes has nothing to go by either, nor its coefficient.
+  const all = group(c, "all_modes", 2025);
+  assert.ok(all.months[8].input.odd && all.months[8].cop.odd && Number.isNaN(all.months[8].input.v));
+  assert.ok(!group(c, "heating", 2025).months[8].input.odd);
+  // One less is no fault.
+  assert.ok(!group(c, "heating", 2025).months[8].starts.odd);
+  c._monthYear = 2025;
+  const html = c._renderMonthsPopup();
+  assert.match(html, /–<sup>!<\/sup>[\s\S]*! \(Sep\) = Die Statistik eines Zählers ist in diesem Monat negativ/);
+  assert.doesNotMatch(html, /-24,8/);
+  c._monthYear = 2024;
+  assert.doesNotMatch(c._renderMonthsPopup(), /<sup>!|! \(|! = /);
+  assert.doesNotMatch(c._monthsCsv().text, /-24,8/);
+});
+
+test("the Lambda's own counter fills in for a mode that ran backwards", async () => {
+  const c = metered(card({
+    [id("compressor_power_consumption_accumulated")]: rows([2024, 12, 1], [2025, 9, 18]),
+    [id("compressor_thermal_energy_output_accumulated")]: rows([2024, 12, 1], [2025, 9, 90]),
+    [id("heating_energy_total")]: rows([2024, 12, 1], [2025, 9, 20]),
+    [id("heating_thermal_energy_total")]: rows([2024, 12, 1], [2025, 9, -24.8]),
+  }));
+  await c._loadMonths();
+  const { heat, cop } = group(c, "all_modes", 2025).months[8];
+  assert.ok(!heat.odd && !cop.odd);
+  near(heat.v, 90);
+  near(cop.v, 4.5);
+});
+
+test("the overview marks a negative current month", async () => {
+  const [year, month] = [NOW.getFullYear(), NOW.getMonth() + 1];
+  const c = card({ [id("heating_energy_total")]: rows([year - 1, 1, 9], [year, month, -50]) }, { live: { heating_energy_total: ["100", "kWh"] } });
+  c._monthTab = "overview";
+  await c._loadMonths();
+  const html = c._renderMonthsPopup();
+  assert.match(html, /<sup>!<\/sup>[\s\S]*! = Die Statistik/);
+  assert.doesNotMatch(html, /-50/);
+});
+
+test("a heat pump's negative month spoils neither the house's tables nor their sums", async () => {
+  const c = await withHouse({ pv: [100, 100], imp: [300, 300], exp: [0, 0], hp: [200, -500] });
+  const { months: [, feb], sum } = c._houseRows(2025, "");
+  for (const col of ["hp", "fromPv", "fromGrid", "part"]) assert.ok(feb[col].odd && Number.isNaN(feb[col].v), col);
+  near(feb.grid.v, 300);
+  near(sum.hp.v, 200);
+  // On a meter of its own the supply is the sum with the heat pumps, so it is unknown too.
+  const own = await withHouse({ pv: [100], imp: [300], exp: [0], hp: [200], hp2: [-500] }, { meters: { separate: true } });
+  const [jan] = own._houseRows(2025, "").months;
+  assert.ok(jan.grid.odd && Number.isNaN(jan.grid.v) && jan.part.odd);
 });
 
 test("without an export meter the yield counts as used, and the window says so", async () => {
