@@ -9,6 +9,16 @@
 
 > **📚 Documentation**: A German documentation is currently being built at [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps)
 
+### [3.10.0] - Unreleased
+
+**Lambda Cockpit, "Analysis" window:**
+- "Months" tab: new column with the outside temperature, the month's mean with the lowest and highest value, so that two winters can be compared. Past months are included as far as they were recorded. Days on which the Lambda had no sensor value are left out. The CSV file has three more columns for it, directly behind the month.
+- New tabs "Solar yield" and "Grid supply": per month what the solar panels produced, what was drawn from the grid, and how much of both went into the heat pump, with CSV file. They work with any hardware: switch on "Analyse solar power and grid supply" in the integration's options and choose the house's energy meters. If Home Assistant's energy dashboard is set up, its meters are filled in. A battery needs no meter. A heat pump on a grid meter of its own (heat pump tariff) has a switch. The split is calculated, not measured, and marked with "≈". Display only, nothing is sent to the Lambda. Off by default; without the option nothing changes. [Guide](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#pv-ertrag-und-strombezug)
+
+**Internal:**
+- The chosen meters are redacted in the diagnostics download.
+- Tests: 291 Python and 85 JavaScript tests green.
+
 ### [3.9.1] - 2026-12-30
 
 **Lambda Cockpit:**
@@ -179,6 +189,16 @@
 <!-- lang:de -->
 
 > **📚 Dokumentation**: Eine deutsche Dokumentation wird derzeit unter [https://grexha.github.io/lambda_heat_pumps](https://grexha.github.io/lambda_heat_pumps) aufgebaut
+
+### [3.10.0] - Unveröffentlicht
+
+**Lambda Cockpit, Fenster „Auswertung“:**
+- Reiter „Monate“: neue Spalte mit der Außentemperatur, Mittel des Monats mit tiefstem und höchstem Wert. So lassen sich zwei Winter vergleichen. Vergangene Monate erscheinen mit, soweit sie aufgezeichnet wurden. Tage, an denen die Lambda keinen Messwert hatte, bleiben außen vor. Die CSV-Datei hat dafür drei weitere Spalten direkt hinter dem Monat.
+- Neue Reiter „PV-Ertrag“ und „Strombezug“: je Monat, was die PV-Anlage erzeugt hat, was aus dem Netz kam und wie viel von beidem in die Wärmepumpe ging, mit CSV-Datei. Das geht mit jeder Hardware: In den Optionen der Integration „PV und Strombezug auswerten“ einschalten und die Energiezähler des Hauses wählen. Ist das Energie-Dashboard von Home Assistant eingerichtet, sind dessen Zähler vorausgefüllt. Ein Batteriespeicher braucht keinen Zähler. Für Wärmepumpen mit eigenem Netzanschlusszähler (Wärmepumpentarif) gibt es einen Schalter. Die Aufteilung ist gerechnet, nicht gemessen, und mit „≈“ gekennzeichnet. Reine Anzeige, an die Lambda wird nichts gesendet. Standard ist aus; ohne die Option ändert sich nichts. [Anleitung](https://grexha.github.io/lambda_heat_pumps/Anwender/lambda-cockpit-kacheln/#pv-ertrag-und-strombezug)
+
+**Intern:**
+- Die gewählten Zähler sind im Diagnose-Download geschwärzt.
+- Tests: 291 Python- und 85 JavaScript-Tests grün.
 
 ### [3.9.1] - 2026-12-30
 

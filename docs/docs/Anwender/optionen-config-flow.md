@@ -4,7 +4,7 @@ title: "Optionen des config_flow"
 
 # Optionen der Integration („Konfigurieren“)
 
-*Zuletzt geändert am 30.12.2026*
+*Zuletzt geändert am 01.01.2027*
 
 <div style="display: flex; gap: 20px; align-items: flex-start; margin: 20px 0; flex-wrap: wrap;">
   <div style="flex: 0 0 50%; min-width: 300px;">
@@ -95,6 +95,28 @@ Ist ein Minimum nicht kleiner als das Maximum, lehnt der Dialog das Speichern ab
 - **Standard:** aus.
 - Meldet der Lambda regelmäßig (alle 9 Sekunden) den überschüssigen Solarstrom. Nach **Absenden** folgt der Schritt **„PV-Überschuss“**, in dem Sie den **PV-Leistungssensor** wählen (W oder kW, wird automatisch umgerechnet).
 - Details: [PV Überschuss Steuerung](pv_ueberschuss_steuerung.md).
+
+### PV und Strombezug auswerten
+
+- **Standard:** aus. Neu ab Version 3.10.0.
+- Ergänzt im Lambda Cockpit das Fenster [Auswertung](lambda-cockpit-kacheln.md#pv-ertrag-und-strombezug) um die Reiter **PV-Ertrag** und **Strombezug**. Reine Anzeige: An die Lambda wird nichts gesendet.
+- Nach **Absenden** folgt der Schritt **„PV und Strombezug“** mit den Zählern Ihres Hauses. Ist das **Energie-Dashboard** von Home Assistant eingerichtet, sind die Felder daraus vorausgefüllt. Prüfen Sie die Auswahl und speichern Sie. Spätere Änderungen im Energie-Dashboard wirken hier nicht automatisch.
+
+| Feld | Was hineingehört |
+|---|---|
+| **PV-Ertrag** (nötig) | alles, was Ihre PV-Anlage erzeugt, z. B. ein Zähler je Wechselrichter |
+| **Netzbezug** (nötig) | der Netzzähler des Hauses, bei mehreren Tarifen alle Zählwerke |
+| **Netzeinspeisung** | der Zähler der Einspeisung. Ohne ihn gilt der ganze PV-Strom als selbst genutzt, die Werte sind dann Höchstwerte. |
+| **Wärmepumpe hat einen eigenen Netzanschlusszähler** | nur einschalten, wenn die Wärmepumpe über einen eigenen Zähler am Netz hängt (Wärmepumpentarif) und der PV-Strom sie deshalb nicht erreicht. Ihr Strom zählt dann ganz als Netzbezug. Ein Messgerät in der Zuleitung, z. B. ein Shelly, ist kein Netzanschlusszähler. |
+
+<img src="../assets/options_pv_strombezug_de.png" alt="Options-Schritt PV und Strombezug mit vorausgefüllten Zählern" style="width: 100%; max-width: 480px; height: auto; border-radius: 8px;">
+
+- Mehrere Zähler in einem Feld werden addiert. Ein Batteriespeicher braucht keinen Zähler.
+- Geeignet sind Zähler für **Energie** (Wh, kWh, MWh) mit Langzeitstatistik, auch solche, die täglich auf 0 springen. Die Hardware spielt keine Rolle.
+- **Nur ein Leistungssensor in W vorhanden?** Legen Sie unter **Einstellungen** → **Geräte & Dienste** → **Helfer** einen Helfer vom Typ **Integral** an. Er macht daraus einen Energiezähler und beginnt ab dann zu zählen.
+- **Ein Zähler mit Vorzeichen** für Bezug und Einspeisung eignet sich nicht. Es braucht zwei getrennte Zähler.
+
+Der Dialog lehnt ab: doppelt gewählte Zähler, Sensoren ohne Energiestatistik und den externen Stromzähler der Wärmepumpe aus der `lambda_wp_config.yaml`.
 
 ### Kodierung des PV-Überschusses
 

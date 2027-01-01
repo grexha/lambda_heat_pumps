@@ -4,7 +4,7 @@ title: "Lambda Cockpit: die Kacheln"
 
 # Lambda Cockpit: die Kacheln
 
-*Zuletzt geändert am 30.12.2026*
+*Zuletzt geändert am 01.01.2027*
 
 Diese Seite erklärt jeden Teil des [Lambda Cockpits](lambda-cockpit.md). Das Symbol **?** oben an einer Kachel führt direkt zum passenden Abschnitt. Die kleinen **i** in den Kacheln klappen dagegen eine Kurzinfo direkt im Cockpit auf.
 
@@ -216,7 +216,7 @@ Beide Kacheln sind optional und erscheinen nur, wenn die Angaben in der Karten-Y
 
 ### Auswertung
 
-Die Schaltfläche **Auswertung** (ab Version 3.9.0) öffnet ein Fenster mit den Reitern **Übersicht** und **Monate**. Sie müssen dafür nichts einrichten: Die Werte kommen aus den vorhandenen Zählern und ihrer Langzeitstatistik in Home Assistant. Sie reichen so weit zurück, wie Home Assistant die Zähler schon aufzeichnet. Die Option **Perioden-Energiesensoren aktivieren** ist dafür nicht nötig. Bei zwei Wärmepumpen schalten Sie im Fenster zwischen WP 1 und WP 2 um.
+Die Schaltfläche **Auswertung** (ab Version 3.9.0) öffnet ein Fenster mit den Reitern **Übersicht** und **Monate**, auf Wunsch auch [**PV-Ertrag** und **Strombezug**](#pv-ertrag-und-strombezug). Für die ersten beiden müssen Sie nichts einrichten: Die Werte kommen aus den vorhandenen Zählern und ihrer Langzeitstatistik in Home Assistant. Sie reichen so weit zurück, wie Home Assistant die Zähler schon aufzeichnet. Die Option **Perioden-Energiesensoren aktivieren** ist dafür nicht nötig. Bei zwei Wärmepumpen schalten Sie im Fenster zwischen WP 1 und WP 2 um.
 
 #### Übersicht
 
@@ -235,11 +235,43 @@ Die Tabelle zeigt die zwölf Monate eines Jahres und ihre Summe. Mit **‹** und
 | **Abtauen** | Strom, Stunden, Starts. Beim Abtauen liefert die Wärmepumpe keine Wärme. |
 | **Kühlen** | Strom, Wärme, AZ, Starts; nur in Jahren, in denen gekühlt wurde |
 
+<img src="../assets/auswertung_monate_de.png" alt="Auswertung, Reiter Monate, mit Außentemperatur, Wärmepumpe gesamt, Heizen, Brauchwasser und Abtauen (Beispielwerte)" style="width: 100%; max-width: 100%; height: auto; border-radius: 8px;">
+
+**Außen** (ab Version 3.10.0) zeigt die mittlere Außentemperatur des Monats, darunter den tiefsten und den höchsten Wert. So lassen sich zwei Winter vergleichen. Grundlage ist die berechnete Außentemperatur der Lambda (`…_ambient_temperature_calculated`), ein gleitender Wert, der kurze Spitzen glättet. Das Mittel des Jahres erscheint erst, wenn alle zwölf Monate Werte haben. Ohne diesen Sensor oder seine Statistik fehlt die Spalte.
+
 Der laufende Monat ist farbig; er wird stündlich ergänzt. Neue Werte lädt das Fenster, wenn Sie es öffnen.
+
+#### PV-Ertrag und Strombezug
+
+Diese beiden Reiter (ab Version 3.10.0) zeigen je Monat, was Ihre PV-Anlage geliefert hat, was Sie aus dem Netz bezogen haben und wie viel davon auf die Wärmepumpe entfällt. Sie erscheinen, wenn Sie in den Optionen [**PV und Strombezug auswerten**](optionen-config-flow.md#pv-und-strombezug-auswerten) einschalten und dort die Zähler Ihres Hauses wählen. Auch vergangene Monate erscheinen, soweit Home Assistant die Zähler aufgezeichnet hat.
+
+| Reiter | Spalten |
+|---|---|
+| **PV-Ertrag** | Ertrag, eingespeist, selbst genutzt (mit Anteil am Ertrag), ≈ in die Wärmepumpe (mit Anteil am Ertrag) |
+| **Strombezug** | Netzbezug, Strom der Wärmepumpe, ≈ davon aus PV und ≈ aus dem Netz (mit Anteil am Strom der Wärmepumpe), ≈ Anteil der Wärmepumpe am Netzbezug |
+
+<img src="../assets/auswertung_pv_ertrag_de.png" alt="Auswertung, Reiter PV-Ertrag (Beispielwerte)" style="width: 100%; max-width: 100%; height: auto; border-radius: 8px;">
+
+<img src="../assets/auswertung_strombezug_de.png" alt="Auswertung, Reiter Strombezug (Beispielwerte)" style="width: 100%; max-width: 100%; height: auto; border-radius: 8px;">
+
+**Werte mit „≈“ sind gerechnet, nicht gemessen.** Kein Zähler weiß, welcher Strom in welches Gerät fließt. Die Auswertung rechnet so:
+
+- Selbst genutzt = PV-Ertrag − Einspeisung
+- PV-Anteil des Hauses = selbst genutzt ÷ (selbst genutzt + Netzbezug)
+- Die Wärmepumpe bekommt denselben PV-Anteil wie das ganze Haus in diesem Monat.
+
+Ein **Batteriespeicher** ist damit berücksichtigt, ohne dass Sie ihn angeben: Mit PV-Strom geladen zählt er als selbst genutzt, aus dem Netz geladen als Netzbezug. Ohne Speicher ist der PV-Anteil ungenauer, vor allem im Sommer: Läuft die Wärmepumpe überwiegend bei Sonne, ist er in Wirklichkeit höher, läuft sie nachts, niedriger.
+
+Den Strom der Wärmepumpe nimmt die Auswertung wie im Reiter **Monate** vom [externen Stromzähler](Energieverbrauchsberechnung.md), wenn einer eingetragen ist, sonst vom Zähler der Lambda. Unter der Tabelle steht, welcher es ist.
+
+**„!“ statt eines Werts** heißt: Die Zähler passen in diesem Monat nicht zusammen. Es wurde mehr eingespeist als erzeugt, oder die Wärmepumpe hat mehr verbraucht als das ganze Haus. Prüfen Sie die gewählten Zähler. **„–“** steht, wenn einer der Zähler für den Monat keine Werte hat oder erst mitten im Monat begann.
+
+!!! note "Nur Anzeige"
+    Die Auswertung sendet nichts an die Lambda. Das ist Aufgabe der getrennten Option [PV-Überschuss nutzen](pv_ueberschuss_steuerung.md).
 
 #### CSV-Datei
 
-**⬇ CSV** im Reiter **Monate** speichert alle aufgezeichneten Jahre der gewählten Wärmepumpe als Datei, eine Zeile je Monat und ohne Summen. Auf Deutsch trennt ein Semikolon die Spalten, und die Zahlen haben ein Dezimalkomma, passend zu einem deutschen Excel. Fehlende Werte bleiben leer. Unvollständige Werte nennt die Spalte „Unvollständig“. Stammen Werte vom Zähler der Lambda statt vom externen Zähler, nennt sie eine weitere Spalte „Zähler der Lambda“.
+**⬇ CSV** im Reiter **Monate** speichert alle aufgezeichneten Jahre der gewählten Wärmepumpe als Datei, eine Zeile je Monat und ohne Summen. Auf Deutsch trennt ein Semikolon die Spalten, und die Zahlen haben ein Dezimalkomma, passend zu einem deutschen Excel. Fehlende Werte bleiben leer. Unvollständige Werte nennt die Spalte „Unvollständig“. Stammen Werte vom Zähler der Lambda statt vom externen Zähler, nennt sie eine weitere Spalte „Zähler der Lambda“. In den Reitern **PV-Ertrag** und **Strombezug** enthält die Datei die Werte beider Reiter.
 
 #### Wenn Werte fehlen oder nicht zusammenpassen
 
