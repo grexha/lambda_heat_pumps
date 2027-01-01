@@ -24,6 +24,8 @@ const LCC_HP2_KEYS = [
 const LCC_HP_SEL_KEY = "lambda-cockpit-hp-tiles";
 // The months of the analysis window, kept per browser.
 const LCC_MONTHS_KEY = "lambda-cockpit-months";
+// The outside temperature of those months, kept per browser.
+const LCC_TEMPS_KEY = "lambda-cockpit-temps";
 const lccHp2 = (key) => key + "2";
 
 // The slots the card reads. Filled from the card config.
@@ -87,6 +89,8 @@ const LCC_TEXT = {
     months_metered: "Wärmepumpe gesamt: alle Betriebsarten samt Standby, gemessen mit dem externen Zähler.",
     months_lambda: "L = Zähler der Lambda, weil der externe Zähler hier noch keine vollständigen Werte hat. Er kann weniger Strom erfassen, die AZ ist dann höher. Die AZ des Jahres rechnet ohne diese Monate, wenn es andere gibt.",
     from_lambda: "Zähler der Lambda",
+    outside: "Außen", t_mean: "Mittel", t_min: "Minimum", t_max: "Maximum",
+    temp_note: "Außen: Mittel des Monats, darunter tiefster und höchster Wert der berechneten Außentemperatur der Lambda.",
     curve_title: "HEIZKURVE", curve: "Heizkurve", wfp_none: "Wärmefahrplan: keine Verschiebung",
     curve_offset: "Offset Heizkurve", offset_short: "Offset",
     hc_card: "Heizkreis {0}", vl_calc: "VL berechnet", vl_set: "VL Soll", vl_act: "VL ist", vl_dev: "Soll − berechnet",
@@ -160,6 +164,8 @@ const LCC_TEXT = {
     months_metered: "Heat pump total: all modes including standby, measured with the external meter.",
     months_lambda: "L = the Lambda's own counter, as the external meter has no complete values here yet. It can miss some of the power, which makes the COP higher. The year's COP leaves these months out if there are others.",
     from_lambda: "Lambda's own counter",
+    outside: "Outside", t_mean: "mean", t_min: "minimum", t_max: "maximum",
+    temp_note: "Outside: the month's mean, below it the lowest and highest value of the Lambda's calculated outside temperature.",
     curve_title: "HEATING CURVE", curve: "Heating curve", wfp_none: "Heating schedule: no shift",
     curve_offset: "Heating curve offset", offset_short: "Offset",
     hc_card: "Heating circuit {0}", vl_calc: "Flow calc.", vl_set: "Flow set", vl_act: "Flow actual", vl_dev: "Set − calc.",
@@ -353,19 +359,36 @@ function lccMonthly(rows) {
 }
 // The months this browser has read, per statistic id: their values, the first one, when
 // they were last completed (upto) and when they were last read as a whole (full).
-function lccReadMonths() {
+function lccReadMonths(key = LCC_MONTHS_KEY) {
   try {
-    return JSON.parse(localStorage.getItem(LCC_MONTHS_KEY)) || {};
+    return JSON.parse(localStorage.getItem(key)) || {};
   } catch (err) {
     return {};
   }
 }
-function lccKeepMonths(store) {
+function lccKeepMonths(store, key = LCC_MONTHS_KEY) {
   try {
-    localStorage.setItem(LCC_MONTHS_KEY, JSON.stringify(store));
+    localStorage.setItem(key, JSON.stringify(store));
   } catch (err) {
     // Without storage they are read as a whole every time.
   }
+}
+// Daily temperature rows as { "2026-1": { sum, n, min, max } }, n being the days. Days on
+// which the controller had no sensor value (-300 °C) are left out.
+function lccTempMonths(rows, unit) {
+  const lowest = unit === "°F" ? -58 : -50;
+  const months = {};
+  for (const r of rows || []) {
+    if (typeof r.mean !== "number" || r.min < lowest) continue;
+    const d = new Date(new Date(r.start).getTime() + 12 * 36e5);
+    const key = `${d.getFullYear()}-${d.getMonth() + 1}`;
+    const m = (months[key] = months[key] || { sum: 0, n: 0, min: r.min, max: r.max });
+    m.sum += r.mean;
+    m.n += 1;
+    m.min = Math.min(m.min, r.min);
+    m.max = Math.max(m.max, r.max);
+  }
+  return months;
 }
 // Today's and yesterday's change out of daily statistics rows. A row starts at midnight
 // in Home Assistant's time zone; noon of it is the same day in the browser's.
@@ -910,6 +933,7 @@ class LambdaCockpitCard extends HTMLElement {
       this._popup = "months";
       this._monthYear = new Date().getFullYear();
       this._loadMonths();
+      this._loadTemps();
     } else if (act === "month-tab") {
       this._monthTab = el.dataset.tab;
       this._render();
@@ -1935,6 +1959,74 @@ class LambdaCockpitCard extends HTMLElement {
     this._render();
   }
 
+  // The outside temperature per month, for the tables. Read by the day, so that a single
+  // day without a sensor value does not spoil its month. Kept like the counters' months.
+  async _loadTemps() {
+    const id = this._config.entities.atcalc;
+    const s = id && this._hass.states[id];
+    if (!s || this._tempsBusy) return;
+    this._tempsBusy = true;
+    const unit = s.attributes.unit_of_measurement;
+    const now = Date.now();
+    const kept = lccReadMonths(LCC_TEMPS_KEY);
+    const known = kept.id === id && kept.unit === unit;
+    if (known) {
+      this._temps = kept;
+      this._render();
+    }
+    const whole = !known || now - kept.full > 864e5;
+    // Else from the month of the last visit on; that one is replaced, not added to.
+    const last = new Date(kept.upto);
+    const from = whole ? new Date(Date.UTC(2000, 0, 1)) : new Date(last.getFullYear(), last.getMonth(), 1);
+    try {
+      const rows = await this._hass.callWS({
+        type: "recorder/statistics_during_period", start_time: from.toISOString(), statistic_ids: [id],
+        period: "day", types: ["mean", "min", "max"],
+      });
+      const months = { ...(whole ? {} : kept.months), ...lccTempMonths(rows[id], unit) };
+      this._temps = { id, unit, months, upto: now, full: whole ? now : kept.full };
+      lccKeepMonths(this._temps, LCC_TEMPS_KEY);
+    } catch (err) {
+      // The tables do without the column.
+      console.error(err);
+    }
+    this._tempsBusy = false;
+    this._render();
+  }
+
+  // A month's outside temperature (m from 1), or without m the year's. The year has a mean
+  // only with all its months: half a winter says nothing about a year.
+  _temp(year, m) {
+    const months = (this._temps || {}).months || {};
+    const of = (i) => months[`${year}-${i}`];
+    if (m) {
+      const t = of(m);
+      const began = t && t.n < new Date(year, m, 0).getDate() && Object.keys(months)[0] === `${year}-${m}`;
+      return t ? { mean: t.sum / t.n, min: t.min, max: t.max, began } : { mean: NaN, min: NaN, max: NaN };
+    }
+    const all = Array.from({ length: 12 }, (_, i) => of(i + 1)).filter(Boolean);
+    if (!all.length) return { mean: NaN, min: NaN, max: NaN };
+    const add = (c) => all.reduce((sum, t) => sum + t[c], 0);
+    return { mean: all.length === 12 ? add("sum") / add("n") : NaN, min: Math.min(...all.map((t) => t.min)), max: Math.max(...all.map((t) => t.max)) };
+  }
+
+  _hasTemps() {
+    return Object.keys((this._temps || {}).months || {}).length > 0;
+  }
+
+  // The column next to the month, the same in every monthly table.
+  _tempCell(year, m, future) {
+    if (!this._hasTemps()) return "";
+    if (future) return '<td class="at"></td>';
+    const { mean, min, max, began } = this._temp(year, m);
+    const range = Number.isNaN(min) ? "" : `<small>${lccFmt(min)} … ${lccFmt(max)}</small>`;
+    return `<td class="at">${lccFmt(mean)}${began ? "<sup>*</sup>" : ""}${range}</td>`;
+  }
+
+  _tempHead() {
+    return this._hasTemps() ? `<th rowspan="2" class="at">${L("outside")}<small>${lccEsc(this._temps.unit)}</small></th>` : "";
+  }
+
   // One year of the table: per group the twelve months and their sum. A month's
   // coefficient needs both counters over the same time, so there is none when one of
   // them only began in it. The year's is the ratio of the sums over those months.
@@ -2110,12 +2202,14 @@ class LambdaCockpitCard extends HTMLElement {
       .filter((g) => g.id !== "cooling" || cooled)
       .flatMap((g) => g.cols.map((c) => ({ group: g.id, c, name: `${L(g.id)} ${names[c]}` })));
     const marked = Object.values(years).some((all) => all.some((g) => g.months.some((row) => Object.values(row).some((x) => x.lambda && x.v > 0))));
-    const lines = [[L("month"), ...cols.map((x) => x.name), L("incomplete"), ...(marked ? [L("from_lambda")] : [])]];
+    const temps = this._hasTemps() ? ["mean", "min", "max"] : [];
+    const lines = [[L("month"), ...temps.map((c) => `${L("outside")} ${L("t_" + c)} (${this._temps.unit})`), ...cols.map((x) => x.name), L("incomplete"), ...(marked ? [L("from_lambda")] : [])]];
     for (let i = first; i <= last; i++) {
       const y = Math.floor(i / 12);
       const cells = cols.map((x) => years[y].find((g) => g.id === x.group).months[i % 12][x.c]);
       lines.push([
         `${y}-${String((i % 12) + 1).padStart(2, "0")}`,
+        ...temps.map((c) => num(this._temp(y, (i % 12) + 1)[c])),
         ...cells.map((cell, n) => num(cell.v, cols[n].c)),
         ...["began", ...(marked ? ["lambda"] : [])].map((mark) => cols.filter((x, n) => cells[n][mark] && cells[n].v > 0).map((x) => x.name).join(" / ")),
       ]);
@@ -2188,19 +2282,19 @@ class LambdaCockpitCard extends HTMLElement {
       const current = year === now.getFullYear() && m === now.getMonth();
       const future = year === now.getFullYear() && m > now.getMonth();
       const name = new Date(year, m, 1).toLocaleString(LCC_LOCALE(), { month: "short" });
-      return `<tr class="${current ? "cur" : ""}"><th scope="row">${name}</th>${cells((g) => g.months[m], future)}</tr>`;
+      return `<tr class="${current ? "cur" : ""}"><th scope="row">${name}</th>${this._tempCell(year, m + 1, future)}${cells((g) => g.months[m], future)}</tr>`;
     }).join("");
     return `
         <div class="mgroups">${groups.map((g) => `<button class="${g.id === shown ? "on" : ""}" data-act="month-group" data-group="${g.id}">${L(g.id)}</button>`).join("")}</div>
         <div class="mscroll"><table>
           <thead>
-            <tr><th rowspan="2">${L("month")}</th>${groups.map((g) => `<th colspan="${g.cols.length}" class="gh ${cls(g, 0)}">${L(g.id)}</th>`).join("")}</tr>
+            <tr><th rowspan="2">${L("month")}</th>${this._tempHead()}${groups.map((g) => `<th colspan="${g.cols.length}" class="gh ${cls(g, 0)}">${L(g.id)}</th>`).join("")}</tr>
             <tr>${groups.map((g) => g.cols.map((c, i) => `<th class="${cls(g, i)}">${head[c]}</th>`).join("")).join("")}</tr>
           </thead>
           <tbody>${rows}</tbody>
-          <tfoot><tr><th scope="row">${L("sum")}</th>${cells((g) => g.sum)}</tr></tfoot>
+          <tfoot><tr><th scope="row">${L("sum")}</th>${this._tempCell(year)}${cells((g) => g.sum)}</tr></tfoot>
         </table></div>
-        <div class="hint">${L("months_note")}<br>${this._monthSource(sfx, groups.flatMap((g) => [...g.months, g.sum].flatMap((row) => Object.values(row))))}</div>`;
+        <div class="hint">${L("months_note")}<br>${this._hasTemps() ? `${L("temp_note")}<br>` : ""}${this._monthSource(sfx, groups.flatMap((g) => [...g.months, g.sum].flatMap((row) => Object.values(row))))}</div>`;
   }
 
   _tileHeizkurve() {
@@ -2777,9 +2871,10 @@ td.dim{color:var(--mut)}td.red{color:#fca5a5}
 .mscroll th.gh{text-align:center;color:var(--txt);font-weight:700}
 .mscroll td{position:relative}
 .mscroll .gs{border-left:1px solid var(--line)}
-.mscroll tr>th:first-child[scope],.mscroll th[rowspan]{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;font-weight:600}
+.mscroll tr>th:first-child[scope],.mscroll th[rowspan]:first-child{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;font-weight:600}
 .mscroll tr.cur th,.mscroll tr.cur td{color:var(--acc)}
 .mscroll tfoot th,.mscroll tfoot td{font-weight:700;border-bottom:none;border-top:1px solid var(--mut)}
+.mscroll small{display:block;color:var(--mut);font-size:.82em;font-weight:400}
 .mscroll sup,.ov sup{color:var(--mut);line-height:0;position:absolute}
 @media (max-width:700px){.mgroups{display:flex}.mscroll .off{display:none}.mscroll table{font-size:14px}}
 .mhead{display:flex;justify-content:space-between;align-items:center;font-size:16px}

@@ -563,3 +563,83 @@ test("nothing recorded and a failed query say so", async () => {
   await failed._loadMonths();
   assert.match(failed._renderMonthsPopup(), /recorder &lt;off&gt;/);
 });
+
+// The outside temperature next to the months.
+const AT = "sensor.eu08l_ambient_temperature_calculated";
+const withTemps = async (days, { unit = "°C", storage, stats = {}, ...rest } = {}) => {
+  const c = card(stats, { entities: { atcalc: AT }, storage, ...rest });
+  c._hass.states[AT] = { state: "5", attributes: { unit_of_measurement: unit } };
+  const other = c._hass.callWS;
+  c._hass.callWS = async (message) => {
+    if (message.statistic_ids?.[0] !== AT) return other(message);
+    c.askedTemps = message;
+    if (days instanceof Error) throw days;
+    return { [AT]: days };
+  };
+  await c._loadMonths();
+  await c._loadTemps();
+  return c;
+};
+const day = (year, month, date, mean, min = mean - 2, max = mean + 2) => ({ start: new Date(year, month - 1, date).getTime(), mean, min, max });
+const fullMonth = (year, month, mean) => Array.from({ length: new Date(year, month, 0).getDate() }, (_, i) => day(year, month, i + 1, mean));
+
+test("a month's outside temperature is the mean of its days, with the lowest and highest value", async () => {
+  const c = await withTemps([day(2026, 1, 1, 2, -3, 6), day(2026, 1, 2, 4, 1, 9), day(2026, 2, 1, 7)]);
+  assert.deepEqual([...c.askedTemps.types], ["mean", "min", "max"]);
+  const jan = c._temp(2026, 1);
+  assert.deepEqual([jan.mean, jan.min, jan.max], [3, -3, 9]);
+  assert.ok(Number.isNaN(c._temp(2026, 3).mean));
+});
+
+test("a day without a sensor value does not spoil its month", async () => {
+  const c = await withTemps([day(2026, 1, 1, 4), day(2026, 1, 2, -20, -300, 5), { start: start(2026, 1), mean: null, min: null, max: null }]);
+  assert.equal(c._temp(2026, 1).mean, 4);
+  assert.equal(c._temp(2026, 1).min, 2);
+  // In °F -55 is a real temperature, -572 is not.
+  const f = await withTemps([day(2026, 1, 1, -50, -55, -40), day(2026, 1, 2, 10, -508, 20)], { unit: "°F" });
+  assert.equal(f._temp(2026, 1).min, -55);
+});
+
+test("the year has a mean only with all its months, weighted by days", async () => {
+  const some = await withTemps([...fullMonth(2025, 1, 0), ...fullMonth(2025, 2, 10)]);
+  assert.ok(Number.isNaN(some._temp(2025).mean));
+  assert.equal(some._temp(2025).max, 12);
+  const all = await withTemps(Array.from({ length: 12 }, (_, i) => fullMonth(2025, i + 1, i === 1 ? 365 / 28 : 0)).flat());
+  assert.equal(all._temp(2025).mean.toFixed(6), "1.000000");
+});
+
+test("the table has the column in every row, marks the first month, and does without a sensor", async () => {
+  const stats = { [id("compressor_power_consumption_accumulated")]: rows([2025, 11, 20], [2025, 12, 30]) };
+  const c = await withTemps([day(2025, 11, 20, 3.5, -1, 8), ...fullMonth(2025, 12, 1)], { stats });
+  c._monthYear = 2025;
+  const html = c._renderMonthsPopup();
+  assert.equal(html.match(/class="at"/g).length, 14); // head, twelve months, sum
+  assert.match(html, /3,5<sup>\*<\/sup><small>-1,0 … 8,0<\/small>/);
+  assert.match(html, /1,0<small>-1,0 … 3,0<\/small>/);
+  for (const without of [await withTemps([], { stats }), await withTemps(new Error("no"), { stats })]) {
+    without._monthYear = 2025;
+    assert.doesNotMatch(without._renderMonthsPopup(), /class="at"/);
+  }
+});
+
+test("the CSV has the temperature in three columns behind the month", async () => {
+  const c = await withTemps([day(2025, 12, 1, 1.25, -1, 3)], { stats: { [id("compressor_power_consumption_accumulated")]: rows([2025, 11, 20], [2025, 12, 30]) } });
+  const lines = c._monthsCsv().text.slice(1).split("\r\n");
+  assert.match(lines[0], /^Monat;Außen Mittel \(°C\);Außen Minimum \(°C\);Außen Maximum \(°C\);Wärmepumpe gesamt Strom/);
+  assert.match(lines[1], /^2025-11;;;;20,00/);
+  assert.match(lines[2], /^2025-12;1,25;-1,00;3,00;30,00/);
+});
+
+test("a second visit reads the temperature from the month of the last one and replaces that", async () => {
+  const storage = new Map();
+  const now = new Date();
+  const [y, m] = [now.getFullYear(), now.getMonth() + 1];
+  await withTemps([day(2020, 5, 1, 12), day(y, m, 1, 5)], { storage });
+  const c = await withTemps([day(y, m, 1, 7)], { storage });
+  assert.equal(new Date(c.askedTemps.start_time).getTime(), start(y, m));
+  assert.equal(c._temp(2020, 5).mean, 12);
+  assert.equal(c._temp(y, m).mean, 7);
+  // Another unit is another history.
+  const f = await withTemps([day(y, m, 1, 45)], { storage, unit: "°F" });
+  assert.equal(new Date(f.askedTemps.start_time).getUTCFullYear(), 2000);
+});
