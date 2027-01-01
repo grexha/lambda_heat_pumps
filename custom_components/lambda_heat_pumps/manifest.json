@@ -2,6 +2,7 @@
   "domain": "lambda_heat_pumps",
   "name": "Lambda Heat Pumps",
   "after_dependencies": [
+    "energy",
     "frontend",
     "http",
     "lovelace",

@@ -29,6 +29,8 @@ from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
+    StatisticSelector,
+    StatisticSelectorConfig,
     TextSelector,
 )
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
@@ -37,7 +39,9 @@ from modbus_connection.tmodbus import ModbusConnection
 
 from .const import (
     CONF_COOLING_MODE,
+    CONF_ENERGY_REPORT,
     CONF_FIRMWARE_VERSION,
+    CONF_GRID_IMPORT_METERS,
     CONF_HEATING_CIRCUIT_MAX_TEMP,
     CONF_HEATING_CIRCUIT_MIN_TEMP,
     CONF_HEATING_CIRCUIT_TEMP_STEP,
@@ -51,6 +55,7 @@ from .const import (
     CONF_PV_SURPLUS_MODE,
     CONF_ROOM_TEMPERATURE_ENTITY,
     CONF_ROOM_THERMOSTAT_CONTROL,
+    CONF_SEPARATE_GRID_METER,
     CONF_SLAVE_ID,
     CONF_UPDATE_INTERVAL,
     CONF_USE_LEGACY_MODBUS_NAMES,
@@ -74,6 +79,7 @@ from .const import (
     REGISTER_ORDER_LOW_FIRST,
 )
 
+from .energy_report import METER_OPTIONS, async_check_meters, async_suggest_meters
 from .firmware import default_register_order
 
 # The MAC prefix Lambda controllers are shipped with.
@@ -260,7 +266,7 @@ class LambdaOptionsFlow(OptionsFlowWithReload):
                     return await self.async_step_room_sensors()
                 if user_input[CONF_PV_SURPLUS]:
                     return await self.async_step_pv_sensor()
-                return self.async_create_entry(data=self._options)
+                return await self._async_report_or_done()
 
         options = self.config_entry.options
         schema = vol.Schema(
@@ -326,6 +332,10 @@ class LambdaOptionsFlow(OptionsFlowWithReload):
                     CONF_PV_SURPLUS, default=options.get(CONF_PV_SURPLUS, False)
                 ): BooleanSelector(),
                 vol.Required(
+                    CONF_ENERGY_REPORT,
+                    default=options.get(CONF_ENERGY_REPORT, False),
+                ): BooleanSelector(),
+                vol.Required(
                     CONF_PERIOD_SENSORS_ENABLED,
                     default=options.get(CONF_PERIOD_SENSORS_ENABLED, False),
                 ): BooleanSelector(),
@@ -358,7 +368,7 @@ class LambdaOptionsFlow(OptionsFlowWithReload):
             self._options.update(user_input)
             if self._options[CONF_PV_SURPLUS]:
                 return await self.async_step_pv_sensor()
-            return self.async_create_entry(data=self._options)
+            return await self._async_report_or_done()
 
         options = self.config_entry.options
         temperature = EntitySelector(
@@ -382,7 +392,7 @@ class LambdaOptionsFlow(OptionsFlowWithReload):
         """Ask which entity knows how much solar power is going spare."""
         if user_input is not None:
             self._options.update(user_input)
-            return self.async_create_entry(data=self._options)
+            return await self._async_report_or_done()
 
         schema = vol.Schema(
             {
@@ -399,6 +409,57 @@ class LambdaOptionsFlow(OptionsFlowWithReload):
             }
         )
         return self.async_show_form(step_id="pv_sensor", data_schema=schema)
+
+    async def _async_report_or_done(self) -> ConfigFlowResult:
+        """The last step, if the cockpit's solar and grid analysis is on."""
+        if self._options.get(CONF_ENERGY_REPORT):
+            return await self.async_step_energy_report()
+        return self.async_create_entry(data=self._options)
+
+    async def async_step_energy_report(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the house's meters, offering the energy dashboard's."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = await async_check_meters(
+                self.hass, user_input, self._heat_pump_meters()
+            )
+            if not errors:
+                self._options.update(user_input)
+                return self.async_create_entry(data=self._options)
+            suggested = user_input
+        elif CONF_GRID_IMPORT_METERS in self.config_entry.options:
+            suggested = self.config_entry.options
+        else:
+            suggested = await async_suggest_meters(self.hass)
+
+        meters = StatisticSelector(StatisticSelectorConfig(multiple=True))
+        schema = vol.Schema(
+            {
+                # Optional to the form, so that an empty one is answered with an
+                # explanation (async_check_meters) instead of a bare "required".
+                **{vol.Optional(key): meters for key in METER_OPTIONS},
+                vol.Required(CONF_SEPARATE_GRID_METER, default=False): BooleanSelector(),
+            }
+        )
+        return self.async_show_form(
+            step_id="energy_report",
+            data_schema=self.add_suggested_values_to_schema(schema, suggested),
+            errors=errors,
+        )
+
+    def _heat_pump_meters(self) -> set[str]:
+        """The external meters the heat pumps' own energy is counted from."""
+        # None while the controller cannot be reached.
+        coordinator = getattr(self.config_entry, "runtime_data", None)
+        if coordinator is None:
+            return set()
+        return {
+            meter
+            for index in range(1, coordinator.counts["hp"] + 1)
+            if (meter := coordinator.file_config.meter(index, thermal=False))
+        }
 
     def _num_heating_circuits(self) -> int:
         """How many circuits the controller was found to have."""

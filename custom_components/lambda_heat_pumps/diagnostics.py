@@ -17,6 +17,7 @@ from modbus_connection import ModbusExceptionError
 
 from .const import CONF_HOST, CONF_NAME_PREFIX
 from .coordinator import LambdaConfigEntry
+from .energy_report import METER_OPTIONS
 from .lambda_modbus.ranges import readable_ranges
 
 # What says who or where the user is: the host on their network and the name
@@ -31,7 +32,11 @@ def _entity_options(options: dict[str, Any]) -> set[str]:
     Those ids carry room and device names (``sensor.bedroom_temperature``), so
     they are redacted; whether one is set is still visible.
     """
-    return {key for key in options if key.endswith("_entity") or "_entity_" in key}
+    return {
+        key
+        for key in options
+        if key.endswith("_entity") or "_entity_" in key or key in METER_OPTIONS
+    }
 
 
 async def async_get_config_entry_diagnostics(

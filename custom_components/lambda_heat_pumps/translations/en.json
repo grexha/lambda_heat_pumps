@@ -56,6 +56,7 @@
           "room_thermostat_control": "Follow a room thermostat",
           "cooling_mode_enabled": "Cooling",
           "pv_surplus": "Use solar surplus",
+          "energy_report": "Analyse solar power and grid supply",
           "period_sensors_enabled": "Enable per-period energy sensors",
           "pv_surplus_mode": "Solar surplus encoding",
           "install_dashboard": "Install the Lambda Cockpit dashboard"
@@ -65,6 +66,7 @@
           "int32_register_order": "How this controller orders the two registers of a 32-bit value. If the energy counters read as nonsense, change this.",
           "room_thermostat_control": "Send each heating circuit the temperature of the room it heats, from another sensor.",
           "pv_surplus": "Send the controller the solar power going spare, so it can use it.",
+          "energy_report": "Adds the 'Solar yield' and 'Grid supply' tabs to the cockpit's analysis window, compared with what the heat pump uses. The next step asks for the meters. Display only: nothing is sent to the controller.",
           "period_sensors_enabled": "Also enables the hourly, 2h, 4h, daily, monthly, yearly and yesterday sensors for every counter (lifetime totals always stay on). Applies retroactively to existing entities too - except ones you disabled individually yourself.",
           "pv_surplus_mode": "pos: the sensor shows the surplus only, unsigned. neg: the sensor is a grid meter, draw positive and export negative; its value is sent unchanged.",
           "install_dashboard": "Creates a 'Lambda Cockpit' dashboard with the cockpit and an overview of all entities, plus the settings it needs (switching hysteresis and the like, copied from the display). Appears after a restart of Home Assistant, which a repair offers. Turning this off removes the dashboard and its settings again; changes you made to the dashboard are lost."
@@ -80,10 +82,31 @@
         "data": {
           "pv_power_sensor_entity": "Solar power sensor"
         }
+      },
+      "energy_report": {
+        "title": "Solar power and grid supply",
+        "description": "Which meters measure your house's energy in kWh? The fields are filled in from Home Assistant's energy dashboard if it is set up. Several meters per field are added up. A battery needs no meter here.",
+        "data": {
+          "pv_yield_meters": "Solar yield",
+          "grid_import_meters": "Drawn from the grid",
+          "grid_export_meters": "Fed into the grid",
+          "separate_grid_meter": "The heat pump has a grid meter of its own"
+        },
+        "data_description": {
+          "pv_yield_meters": "Everything your solar panels produce, e.g. one meter per inverter.",
+          "grid_import_meters": "The house's grid meter. If the heat pump has a grid meter of its own, leave that one out.",
+          "grid_export_meters": "Without it, all solar power counts as used in the house, and the values are upper limits.",
+          "separate_grid_meter": "On only if the heat pump is connected to the grid through a meter of its own (heat pump tariff), so that solar power does not reach it. A measuring device in its supply line, such as a Shelly, does not count."
+        }
       }
     },
     "error": {
-      "min_temp_higher": "The lowest temperature must be below the highest."
+      "min_temp_higher": "The lowest temperature must be below the highest.",
+      "no_recorder": "Home Assistant's recorder is off. The analysis needs its statistics.",
+      "meter_required": "Choose at least one meter.",
+      "not_an_energy_meter": "One of these is not an energy meter with statistics. It needs a rising total in Wh, kWh or MWh.",
+      "heat_pump_meter": "One of these is the heat pump's own meter from lambda_wp_config.yaml. Choose the house's meter.",
+      "meter_twice": "A meter is chosen twice."
     }
   },
   "entity": {

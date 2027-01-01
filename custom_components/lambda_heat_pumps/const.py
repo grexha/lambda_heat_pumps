@@ -102,6 +102,13 @@ CONF_ROOM_TEMPERATURE_ENTITY: Final = "room_temperature_entity_{0}"
 CONF_PV_POWER_SENSOR_ENTITY: Final = "pv_power_sensor_entity"
 CONF_PV_SURPLUS_MODE: Final = "pv_surplus_mode"
 DEFAULT_PV_SURPLUS_MODE: Final = "pos"
+# The cockpit's solar and grid analysis: statistic ids of the house's meters in
+# kWh. Display only; the solar surplus above is what is sent to the controller.
+CONF_ENERGY_REPORT: Final = "energy_report"
+CONF_PV_YIELD_METERS: Final = "pv_yield_meters"
+CONF_GRID_IMPORT_METERS: Final = "grid_import_meters"
+CONF_GRID_EXPORT_METERS: Final = "grid_export_meters"
+CONF_SEPARATE_GRID_METER: Final = "separate_grid_meter"
 PV_SURPLUS_MODE_OPTIONS: Final = ["pos", "neg"]
 # Ships the Lambda Cockpit dashboard (see dashboard.py). Opt-in: the dashboard
 # only appears after a restart, and it creates the cockpit's settings entities.
