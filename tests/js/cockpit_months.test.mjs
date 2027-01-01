@@ -643,3 +643,168 @@ test("a second visit reads the temperature from the month of the last one and re
   const f = await withTemps([day(y, m, 1, 45)], { storage, unit: "°F" });
   assert.equal(new Date(f.askedTemps.start_time).getUTCFullYear(), 2000);
 });
+
+// The house's meters next to the heat pump. Every meter begins in 2024, so that no month
+// of 2025 is incomplete unless a test wants it to be.
+const METERS = { enabled: true, pv: ["sensor.pv"], import: ["sensor.import"], export: ["sensor.export"], separate: false };
+const before = [2024, 12, 0];
+const POWER = "compressor_power_consumption_accumulated";
+async function withHouse({ pv, imp, exp, hp, hp2 }, { meters = {}, more = {}, ...rest } = {}) {
+  const chosen = { ...METERS, ...meters };
+  const of = (list) => rows(before, ...list.map((v, i) => [2025, i + 1, v]).filter((r) => r[2] !== undefined));
+  const stats = {
+    "sensor.pv": of(pv), "sensor.import": of(imp), "sensor.export": of(exp || []),
+    [id(POWER)]: of(hp), ...(hp2 ? { [id(POWER, 2)]: of(hp2) } : {}), ...more,
+  };
+  const c = card(stats, { pumps: hp2 ? 2 : 1, ...rest });
+  const other = c._hass.callWS;
+  c._hass.callWS = async (message) => {
+    if (message.type !== "lambda_heat_pumps/energy_report") return other(message);
+    c.askedFor = message.entity_id;
+    return chosen;
+  };
+  await c._loadMonths();
+  await c._loadHouse();
+  c._monthYear = 2025;
+  return c;
+}
+const near = (v, expected, digits = 2) => assert.equal(v.toFixed(digits), expected.toFixed(digits));
+
+test("the heat pump gets the solar share of the house, month by month", async () => {
+  // January: 100 of 400 kWh from the roof. July: 300 of 300.
+  const c = await withHouse({ pv: [110, 800], imp: [300, 0], exp: [10, 500], hp: [200, 30] });
+  assert.equal(c.askedFor, "sensor.eu08l_hp1_status");
+  const { months: [jan, feb, mar], sum } = c._houseRows(2025, "");
+  near(jan.self.v, 100);
+  near(jan.fromPv.v, 50);
+  near(jan.fromPv.share, 0.25);
+  near(jan.fromGrid.v, 150);
+  near(jan.part.v, 0.5);
+  near(feb.fromPv.v, 30);
+  assert.ok(Number.isNaN(feb.part.v)); // no grid supply to have a share of
+  assert.ok(Number.isNaN(mar.fromPv.v));
+  // The year: the ratio of the sums, not the mean of the months' shares.
+  near(sum.fromPv.v, 80);
+  near(sum.fromPv.share, 80 / 230);
+  near(sum.part.v, 0.5);
+  near(sum.self.share, 400 / 910);
+});
+
+test("solar, of it and from the grid always add up to the heat pump's power", async () => {
+  const c = await withHouse({ pv: [0, 5, 900], imp: [500, 480, 1], exp: [0, 0, 650], hp: [300, 280, 90] });
+  for (const row of c._houseRows(2025, "").months.slice(0, 3)) near(row.fromPv.v + row.fromGrid.v, row.hp.v);
+  near(c._houseRows(2025, "").months[0].fromPv.share, 0); // winter without sun
+});
+
+test("several meters of a kind are added up, one that came later does not blank the year", async () => {
+  const c = await withHouse({ pv: [100, 100], imp: [100, 100], exp: [0, 0], hp: [50, 50] }, {
+    meters: { pv: ["sensor.pv", "sensor.balcony"] }, more: { "sensor.balcony": rows([2025, 2, 50]) },
+  });
+  const { months } = c._houseRows(2025, "");
+  near(months[0].pv.v, 100);
+  near(months[1].pv.v, 150);
+  near(months[1].fromPv.share, 0.6);
+});
+
+test("a heat pump on a grid meter of its own gets no solar and adds to the supply", async () => {
+  const c = await withHouse({ pv: [100], imp: [100], exp: [20], hp: [300], hp2: [100] }, { meters: { separate: true } });
+  const [jan] = c._houseRows(2025, "").months;
+  near(jan.grid.v, 500); // house and both heat pumps
+  near(jan.fromGrid.v, 300);
+  near(jan.part.v, 0.6);
+  c._monthTab = "grid";
+  const html = c._renderMonthsPopup();
+  assert.doesNotMatch(html, /davon aus PV/);
+  assert.match(html, /eigenen Netzanschlusszähler/);
+  c._monthTab = "pv";
+  assert.doesNotMatch(c._renderMonthsPopup(), /In die Wärmepumpe/);
+});
+
+test("two heat pumps share the solar power by what each uses", async () => {
+  const c = await withHouse({ pv: [100], imp: [300], exp: [0], hp: [200], hp2: [40] });
+  near(c._houseRows(2025, "").months[0].fromPv.v, 50);
+  near(c._houseRows(2025, "2").months[0].fromPv.v, 10);
+});
+
+test("meters that do not fit together give a mark instead of numbers", async () => {
+  // Fed in more than produced; then a heat pump above the whole house.
+  const c = await withHouse({ pv: [100, 100], imp: [300, 20], exp: [150, 50], hp: [200, 200] });
+  const { months: [jan, feb] } = c._houseRows(2025, "");
+  assert.ok(jan.self.odd && jan.fromPv.odd && Number.isNaN(jan.fromPv.v));
+  assert.ok(!feb.self.odd && feb.fromPv.odd && Number.isNaN(feb.fromPv.v));
+  c._monthTab = "grid";
+  assert.match(c._renderMonthsPopup(), /–<sup>!<\/sup>[\s\S]*! = Die Zähler passen/);
+});
+
+test("without an export meter the yield counts as used, and the window says so", async () => {
+  const c = await withHouse({ pv: [100], imp: [100], hp: [100] }, { meters: { export: [] } });
+  near(c._houseRows(2025, "").months[0].fromPv.v, 50);
+  c._monthTab = "pv";
+  const html = c._renderMonthsPopup();
+  assert.doesNotMatch(html, /Eingespeist/);
+  assert.match(html, /Einspeisung ist nicht gemessen/);
+});
+
+test("meters that began at different times in a month get no share for it", async () => {
+  const c = await withHouse({ pv: [100, 100], imp: [], exp: [0, 0], hp: [50, 50] }, { more: { "sensor.import": rows([2025, 1, 40], [2025, 2, 100]) } });
+  const { months: [jan, feb] } = c._houseRows(2025, "");
+  assert.ok(Number.isNaN(jan.fromPv.v) && jan.grid.began);
+  near(feb.fromPv.share, 0.5);
+});
+
+test("the tabs are there only with the option, and a tab left open falls back", async () => {
+  const c = await withHouse({ pv: [100], imp: [300], exp: [0], hp: [200] });
+  c._monthTab = "pv";
+  const html = c._renderMonthsPopup();
+  assert.match(html, /class="on" data-act="month-tab" data-tab="pv">PV-Ertrag/);
+  assert.match(html, /data-tab="grid">Strombezug/);
+  assert.match(html, /50,0<small>50 %<\/small>/); // a quarter of the heat pump, half of the yield
+  c._hass.callWS = async () => ({ enabled: false });
+  await c._loadHouse();
+  assert.doesNotMatch(c._renderMonthsPopup(), /data-tab="pv"/);
+  assert.match(c._renderMonthsPopup(), /class="on" data-act="month-tab" data-tab="overview"/);
+});
+
+test("a failed query of the house's meters is told in its tabs only", async () => {
+  const c = await withHouse({ pv: [100], imp: [300], exp: [0], hp: [200] });
+  c._hass.callWS = async (message) => {
+    if (message.type === "lambda_heat_pumps/energy_report") return { ...METERS, pv: ["sensor.other"] };
+    throw new Error("recorder gone");
+  };
+  await c._loadHouse();
+  c._monthTab = "grid";
+  assert.match(c._renderMonthsPopup(), /recorder gone/);
+  c._monthTab = "months";
+  assert.doesNotMatch(c._renderMonthsPopup(), /recorder gone/);
+});
+
+test("the house's months are kept apart from the heat pump's", async () => {
+  const storage = new Map();
+  await withHouse({ pv: [100], imp: [300], exp: [0], hp: [200] }, { storage });
+  assert.deepEqual(Object.keys(JSON.parse(storage.get("lambda-cockpit-house"))).sort(), ["sensor.export", "sensor.import", "sensor.pv"]);
+  assert.ok(!storage.get("lambda-cockpit-months").includes("sensor.pv"));
+  const again = await withHouse({ pv: [], imp: [], exp: [], hp: [] }, { storage });
+  near(again._houseRows(2025, "").months[0].self.v, 100);
+});
+
+test("the CSV of the house has both tabs' values with their shares", async () => {
+  const c = await withHouse({ pv: [110], imp: [300], exp: [10], hp: [200] });
+  c._monthTab = "grid";
+  const { name, text } = c._houseCsv();
+  assert.equal(name, `lambda-pv-strombezug-wp1-2024-${new Date().getFullYear()}.csv`);
+  const lines = text.slice(1).split("\r\n");
+  assert.equal(lines[0], "Monat;PV-Ertrag (kWh);Eingespeist (kWh);Selbst genutzt (kWh);Selbst genutzt (% PV-Ertrag);Netzbezug (kWh);Strom Wärmepumpe (kWh);" +
+    "davon aus PV (kWh);davon aus PV (% Strom Wärmepumpe);davon aus dem Netz (kWh);davon aus dem Netz (% Strom Wärmepumpe);Anteil am Netzbezug (%);Unvollständig;Zähler der Lambda");
+  assert.equal(lines[2], "2025-01;110,00;10,00;100,00;90,91;300,00;200,00;50,00;25,00;150,00;75,00;50,00;;");
+  c.english();
+  assert.match(c._houseCsv().text.split("\r\n")[2], /^2025-01,110\.00,10\.00,/);
+});
+
+test("the outside temperature stands in the house's tables as well", async () => {
+  const c = await withHouse({ pv: [100], imp: [300], exp: [0], hp: [200] });
+  c._temps = { unit: "°C", months: { "2025-1": { sum: 62, n: 31, min: -4, max: 9 } } };
+  for (const tab of ["pv", "grid"]) {
+    c._monthTab = tab;
+    assert.match(c._renderMonthsPopup(), /2,0<small>-4,0 … 9,0<\/small>/);
+  }
+});
