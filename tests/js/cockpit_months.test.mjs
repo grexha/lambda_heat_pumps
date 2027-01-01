@@ -736,6 +736,17 @@ test("meters that do not fit together give a mark instead of numbers", async () 
   assert.match(c._renderMonthsPopup(), /–<sup>!<\/sup>[\s\S]*! = Die Zähler passen/);
 });
 
+test("a meter that ran backwards is marked and left out of the year", async () => {
+  const c = await withHouse({ pv: [100, -9000], imp: [300, -2000], exp: [0, -6000], hp: [200, 200] });
+  const { months: [, feb], sum } = c._houseRows(2025, "");
+  for (const col of ["pv", "exp", "self", "grid", "fromPv", "fromGrid", "part"]) assert.ok(feb[col].odd && Number.isNaN(feb[col].v), col);
+  near(sum.pv.v, 100);
+  near(sum.grid.v, 300);
+  near(sum.fromPv.share, 0.25);
+  c._monthTab = "pv";
+  assert.doesNotMatch(c._renderMonthsPopup(), /-9|-6/);
+});
+
 test("without an export meter the yield counts as used, and the window says so", async () => {
   const c = await withHouse({ pv: [100], imp: [100], hp: [100] }, { meters: { export: [] } });
   near(c._houseRows(2025, "").months[0].fromPv.v, 50);

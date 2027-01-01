@@ -17,7 +17,7 @@
 
 **Internal:**
 - The chosen meters are redacted in the diagnostics download.
-- Tests: 291 Python and 85 JavaScript tests green.
+- Tests: 291 Python and 86 JavaScript tests green.
 
 ### [3.9.1] - 2026-12-30
 
@@ -198,7 +198,7 @@
 
 **Intern:**
 - Die gewählten Zähler sind im Diagnose-Download geschwärzt.
-- Tests: 291 Python- und 85 JavaScript-Tests grün.
+- Tests: 291 Python- und 86 JavaScript-Tests grün.
 
 ### [3.9.1] - 2026-12-30
 

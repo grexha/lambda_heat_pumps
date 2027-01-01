@@ -264,7 +264,7 @@ Ein **Batteriespeicher** ist damit berücksichtigt, ohne dass Sie ihn angeben: M
 
 Den Strom der Wärmepumpe nimmt die Auswertung wie im Reiter **Monate** vom [externen Stromzähler](Energieverbrauchsberechnung.md), wenn einer eingetragen ist, sonst vom Zähler der Lambda. Unter der Tabelle steht, welcher es ist.
 
-**„!“ statt eines Werts** heißt: Die Zähler passen in diesem Monat nicht zusammen. Es wurde mehr eingespeist als erzeugt, oder die Wärmepumpe hat mehr verbraucht als das ganze Haus. Prüfen Sie die gewählten Zähler. **„–“** steht, wenn einer der Zähler für den Monat keine Werte hat oder erst mitten im Monat begann.
+**„!“ statt eines Werts** heißt: Die Zähler passen in diesem Monat nicht zusammen. Es wurde mehr eingespeist als erzeugt, die Wärmepumpe hat mehr verbraucht als das ganze Haus, oder die Statistik eines Zählers enthält einen negativen Wert. Prüfen Sie die gewählten Zähler. Negative Werte entstehen z. B., wenn ein Zähler ersetzt oder zurückgesetzt wurde; korrigieren lassen sie sich unter **Einstellungen** → **Werkzeuge** → **Statistik**. Solche Monate zählen nicht zur Summe. **„–“** steht, wenn einer der Zähler für den Monat keine Werte hat oder erst mitten im Monat begann.
 
 !!! note "Nur Anzeige"
     Die Auswertung sendet nichts an die Lambda. Das ist Aufgabe der getrennten Option [PV-Überschuss nutzen](pv_ueberschuss_steuerung.md).

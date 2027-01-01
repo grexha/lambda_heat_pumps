@@ -99,7 +99,7 @@ const LCC_TEXT = {
     approx_note: "≈ = gerechnet, nicht gemessen: Die Wärmepumpe bekommt denselben PV-Anteil wie das ganze Haus in diesem Monat. Summen mit ≈ enthalten nur Monate, in denen alle Zähler Werte haben.",
     separate_note: "Die Wärmepumpe hat einen eigenen Netzanschlusszähler: Ihr Strom zählt ganz zum Netzbezug und ist darin enthalten.",
     no_export_note: "Die Einspeisung ist nicht gemessen: Der ganze Ertrag gilt als selbst genutzt, die PV-Anteile sind Höchstwerte.",
-    odd_note: "! = Die Zähler passen in diesem Monat nicht zusammen (mehr eingespeist als erzeugt oder Wärmepumpe über dem Verbrauch des Hauses). Bitte die gewählten Zähler unter Konfigurieren prüfen.",
+    odd_note: "! = Die Zähler passen in diesem Monat nicht zusammen (negativer Wert in der Statistik, mehr eingespeist als erzeugt oder Wärmepumpe über dem Verbrauch des Hauses). Bitte die gewählten Zähler unter Konfigurieren prüfen.",
     outside: "Außen", t_mean: "Mittel", t_min: "Minimum", t_max: "Maximum",
     began_note: "* = die Aufzeichnung begann in diesem Monat, der Wert ist unvollständig.",
     temp_note: "Außen: Mittel des Monats, darunter tiefster und höchster Wert der berechneten Außentemperatur der Lambda.",
@@ -184,7 +184,7 @@ const LCC_TEXT = {
     approx_note: "≈ = calculated, not measured: the heat pump gets the same solar share as the whole house in that month. Totals with ≈ only contain months in which all meters have values.",
     separate_note: "The heat pump has a grid meter of its own: all its power counts as grid supply and is contained in it.",
     no_export_note: "What is fed in is not measured: the whole yield counts as used in the house, the solar shares are upper limits.",
-    odd_note: "! = the meters do not fit together in this month (more fed in than produced, or the heat pump above the house's consumption). Please check the chosen meters under Configure.",
+    odd_note: "! = the meters do not fit together in this month (a negative value in the statistics, more fed in than produced, or the heat pump above the house's consumption). Please check the chosen meters under Configure.",
     outside: "Outside", t_mean: "mean", t_min: "minimum", t_max: "maximum",
     began_note: "* = recording began in this month, the value is incomplete.",
     temp_note: "Outside: the month's mean, below it the lowest and highest value of the Lambda's calculated outside temperature.",
@@ -2039,7 +2039,9 @@ class LambdaCockpitCard extends HTMLElement {
       const all = ids.map((id) => series[id]);
       const firsts = all.map((s) => s.first).filter(Boolean).map(lccOrder);
       const values = all.map((s) => s.values[`${year}-${m}`]).map((v) => (v === undefined ? NaN : v));
-      return { v: values.reduce(lccAdd, NaN), began: firsts.length > 0 && Math.min(...firsts) === year * 12 + m };
+      // A meter does not run backwards: a fault in its statistics, which would spoil the year.
+      const odd = values.some((v) => v < -1);
+      return { v: odd ? NaN : values.reduce(lccAdd, NaN), began: firsts.length > 0 && Math.min(...firsts) === year * 12 + m, odd };
     };
     const pumps = Object.fromEntries((this._has("op2") ? ["", "2"] : [""]).map((s) =>
       [s, this._monthRows((this._months || {})[s] || {}, year, this._monthGroups(s))[0].months]));
@@ -2052,15 +2054,16 @@ class LambdaCockpitCard extends HTMLElement {
       const left = measured ? pv.v - exp.v : pv.v;
       const self = { v: Math.max(0, left), began: pv.began || (measured && exp.began) };
       const used = self.v + imp.v;
-      const odd = left < -1 || (!meters.separate && allPumps > used * 1.05 + 1);
+      const broken = pv.odd || (measured && exp.odd);
+      const odd = broken || imp.odd || left < -1 || (!meters.separate && allPumps > used * 1.05 + 1);
       // Meters that began at different times within a month cannot be set against each other.
       const together = pv.began === imp.began && (!measured || pv.began === exp.began);
       const solar = meters.separate ? 0 : together && !odd ? ratio(self.v, used) : NaN;
       const fromPv = { v: hp.v * solar, began: hp.began, odd };
       const fromGrid = { v: hp.v - hp.v * solar, began: hp.began, odd };
-      const grid = meters.separate ? { v: imp.v + allPumps, began: imp.began || hp.began } : imp;
+      const grid = meters.separate ? { v: imp.v + allPumps, began: imp.began || hp.began, odd: imp.odd } : imp;
       const part = hp.began === imp.began ? ratio(fromGrid.v, grid.v) : NaN;
-      return { pv, exp, self: { ...self, odd: left < -1 }, hpPv: fromPv, grid, hp, fromPv, fromGrid, part: { v: part, odd } };
+      return { pv, exp, self: { ...self, odd: broken || left < -1 }, hpPv: fromPv, grid, hp, fromPv, fromGrid, part: { v: part, odd } };
     });
     const sum = {};
     for (const c of ["pv", "exp", "self", "hpPv", "grid", "hp", "fromPv", "fromGrid"]) {
